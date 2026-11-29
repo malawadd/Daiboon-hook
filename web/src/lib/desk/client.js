@@ -12,7 +12,7 @@ export function apiUrl(endpoint, params = {}) {
   return `/api/${endpoint}${query.size ? `?${query}` : ''}`;
 }
 
-export async function api(endpoint, { params, body, bearer } = {}) {
+export async function api(endpoint, { params, body, bearer, signal } = {}) {
   const headers = new Headers();
   if (bearer) headers.set('Authorization', `Bearer ${bearer}`);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
@@ -21,6 +21,7 @@ export async function api(endpoint, { params, body, bearer } = {}) {
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
+    signal,
   });
   let data;
   try {

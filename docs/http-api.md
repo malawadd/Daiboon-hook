@@ -27,10 +27,11 @@ Use `/api/commission-adapters` and `/api/commission-adapter-check` for deploymen
 - `POST /api/issuer-challenge` and `POST /api/issuer-signature` bind a wallet consent to its specific issuer decision.
 - `POST /api/supplier-invitations` issues an expiring invitation scoped to the commission and provider wallet.
 - `GET /api/operations`, `GET /api/activity?id=ID` and `GET /api/finance-statement?id=ID` expose coverage, recorded actions and balances.
+- Activity supports `lane`, `role`, `action`, `kind` and `status` filters and `cursor` pagination. `GET /api/activity-event?id=ID&event=KEY` opens a single record from any page. Add `log=INDEX` to select a receipt log by its onchain index, including zero.
 - `GET /api/market-handoff?id=ID` exports the market terms, settlements and a receipt verifier.
 
 ## Supplier and trader
 
-The supplier invitation lets the provider read the request, submit a signed offer, prepare acceptance and management transactions, and verify receipts. The provider signs prepared transactions with its own wallet and submits the signed envelope. The trader listener serves market state, executable quotes, orders and a separate wallet flow.
+The supplier invitation lets the provider read the request, submit a signed offer, prepare acceptance and management transactions, and verify receipts. The provider signs prepared transactions with its own wallet and submits the signed envelope. The invitation-scoped request includes its wallet’s signed action hashes, revision and block in `signed_receipts`. Looking up one of those hashes on `/api/supplier-receipt` returns the canonical transaction, its block and the decoded contract events. The trader listener serves market state, executable quotes, orders and a separate wallet flow.
 
 The [issuer API client](../operator-desk/product-review/issuer_client.py) and the [supplier protocol client](../commissioning-acceptance/supplier-kit/protocol.mjs) show the structured requests and responses. The [customer wallet client](../commissioning-acceptance/customer-wallet/customer.mjs) implements the quote and settlement flow.

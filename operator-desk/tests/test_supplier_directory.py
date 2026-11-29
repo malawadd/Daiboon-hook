@@ -53,6 +53,8 @@ class DirectoryTest(unittest.TestCase):
             self.assertEqual(p['mandates'][0]['recipient'],relay)
         self.assertEqual(len([p for p in rows.values() if p['kind']=='unsigned_import']),2)
         self.assertEqual(len(data['open_requests']),2)
+        self.assertTrue(all(m['payment_verification'] == 'no_payout' for m in rows['reference-fallback']['mandates']))
+        self.assertEqual(rows['wallet-'+wallet_a]['mandates'][0]['payment_verification'], 'matched')
 
 
 if __name__=='__main__':

@@ -2,6 +2,19 @@ export const readable = (value) => (typeof value === 'string' ? value.replaceAll
 
 const digest = (receipt) => receipt?.transaction_hash ?? receipt?.transactionHash;
 
+export function tokenAmount(value, token) {
+  if (value == null || !token || !Number.isInteger(token.decimals)) return null;
+  const n = BigInt(value);
+  const absolute = n < 0n ? -n : n;
+  const scale = 10n ** BigInt(token.decimals);
+  const fraction = String(absolute % scale).padStart(token.decimals, '0').replace(/0+$/, '');
+  return `${n < 0n ? '−' : ''}${absolute / scale}${fraction ? '.' + fraction : ''} ${token.symbol}`;
+}
+
+export function externalPoolQuoteToken(profile, tokens) {
+  return tokens?.[({ flaunch: 'token0', doppler: 'token1' })[profile]];
+}
+
 export function rightsPath(profile, view) {
   const evidence = profile.evidence;
   const replay = evidence.fresh_private_replay;
@@ -80,6 +93,7 @@ export function rightsPath(profile, view) {
   }
   if (view === 'service') {
     const escrow = evidence.service_escrow_quote_raw;
+    const quote = externalPoolQuoteToken(profile.id, profile.tokens);
     return external
       ? [
           {
@@ -89,7 +103,7 @@ export function rightsPath(profile, view) {
             detail: 'Provider compensation has its own escrow denominated in the pool’s quote currency.',
             facts: [
               ['Issuer wallet', replay?.issuer ?? evidence.issuer_unwind?.payer],
-              ['Quote token', profile.tokens.token1?.symbol],
+              ['Quote token', quote?.symbol],
             ],
           },
           {
@@ -97,12 +111,11 @@ export function rightsPath(profile, view) {
             via: 'funds',
             label: 'Service escrow',
             summary: 'Separate from inventory',
-            detail:
-              'The archived accounting matches the service budget to the providers’ claims and the issuer refund.',
+            detail: 'The issuer funds compensation separately from the inventory. Accepted payees can claim vested service pay.',
             facts: [
               ['Escrow', evidence.escrow],
-              ['Budget (raw)', escrow?.budget],
-              ['Issuer refund (raw)', escrow?.refund],
+              ['Budget', tokenAmount(escrow?.budget, quote)],
+              ['Issuer refund', tokenAmount(escrow?.refund, quote)],
             ],
           },
           {
@@ -113,8 +126,8 @@ export function rightsPath(profile, view) {
             detail:
               'Each accepted operator claims earned service pay. An operator change preserves earned claims.',
             facts: [
-              ['Primary paid (raw)', escrow?.primaryPaid],
-              ['Successor paid (raw)', escrow?.successorPaid],
+              ['Primary paid', tokenAmount(escrow?.primaryPaid, quote)],
+              ['Successor paid', tokenAmount(escrow?.successorPaid, quote)],
             ],
           },
         ]
@@ -160,8 +173,10 @@ export function rightsPath(profile, view) {
           detail: 'Recovery removed its liquidity and returned both vault balances to the issuer.',
           facts: [
             ['Vault', evidence.vault],
-            ['Funded (raw)', evidence.funded_raw?.join(' / ')],
-            ['Recovered (raw)', evidence.issuer_recovered_raw?.join(' / ')],
+            ...Object.values(profile.tokens).flatMap((token, index) => [
+              ['Funded ' + token.symbol, tokenAmount(evidence.funded_raw?.[index], token)],
+              ['Recovered ' + token.symbol, tokenAmount(evidence.issuer_recovered_raw?.[index], token)],
+            ]),
             ['Fresh fork recovery', replay?.issuer_recovery_hash],
           ],
         },
@@ -169,14 +184,28 @@ export function rightsPath(profile, view) {
           id: 'position',
           via: 'owns',
           label: 'Pool position',
-          summary: 'Accepted operator manages ranges',
+          summary: 'Vault owns its ranges',
           detail:
-            'The accepted successor collected fees into the vault. The archived fee delta was zero for both currencies.',
+            'The accepted operator manages the vault’s ranges and collects into the vault. The issuer controls recovery.',
           facts: [
             ['Pool ID', profile.pool_id],
             ['Successor', evidence.collection?.payer],
             ['Collection transaction', digest(evidence.collection)],
-            ['Fee delta (raw)', profile.fee && Object.values(profile.fee).join(' / ')],
+            ...Object.values(profile.tokens).map((token, index) => [
+              'Collected ' + token.symbol,
+              tokenAmount(profile.fee?.['amount' + index], token),
+            ]),
+          ],
+        },
+        {
+          id: 'protocol',
+          via: 'settles through',
+          label: profile.id === 'flaunch' ? 'Flaunch hook' : 'Doppler hook',
+          summary: 'Protocol retains pool controls',
+          detail: 'The publisher’s original hook and other liquidity positions remain under the external protocol’s rules.',
+          facts: [
+            ['Hook', profile.pool_key.hooks],
+            ['PoolManager', profile.manager],
           ],
         },
       ]
@@ -458,18 +487,29 @@ export function safeExecutionPath(plan, read, safeAddress) {
         ['Prepared observation', plan.id],
       ],
     },
+    {
+      id: 'calls',
+      via: 'prepares',
+      label: 'Ordered calls',
+      summary: `${transactions.length} prepared`,
+      unavailable: !transactions.length,
+      detail:
+        payload.preflight.blockers.join('. ') ||
+        'The selected action determines which contracts and calls appear in this batch.',
+      facts: transactions.map((entry) => [entry.label, entry.tx?.to]),
+    },
     ...(threshold
       ? [
           {
             id: 'signers',
-            via: 'requires',
+            via: 'binds',
             label: 'Threshold approval',
             summary: approval
               ? approval.signers.length + ' signatures recorded'
               : 'Awaiting local signatures',
             detail: approval
               ? 'The local signers approved the same typed Safe transaction and nonce.'
-              : 'The local Safe requires two signatures for the exact sponsor action.',
+              : 'Two owners must approve the same typed Safe transaction and nonce.',
             facts: [
               ['Safe nonce', approval?.nonce],
               ['Safe transaction hash', approval?.safe_tx_hash],
@@ -479,41 +519,35 @@ export function safeExecutionPath(plan, read, safeAddress) {
         ]
       : []),
     {
-      id: 'calls',
-      via: threshold ? 'authorizes' : 'prepares',
-      label: 'Ordered calls',
-      summary: `${transactions.length} prepared`,
-      unavailable: !transactions.length,
-      detail:
-        payload.preflight.blockers.join('. ') ||
-        'The selected action determines which contracts and calls appear in this batch.',
-      facts: transactions.map((entry) => [entry.label, entry.tx?.to]),
+      id: 'relay',
+      via: threshold ? 'authorizes' : 'submits',
+      label: 'Private-chain execution',
+      summary: result ? 'Relayed' : 'Awaiting execution',
+      detail: threshold
+        ? 'The relayer submits the approved Safe transaction to execTransaction.'
+        : 'The local caller submits the prepared calls in order.',
+      facts: [['Relayer', approval?.outer_transaction?.from], ['Execution observation', read?.id]],
     },
-    ...(result
-      ? [
-          {
-            id: 'receipts',
-            via: 'mines',
-            label: 'Canonical receipts',
-            summary: `${result.receipts.length} verified`,
-            detail: approval
-              ? 'The mined Safe receipt contains ExecutionSuccess for the approved Safe transaction hash.'
-              : 'The private chain accepted the prepared transactions.',
-            facts: [
-              ['Relayer', approval?.outer_transaction.from],
-              ['Mined observation', read.id],
-              ...result.receipts.map(({ step, receipt }) => [
-                step,
-                `Block ${Number(receipt.blockNumber)} · ${receipt.transactionHash}`,
-              ]),
-            ],
-          },
-        ]
-      : []),
+    {
+      id: 'receipts',
+      via: 'mines',
+      label: 'Canonical receipts',
+      summary: result ? `${result.receipts.length} verified` : 'Awaiting receipt',
+      detail: approval
+        ? 'The mined Safe receipt contains ExecutionSuccess for the approved Safe transaction hash.'
+        : result ? 'The private chain accepted the prepared transactions.' : 'Confirmed receipts appear after mining.',
+      facts: [
+        ['Mined observation', read?.id],
+        ...(result?.receipts ?? []).map(({ step, receipt }) => [
+          step,
+          `Block ${Number(receipt.blockNumber)} · ${receipt.transactionHash}`,
+        ]),
+      ],
+    },
   ];
 }
 
-export function settlementComparisonPath(outcome, exit, format) {
+export function settlementComparisonPath(outcome, format) {
   return [
     {
       id: 'request',
@@ -542,17 +576,6 @@ export function settlementComparisonPath(outcome, exit, format) {
       facts: [
         ['Shares', format(outcome.after.ledger.owner0)],
         ['Cash', format(outcome.after.ledger.owner1)],
-      ],
-    },
-    {
-      id: 'withdrawal',
-      via: 'withdraws',
-      label: 'Owner recovery',
-      summary: exit.reconciled ? 'Reconciled' : 'Review required',
-      unavailable: !exit.reconciled,
-      facts: [
-        ['Shares returned', format(exit.received[0])],
-        ['Cash returned', format(exit.received[1])],
       ],
     },
   ];

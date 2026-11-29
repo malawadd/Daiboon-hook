@@ -24,6 +24,8 @@
   let cutoff = $state(true);
   let first = $state(null);
   let last = $state(null);
+  let settling = $state(false);
+  let termsVersion = 0;
 
   const execute = (operation) => runState(state, operation);
   const link = (id, extra = {}) => conversionUrl('customer', { offer: id, ...extra });
@@ -33,6 +35,7 @@
   }
 
   function showCard(record) {
+    termsVersion += 1;
     card = record;
     floor =
       record.payload.service.minimum_out == null ? '' : amount(record.payload.service.minimum_out, false);
@@ -97,8 +100,8 @@
     event.preventDefault();
     return execute(async () => {
       const { direction, amount_in } = card.payload.service;
-      plan = execution = outcome = null;
-      order = await safePost('customer-order', {
+      order = plan = execution = outcome = null;
+      const result = await forCurrentTerms(() => safePost('customer-order', {
         offer_id: card.id,
         sender,
         direction,
@@ -106,7 +109,43 @@
         minimum_out: raw(floor),
         valid_for_seconds: validity,
         require_onchain_expiry: cutoff,
-      });
+      }));
+      if (result) order = result;
+    });
+  }
+
+  function invalidateTerms() {
+    termsVersion += 1;
+    if (!execution) order = plan = null;
+  }
+
+  async function forCurrentTerms(operation) {
+    const version = termsVersion;
+    try {
+      const result = await operation();
+      return version === termsVersion ? result : null;
+    } catch (error) {
+      if (version === termsVersion) throw error;
+      return null;
+    }
+  }
+
+  function prepare(venue) {
+    return execute(async () => {
+      plan = null;
+      const result = await forCurrentTerms(() => safePost('customer-plan', { order_id: order.id, venue }));
+      if (result) plan = result;
+    });
+  }
+
+  function settle() {
+    return execute(async () => {
+      settling = true;
+      try {
+        showMined(await safePost('execute-local', { plan_id: plan.id }));
+      } finally {
+        settling = false;
+      }
     });
   }
 
@@ -153,6 +192,7 @@
           <label>
             Saved mandate<select
               value={selected}
+              disabled={state.busy}
               onchange={(event) => {
                 selected = event.currentTarget.value;
                 void execute(loadHistory);
@@ -228,21 +268,20 @@
     <form
       class="d-panel"
       onsubmit={compare}
-      oninput={() => {
-        if (!execution) {
-          order = plan = null;
-        }
-      }}
+      oninput={invalidateTerms}
+      onchange={invalidateTerms}
     >
       <h3>Customer terms</h3>
-      <div class="d-fields">
-        <label>Customer wallet<input bind:value={sender} pattern={'0x[0-9a-fA-F]{40}'} required /></label>
-        <label>Minimum output (whole tokens)<input bind:value={floor} inputmode="decimal" required /></label>
-        <label>
-          Order validity (seconds)<input type="number" min="1" max="86400" bind:value={validity} required />
-        </label>
-      </div>
-      <label class="d-check"><input type="checkbox" bind:checked={cutoff} /> Require onchain expiry</label>
+      <fieldset disabled={settling}>
+        <div class="d-fields">
+          <label>Customer wallet<input bind:value={sender} pattern={'0x[0-9a-fA-F]{40}'} required /></label>
+          <label>Minimum output (whole tokens)<input bind:value={floor} inputmode="decimal" required /></label>
+          <label>
+            Order validity (seconds)<input type="number" min="1" max="86400" bind:value={validity} required />
+          </label>
+        </div>
+        <label class="d-check"><input type="checkbox" bind:checked={cutoff} /> Require onchain expiry</label>
+      </fieldset>
       <button disabled={state.busy} type="submit">Compare routes</button>
     </form>
   {/if}
@@ -263,10 +302,7 @@
             {#if quote.eligible && !execution}<button
                 type="button"
                 disabled={state.busy}
-                onclick={() =>
-                  execute(async () => {
-                    plan = await safePost('customer-plan', { order_id: order.id, venue });
-                  })}
+                onclick={() => prepare(venue)}
               >
                 Prepare {venues[venue].toLowerCase()}
               </button>{/if}
@@ -299,8 +335,7 @@
           <button
             type="button"
             disabled={state.busy}
-            onclick={() =>
-              execute(async () => showMined(await safePost('execute-local', { plan_id: plan.id })))}
+            onclick={settle}
           >
             Settle on private chain
           </button>
@@ -368,3 +403,12 @@
     </section>
   {/if}
 </div>
+
+<style>
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+</style>

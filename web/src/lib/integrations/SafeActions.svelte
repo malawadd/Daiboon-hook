@@ -30,6 +30,8 @@
   let execution = $state(null);
   let receipt = $state(null);
   let txHash = $state('');
+  let executing = $state(false);
+  let planInputVersion = 0;
   let sponsorAction = $derived(sponsorActions.includes(action));
   let feeAction = $derived(action.startsWith('fee_'));
   let safe = $derived(plan?.payload.plan.sender?.toLowerCase() === status.safe_sponsor?.toLowerCase());
@@ -48,6 +50,10 @@
         ? 'external_fee'
         : 'customer';
     sender = chain?.deployment[role] || status.roles[role] || status.safe_sponsor;
+  }
+
+  function invalidatePlan() {
+    planInputVersion += 1;
     plan = execution = null;
   }
 
@@ -63,17 +69,28 @@
             : 'local_hook_swap';
         token = params?.get('token') || chain.deployment.currency0;
         setCaller();
+        const requestedReceipt = params?.get('receipt');
+        if (/^0x[0-9a-fA-F]{64}$/.test(requestedReceipt || '')) {
+          txHash = requestedReceipt;
+          receipt = await safePost('receipt', { tx_hash: txHash });
+        }
       }),
   );
 
   function prepare(event) {
     const input = fields(event);
     return execute(async () => {
+      invalidatePlan();
+      const version = planInputVersion;
       for (const key of ['amount0', 'amount1', 'amount', 'amount_in', 'minimum_out']) {
         if (key in input) input[key] = raw(input[key]);
       }
-      execution = null;
-      plan = await safePost('actions', { action, ...input });
+      try {
+        const prepared = await safePost('actions', { action, ...input });
+        if (version === planInputVersion) plan = prepared;
+      } catch (error) {
+        if (version === planInputVersion) throw error;
+      }
     });
   }
 
@@ -83,21 +100,26 @@
       receipt = await safePost('receipt', { tx_hash: txHash });
     });
   }
+  function executePlan() {
+    return execute(async () => {
+      executing = true;
+      try {
+        execution = await safePost('execute-local', { plan_id: plan.id });
+        txHash = execution.payload.receipts.at(-1)?.receipt.transactionHash || '';
+      } finally {
+        executing = false;
+      }
+    });
+  }
 </script>
 
 <div class="d-stack">
   <h2>Transaction builder</h2>
   {#if state.error}<p class="d-notice" data-error="true" role="alert">{state.error}</p>{/if}
   {#if chain}
-    <form
-      class="d-panel"
-      onsubmit={prepare}
-      oninput={() => {
-        plan = execution = null;
-      }}
-    >
+    <form class="d-panel" onsubmit={prepare} oninput={invalidatePlan} onchange={invalidatePlan}>
       <h3>Prepare an action</h3>
-      <div class="d-fields">
+      <fieldset class="d-fields" disabled={executing}>
         <label>
           Action<select
             value={action}
@@ -174,7 +196,7 @@
               </label>{/if}
           {/if}
         {/if}
-      </div>
+      </fieldset>
       <button type="submit" disabled={state.busy}>Check and prepare</button>
     </form>
   {/if}
@@ -187,6 +209,9 @@
         source={execution ? 'settled' : 'planned'}
         steps={safeExecutionPath(plan, execution, status.safe_sponsor)}
       />
+      {#if executing}<p role="status">
+        {safe ? 'The local Safe owners are authorizing the prepared calls. The relay then submits the Safe transaction.' : 'The local caller is submitting the prepared calls.'}
+      </p>{/if}
       {#if preflight.blockers.length}<p class="d-notice" data-error="true">
           {preflight.blockers.join('. ')}
         </p>{:else}<p>
@@ -223,11 +248,7 @@
             </button>{/if}
           {#if !execution}<button
               disabled={state.busy}
-              onclick={() =>
-                execute(async () => {
-                  execution = await safePost('execute-local', { plan_id: plan.id });
-                  txHash = execution.payload.receipts.at(-1).receipt.transactionHash;
-                })}
+              onclick={executePlan}
             >
               {safe ? 'Approve with two local signers and execute' : 'Execute on private chain'}
             </button>{/if}
@@ -239,7 +260,14 @@
   {#if execution}
     <section class="d-panel">
       <h3>Mined transactions</h3>
-      <Pairs rows={execution.payload.receipts.map(({ step, receipt }) => [step, receipt.transactionHash])} />
+      {#each execution.payload.receipts as transaction}
+        <Pairs rows={[
+          ['Call', transaction.step], ['Block', Number(transaction.receipt.blockNumber)],
+          ['Transaction hash', transaction.receipt.transactionHash],
+        ]} />
+        <a href={conversionUrl('actions', { action, receipt: transaction.receipt.transactionHash }) + '#safe-receipt'}>Reconcile this receipt</a>
+      {/each}
+      <a href={conversionUrl('observations', { observation: execution.id })}>Open execution observation</a>
       <a
         href={conversionUrl('statements', {
           first: Math.min(...receiptBlocks),
@@ -251,7 +279,7 @@
       <SafePayload value={execution} label="Receipts and resulting ledger" file="safe-action-receipts" />
     </section>
   {/if}
-  <form class="d-panel" onsubmit={findReceipt}>
+  <form class="d-panel" id="safe-receipt" onsubmit={findReceipt}>
     <h3>Reconcile a receipt</h3>
     <label>Transaction hash<input bind:value={txHash} pattern={'0x[0-9a-fA-F]{64}'} required /></label>
     <button disabled={state.busy} type="submit">Look up receipt</button>
@@ -259,3 +287,12 @@
       <SafePayload value={receipt} label="Receipt and attributed events" file="safe-receipt" />{/if}
   </form>
 </div>
+
+<style>
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+</style>

@@ -128,6 +128,9 @@ def run_server(filename):
     original_get = desk.get
 
     def get(self, path, params):
+        if path in ("/api/activity", "/api/activity-event"):
+            from activity_feed import activity_query
+            return activity_query(self.product("activity"), path, params)
         if path == "/api/market-graph":
             from market_graph import market_graph
             self.commission_service()

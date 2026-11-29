@@ -5,6 +5,7 @@
   import Operations from './Operations.svelte';
   import Providers from './Providers.svelte';
   import Templates from './Templates.svelte';
+  import Activity from './Activity.svelte';
   import Evidence from './Evidence.svelte';
   import Evaluation from './Evaluation.svelte';
   import Trials from './Trials.svelte';
@@ -15,14 +16,17 @@
   let { section = 'portfolio', params = new URLSearchParams() } = $props();
 </script>
 
-<div class="desk-ui">
+<div class="desk-ui" class:desk-activity={section === 'activity'}>
+{#if section === 'activity'}
+  <Activity />
+{:else}
   {#key `${section}?${params}`}
     {#if section === 'portfolio'}<Portfolio />
     {:else if section === 'commission'}<Commission {params} />
     {:else if section === 'operations'}<Operations {params} />
     {:else if section === 'providers'}<Providers {params} />
     {:else if section === 'templates'}<Templates {params} />
-    {:else if section === 'activity' || section === 'finance'}<Evidence {params} {section} />
+    {:else if section === 'finance'}<Evidence {params} />
     {:else if section === 'evaluation'}<Evaluation {params} />
     {:else if section === 'trials'}<Trials {params} />
     {:else if section === 'trade' || section === 'wallet'}<Trade {params} walletMode={section === 'wallet'} />
@@ -30,4 +34,5 @@
     {:else if section === 'issuer-wallet'}<IssuerWallet {params} />
     {:else}<Portfolio />{/if}
   {/key}
+{/if}
 </div>

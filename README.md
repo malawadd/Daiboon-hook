@@ -18,6 +18,10 @@ The launcher starts local Convex, two transaction workers, the block indexer and
 
 Open a market name in **Market coverage** to inspect authority, funds, and settlements at a saved revision. Select a provider column to see its roles across markets. When a handover is recorded, **Inspect handover** opens the two revisions around it. The timeline, relationship inspector and receipt logs let you follow the former operator through its eventual payment.
 
+**By decision** groups the same portfolio records by the person who can act. In Activity, select a timeline row to read the event beside it and open its supporting logs. In the funds graph, move a node by dragging it or using the move control. The operator directory links earned compensation, payouts and outstanding claims to the agreements behind each amount.
+
+For a moderated comparison of the two portfolio views, set `DAIBOON_ISSUER_URL` to the populated issuer origin and run `node web/test/evaluate-decisions.mjs --homes --group=A`. Alternate groups A and B across participants. Use `--check` to validate the fixtures without opening a session. To compare participant journeys across builds, use `--role=issuer`, `supplier` or `trader` with `DAIBOON_STUDY_BASELINE_URL` set to the corresponding role origin of the baseline. Use the same seeded scenario on both builds. Set `DAIBOON_SUPPLIER_URL` and `DAIBOON_TRADER_URL` for their respective current origins. The facilitator records first action, factual answer, evidence, assistance, wrong turns, time and preference. Keep invitation fragments and signing material out of the notes.
+
 For a timed comparison with a desktop evaluator, set `DAIBOON_ISSUER_URL` to the running populated issuer origin and run `node web/test/evaluate-investigation.mjs --group=A`. Alternate groups A and B across evaluators. The exercise uses two local funded markets and derives the answer key from their journal and finance statements. It records answer correctness, evidence correctness, uncertainty and elapsed time separately. Use `--check` to verify the available examples.
 
 ### Configuration
@@ -49,6 +53,8 @@ For the new two-store workspace, stop the desktop and run `npm run backup -- cre
 | `npm run test:staging` | Two web replicas, OIDC, private TLS, a shared Convex subscription and funding a synthetic market. Build first. Requires OpenSSL. |
 | `npm run test:v14` | Release bundle, wallet origins, companion launch, Safe recovery and byte-exact statement restore |
 | `npm run test:desktop` | Real Chromium through the three desktop origins. Build first. Install Chromium with `npx playwright install chromium` or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. |
+| `npm run test:investigation` | Point `DAIBOON_ISSUER_URL` at the populated local desk to verify timeline focus, 200% zoom, label hit targets, dragging, coverage and payment evidence. |
+| `npm run test:role-journeys` | Build first. Exercises independent issuer, supplier and customer signatures, receipt navigation, incident handover and Safe plans across input changes. |
 | `npm run test:contracts` | Pinned Solidity unit and fuzz suites |
 | `npm run test:migration` | Legacy issuer and invitation, exact Safe and Base records, WAL import, conflicting writes and replay after restart |
 

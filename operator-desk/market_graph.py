@@ -19,7 +19,7 @@ PAGE_SIZE = 8
 ZERO = '0x' + '0' * 40
 SYMBOLS = {'quote': 'dUSD', 'asset': 'Asset'}
 ROLE_LABELS = {
-    'issuer': 'Issuer A', 'issuer2': 'Issuer B', 'operator': 'Range operator',
+    'issuer': 'Issuer 1', 'issuer2': 'Issuer 2', 'operator': 'Range operator',
     'operator3': 'Inventory operator', 'fallback': 'Standby operator', 'trader': 'Customer',
 }
 EVENTS = {

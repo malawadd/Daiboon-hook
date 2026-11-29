@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Pairs from './Pairs.svelte';
+  import Workflow from './Workflow.svelte';
   import { carryWorkspaceSource } from '#lib/workspace-navigation.mjs';
   import {
     amount,
@@ -24,18 +25,56 @@
   let size = $state('');
   let floor = $state('');
   let ticket = $state(null);
+  let quoteContext = $state(null);
   let trade = $state(null);
   let depth = $state([]);
   let address = $state('');
   let wallet = $state(null);
   let intent = $state(null);
+  let approval = $state(null);
+  let walletDetails = $state(null);
+  let signedPacket = $state(null);
+  let relaying = $state(false);
+  let hydrated = $state(false);
+  let receiptId = $state('');
   let busy = $state(false);
   let message = $state('');
   let bad = $state(false);
   const id = $derived(params.get('id'));
   const source = $derived(carryWorkspaceSource(params, walletMode ? 'wallet' : 'trader'));
+  const section = $derived(walletMode ? 'wallet' : 'trade');
+  const draftKey = $derived(`daiboon.order-controls.${id}`);
   const from = $derived(direction === 'asset_to_quote' ? market?.symbol : market?.quote_symbol);
   const to = $derived(direction === 'asset_to_quote' ? market?.quote_symbol : market?.symbol);
+  const recipient = $derived(walletMode ? wallet?.customer : market?.wallet?.address);
+  const selectedReceipt = $derived(
+    receiptId && ((trade?.tx_hash === receiptId && trade.status === 'filled' && trade) ||
+      (walletMode ? wallet?.orders : market?.orders)?.find((entry) => entry.tx_hash === receiptId)),
+  );
+  const receiptView = $derived(Boolean(params.get('receipt') && selectedReceipt));
+  const walletStages = [
+    { label: 'Wallet' }, { label: 'Approval' }, { label: 'Prepare swap' }, { label: 'Sign' },
+    { label: 'Relay' }, { label: 'Verify receipt' },
+  ];
+  const walletStep = $derived.by(() => {
+    if (trade?.status === 'filled' || selectedReceipt) return 6;
+    if (!wallet) return 0;
+    if (intent?.step === 'approve') return 1;
+    if (relaying || signedPacket) return 4;
+    if (intent?.step === 'swap' || approval) return intent ? 3 : 2;
+    return 1;
+  });
+  const walletNext = $derived.by(() => {
+    if (relaying) return 'The local relay is checking the signed packet and its private-chain receipt.';
+    if (trade?.status === 'filled' || selectedReceipt) return 'Review the confirmed order and both token movements.';
+    if (!market?.open && market?.reason) return market.reason;
+    if (!wallet) return 'Load the public address controlled by your offline signer.';
+    if (signedPacket) return 'Relay the signed packet for verification and broadcast.';
+    if (intent) return 'Sign the downloaded ticket offline, then attach the signed packet.';
+    if (approval) return 'Prepare a fresh swap using the same input and minimum.';
+    if (!wallet.funded) return 'Sign the faucet request with the customer wallet to obtain synthetic funds.';
+    return 'Prepare the order. The router needs an exact allowance for the input token.';
+  });
   const filtered = $derived(
     (catalog?.markets || []).filter(
       (entry) =>
@@ -72,31 +111,64 @@
       if (reset) {
         size = amount(market.suggested_amount, false);
         direction = walletMode ? 'quote_to_asset' : 'asset_to_quote';
-        restoreOrder();
+        const prior = readDraft(draftKey);
+        if (prior?.pool === market.pool_id && prior.network === market.network) {
+          if (['asset_to_quote', 'quote_to_asset'].includes(prior.direction)) direction = prior.direction;
+          if (typeof prior.size === 'string') size = prior.size;
+          if (typeof prior.floor === 'string') floor = prior.floor;
+          if (prior.ticket?.pool_id === market.pool_id &&
+              prior.ticket.input_token === (direction === 'asset_to_quote' ? 'asset' : 'quote')) ticket = prior.ticket;
+          quoteContext = prior.quoteContext ?? prior.ticket ?? null;
+          if (/^0x[0-9a-fA-F]{40}$/.test(prior.address || '')) address = prior.address;
+          if (prior.walletDetails?.recipient?.toLowerCase() === address.toLowerCase()) walletDetails = prior.walletDetails;
+        }
+        const pending = readDraft(`daiboon.trader.${id}`);
+        if (!walletMode && pending?.ticket?.pool_id === market.pool_id) {
+          direction = pending.ticket.input_token === 'asset' ? 'asset_to_quote' : 'quote_to_asset';
+          size = amount(pending.ticket.amount, false);
+          setQuote(pending.ticket);
+          floor = amount(pending.floor, false);
+        }
+        const requestedReceipt = params.get('receipt');
+        if (/^0x[0-9a-fA-F]{64}$/.test(requestedReceipt || '')) receiptId = requestedReceipt;
+        hydrated = true;
+        if (walletMode && address) wallet = await sendWallet('state');
       }
     } else catalog = await api('trader-markets');
   }
   function setQuote(quote) {
     ticket = quote;
+    quoteContext = quote;
     floor = amount(quote.amount_out, false);
   }
-  function restoreOrder() {
-    if (walletMode) return;
-    const saved = readDraft(`daiboon.trader.${id}`);
-    if (saved) {
-      direction = saved.ticket.input_token === 'asset' ? 'asset_to_quote' : 'quote_to_asset';
-      size = amount(saved.ticket.amount, false);
-      setQuote(saved.ticket);
-      floor = amount(saved.floor, false);
-    }
-  }
   onMount(() => run(() => load(true), 'Loading markets…'));
+  $effect(() => {
+    if (hydrated && market) saveDraft(draftKey, {
+      pool: market.pool_id, network: market.network, direction, size, floor, ticket, quoteContext, address, walletDetails,
+    });
+  });
 
   function clearPreview() {
     ticket = null;
+    quoteContext = null;
     depth = [];
     intent = null;
+    signedPacket = null;
+    approval = null;
+    walletDetails = null;
     trade = null;
+    receiptId = '';
+  }
+  function reviseInput() {
+    clearPreview();
+    floor = '';
+  }
+  function reviseMinimum() {
+    intent = null;
+    signedPacket = null;
+    trade = null;
+    walletDetails = null;
+    receiptId = '';
   }
   function quote(event) {
     event.preventDefault();
@@ -134,9 +206,9 @@
         const result = await api('trader-order', { body: { quote_id: ticket.id, minimum_out: next } });
         saveDraft(key, null);
         ticket = null;
-        await load();
         if (result.status !== 'filled') throw new Error(refusal(result));
         trade = result;
+        market = { ...market, orders: [result, ...market.orders.filter((row) => row.tx_hash !== result.tx_hash)] };
       },
       'Settling the order and checking both wallet transfers…',
       'Customer order settled.',
@@ -157,7 +229,9 @@
   function connect(event) {
     event.preventDefault();
     return run(async () => {
-      clearPreview();
+      intent = null;
+      signedPacket = null;
+      approval = null;
       wallet = await sendWallet('state');
     }, 'Reading the selected wallet…');
   }
@@ -178,26 +252,63 @@
     return run(
       async () => {
         intent = null;
+        signedPacket = null;
         const order = { direction, amount: raw(size, true) };
         if (floor.trim()) order.minimum_out = raw(floor, true);
         intent = await sendWallet('prepare', order);
+        if (intent.step === 'swap') {
+          floor = amount(intent.minimum, false);
+          walletDetails = { recipient: intent.customer, expires: intent.expiresAt, deadline: intent.deadline,
+            block: intent.sourceNumber, intent: intent.id };
+        }
       },
       'Simulating the wallet transaction…',
       'Review the ticket on your signer.',
     );
   }
-  function submitWallet(event) {
-    const data = fields(event);
+  function downloadReceipt(order) {
+    const signing = walletMode && walletDetails?.hash === order.tx_hash
+      ? { signing_ticket_expiry: walletDetails.expires, signed_swap_deadline: walletDetails.deadline }
+      : {};
+    download(`trade-${order.tx_hash}.json`, { ...order, ...signing });
+  }
+  function selectSigned(event) {
+    const file = event.currentTarget.files[0];
+    signedPacket = null;
+    if (!file) return;
     return run(async () => {
-      const signed = await packet(data.signed);
-      if (intent && signed.intent_id !== intent.id)
+      const signed = await packet(file);
+      if (!intent || signed.intent_id !== intent.id)
         throw new Error('Choose the signed packet for this preparation.');
-      trade = await sendWallet('submit', {
-        intent_id: signed.intent_id,
-        raw_transaction: signed.raw_transaction,
-      });
-      intent = null;
-      wallet = await sendWallet('state');
+      if (!/^0x(?:[0-9a-fA-F]{2}){1,3200}$/.test(signed.raw_transaction || ''))
+        throw new Error('Choose a packet containing a signed transaction.');
+      signedPacket = signed;
+    }, 'Reading the signed packet…', 'Signed packet attached. The local relay will verify the signature.');
+  }
+  function submitWallet(event) {
+    event.preventDefault();
+    return run(async () => {
+      if (!signedPacket || !intent) throw new Error('Attach the signed packet for this preparation.');
+      relaying = true;
+      try {
+        const result = await sendWallet('submit', {
+          intent_id: signedPacket.intent_id,
+          raw_transaction: signedPacket.raw_transaction,
+        });
+        intent = null;
+        signedPacket = null;
+        wallet = { ...wallet, balances: result.balances ?? wallet.balances };
+        if (result.status === 'approved') {
+          approval = result;
+        } else {
+          trade = result;
+          receiptId = result.tx_hash;
+          if (walletDetails?.intent === result.order_id) walletDetails = { ...walletDetails, hash: result.tx_hash };
+          wallet = { ...wallet, orders: [result, ...(wallet.orders || []).filter((row) => row.tx_hash !== result.tx_hash)] };
+        }
+      } finally {
+        relaying = false;
+      }
     }, 'Relaying the signed transaction and checking the receipt…');
   }
 </script>
@@ -205,17 +316,18 @@
 <header class="d-head">
   <div>
 
-    <h1>{walletMode ? 'Trade with your wallet' : market?.title || 'Market trading'}</h1>
+    <h1>{receiptView ? 'Order receipt' : walletMode ? 'Trade with your wallet' : market?.title || 'Market trading'}</h1>
     <p>
-      {walletMode
+      {receiptView ? market.title : walletMode
         ? 'Prepare a private-chain trade and sign the exact transaction in your own wallet.'
         : market?.objective ||
           'Find a commissioned market and check the live quote before placing a test order.'}
     </p>
   </div>
-  {#if id}<a class="d-btn d-secondary" href={url('trade', walletMode ? { id, ...source } : source)}>
-      {walletMode ? 'Back to market' : 'All markets'}
-    </a>{/if}
+  {#if id}<div class="d-row">
+      {#if walletMode}<a class="d-btn d-secondary" href={url('trade', { id, ...source })}>Back to market</a>{/if}
+      <a class="d-btn d-secondary" href={url(section, source)}>All markets</a>
+    </div>{/if}
 </header>
 {#if message}<p class="d-notice" data-error={bad} role={bad ? 'alert' : 'status'}>{message}</p>{/if}
 {#if !id}
@@ -238,7 +350,7 @@
     <div class="d-stack d-list">
       {#each filtered as entry (entry.id)}<article class="d-row d-between">
           <div>
-            <h3><a href={url('trade', { id: entry.id, ...source })}>{entry.title}</a></h3>
+            <h3><a href={url(section, { id: entry.id, ...source })}>{entry.title}</a></h3>
             <small>{entry.symbol} / {entry.quote_symbol || 'dUSD'} · {short(entry.pool_id)}</small>
           </div>
           <span class="d-pill" data-tone={entry.open ? 'active' : 'outage'}>
@@ -250,21 +362,35 @@
     </div>
   </section>
 {:else if market}
-  <div class="d-split">
+  {#if !receiptView}
+  {#if receiptId && walletMode && !wallet && !busy}<p class="d-notice">Load the public address that signed this order to open its receipt.</p>{/if}
+  {#if receiptId && !busy && (!walletMode || wallet) && !selectedReceipt}<p class="d-notice" role="status">There is no confirmed order with this hash in the selected market and wallet history.</p>{/if}
+  {#if walletMode}
+    <Workflow title="Independent wallet order" stages={walletStages} current={walletStep} next={walletNext} owner="Private chain" />
+  {:else}
+    <Workflow title="Example wallet order" stages={[{ label: 'Quote' }, { label: 'Set minimum' }, { label: 'Verify receipt' }]}
+      current={trade || selectedReceipt ? 3 : ticket ? 1 : 0}
+      next={trade || selectedReceipt ? 'Review the exact debit and credit.' : ticket ? 'Review the quote and choose the minimum to settle.' : 'Choose which token to spend and request a live quote.'} />
+  {/if}
+  {/if}
+  <div class="d-split" class:receipt-only={receiptView}>
     <div class="d-stack">
+      {#if !receiptView}
       {#if walletMode}
         <section class="d-panel">
           <div class="d-row d-between">
             <h2>Customer wallet</h2>
             <a href="/api/customer-wallet.zip" download>Download customer wallet kit</a>
           </div>
-          <form onsubmit={connect}>
+          <form onsubmit={connect} inert={busy}>
             <label>
               Public test wallet address<input
                 bind:value={address}
                 oninput={() => {
                   wallet = null;
-                  clearPreview();
+                  approval = null;
+                  reviseMinimum();
+                  if (/^0x[0-9a-fA-F]{64}$/.test(params.get('receipt') || '')) receiptId = params.get('receipt');
                 }}
                 pattern={'0x[0-9a-fA-F]{40}'}
                 required
@@ -297,28 +423,35 @@
           </section>{/if}
         {#if wallet}<section class="d-panel">
             <h2>Prepare a wallet transaction</h2>
-            <form onsubmit={prepareWallet} oninput={clearPreview}>
+            <form onsubmit={prepareWallet} inert={busy}>
               <div class="d-fields">
                 <label>
-                  Direction<select bind:value={direction}>
+                  Direction<select bind:value={direction} oninput={reviseInput}>
                     <option value="quote_to_asset">Buy {market.symbol}</option><option value="asset_to_quote">
                       Sell {market.symbol}
                     </option>
                   </select>
                 </label><label>
-                  Exact input · {from}<input bind:value={size} inputmode="decimal" required />
+                  Exact input · {from}<input bind:value={size} inputmode="decimal" oninput={reviseInput} required />
                 </label><label class="d-wide">
-                  Minimum output · {to} · optional<input bind:value={floor} inputmode="decimal" />
+                  Minimum output · {to} · optional<input bind:value={floor} inputmode="decimal" oninput={reviseMinimum} />
                 </label>
               </div>
-              <button disabled={busy}>Prepare wallet transaction</button>
+              <p class="d-muted">Recipient <code>{recipient}</code></p>
+              {#if quoteContext}<p class="d-muted">Example wallet quote at block {quoteContext.block} · expires {textDate(quoteContext.expires_at)}. Prepare a fresh quote for the independent wallet.</p>{/if}
+              {#if walletDetails}<p class="d-muted">Last wallet quote at block {walletDetails.block} · signing ticket expires {textDate(walletDetails.expires)}.</p>{/if}
+              <button disabled={busy || !market.open || !market.connected}>Prepare wallet transaction</button>
             </form>
             {#if intent}<h3>{intent.step === 'approve' ? 'Approve exact input' : 'Sign the swap'}</h3>
               <Pairs
                 rows={[
-                  ['Exact amount', amount(intent.amount)],
-                  ['Expected output', amount(intent.output)],
-                  ['Minimum output', amount(intent.minimum)],
+                  ['Input', `${amount(intent.amount)} ${from}`],
+                  ['Expected output', intent.output == null ? null : `${amount(intent.output)} ${to}`],
+                  ['Minimum output', intent.minimum == null ? null : `${amount(intent.minimum)} ${to}`],
+                  ['Recipient', intent.customer],
+                  ['Source block', intent.sourceNumber],
+                  ['Signing ticket expires', textDate(intent.expiresAt)],
+                  ['Swap deadline', intent.step === 'swap' ? textDate(intent.deadline) : null],
                 ]}
               /><button class="d-secondary" onclick={() => download('ticket.json', intent)}>
                 Download signing ticket
@@ -331,22 +464,20 @@
                     : 'sell'} --step {intent.step} --amount {intent.amount}{intent.minimum
                     ? ` --minimum ${intent.minimum}`
                     : ''} --out signed-{intent.id}.json</pre>
-              </details>{/if}
-            <form onsubmit={submitWallet}>
+              </details>
+            <form onsubmit={submitWallet} inert={busy}>
               <label>
                 Signed transaction packet<input
                   name="signed"
                   type="file"
                   accept=".json,application/json"
                   required
+                  onchange={selectSigned}
                 />
-              </label><button class="d-secondary" disabled={busy}>Relay signed transaction</button>
+              </label><button class="d-secondary" disabled={busy || !signedPacket}>Relay signed transaction</button>
             </form>
-            {#if trade}<p class="d-notice">
-                {trade.status === 'approved'
-                  ? 'Exact allowance confirmed. Prepare the swap using the approved amount.'
-                  : 'Wallet transfer verified.'} <code>{trade.tx_hash}</code>
-              </p>{/if}
+            {/if}
+            {#if approval}<p class="d-notice">Exact allowance confirmed. <code>{approval.tx_hash}</code></p>{/if}
           </section>{/if}
       {:else}
         <section class="d-panel">
@@ -357,7 +488,7 @@
             </span>
           </div>
           {#if market.reason}<p class="d-muted">{market.reason}</p>{/if}
-          <form onsubmit={quote} oninput={clearPreview} inert={busy}>
+          <form onsubmit={quote} oninput={reviseInput} inert={busy}>
             <div class="d-fields">
               <label>
                 Direction<select bind:value={direction}>
@@ -404,24 +535,44 @@
                   Quoted at block {ticket.block} · expires {textDate(ticket.expires_at)}
                 </span>
               </div>
+              <p class="d-muted">Recipient <code>{recipient}</code></p>
               <label>
                 Minimum output · {to}<input bind:value={floor} inputmode="decimal" required />
               </label><button disabled={busy}>Settle test order</button>
             </form>{/if}
-          {#if trade}<div class="d-note">
-              <h3>Verified transfer</h3>
-              <p>
-                {amount(trade.input_debited)}
-                {symbol(trade.input_token)} debited · {amount(trade.output_credited)}
-                {symbol(trade.output_token)} credited
-              </p>
-              <button class="d-secondary" onclick={() => download(`trade-${trade.tx_hash}.json`, trade)}>
-                Download receipt
-              </button>
-            </div>{/if}
         </section>
       {/if}
-      {#if !walletMode || wallet}<section class="d-panel">
+      {/if}
+      {#if trade?.status === 'filled' || selectedReceipt}
+        {@const settled = selectedReceipt || trade}
+        <section class="d-panel" id="order-receipt" aria-label="Confirmed order receipt">
+          <div class="d-row d-between">
+            <h2>Verified transfer</h2><span class="d-pill" data-tone="active">Confirmed</span>
+          </div>
+          <dl class="settled-flow" aria-label="Verified token movements">
+            <div><dt>Input debited</dt><dd>{amount(settled.input_debited ?? settled.amount_in)} <small>{symbol(settled.input_token)}</small></dd></div>
+            <span aria-hidden="true">→</span>
+            <div><dt>Output credited</dt><dd>{amount(settled.output_credited ?? settled.amount_out)} <small>{symbol(settled.output_token)}</small></dd></div>
+          </dl>
+          <Pairs rows={[
+            ['Minimum output', `${amount(settled.minimum_out)} ${symbol(settled.output_token)}`],
+            ['Recipient', settled.recipient || settled.trader],
+            ...(walletMode && walletDetails?.hash === settled.tx_hash ? [
+              ['Signing ticket expiry', textDate(walletDetails.expires)], ['Signed swap deadline', textDate(walletDetails.deadline)],
+            ] : !walletMode && quoteContext?.id === settled.order_id ? [
+              ['Quote expiry', textDate(quoteContext.expires_at)], ['Swap deadline', textDate(quoteContext.deadline)],
+            ] : []),
+            ['Private-chain block', settled.block],
+            ['Transaction hash', settled.tx_hash],
+          ]} />
+          <div class="d-row">
+            <button class="d-secondary" onclick={() => downloadReceipt(settled)}>Download receipt</button>
+            {#if receiptView}<a href={url(section, { id, ...source })}>Back to order ticket</a>
+            {:else}<a href={url(section, { id, ...source, receipt: settled.tx_hash }) + '#order-receipt'}>Open receipt view</a>{/if}
+          </div>
+        </section>
+      {/if}
+      {#if !receiptView && (!walletMode || wallet)}<section class="d-panel">
           <h2>Recorded customer orders</h2>
           <div class="d-stack d-list">
             {#each (walletMode ? wallet?.orders : market.orders) || [] as order (order.tx_hash)}<details>
@@ -430,8 +581,9 @@
                   {symbol(order.input_token)} for {amount(order.amount_out)}
                   {symbol(order.output_token)} · block {order.block}
                 </summary>
-                <pre>{JSON.stringify(order, null, 2)}</pre>
-                <button class="d-secondary" onclick={() => download(`trade-${order.tx_hash}.json`, order)}>
+                <a href={url(section, { id, ...source, receipt: order.tx_hash }) + '#order-receipt'}>Inspect confirmed order</a>
+                <details><summary>Source record</summary><pre>{JSON.stringify(order, null, 2)}</pre></details>
+                <button class="d-secondary" onclick={() => downloadReceipt(order)}>
                   Save receipt
                 </button>
               </details>{:else}<p class="d-empty">No settled orders in this view.</p>{/each}
@@ -444,7 +596,7 @@
           </div>
         </section>{/if}
     </div>
-    <aside class="d-panel">
+    {#if !receiptView}<aside class="d-panel">
       <h2>Market details</h2>
       <Pairs
         rows={[
@@ -459,6 +611,16 @@
       {#if !walletMode}<a class="d-btn d-secondary" href={url('wallet', { id, ...source })}>
           Use an independent wallet
         </a>{/if}<button class="d-secondary" onclick={() => run(load)} disabled={busy}>Refresh market</button>
-    </aside>
+    </aside>{/if}
   </div>
 {/if}
+
+<style>
+  .receipt-only { grid-template-columns: minmax(0, 57rem); }
+  .settled-flow { display:flex; flex-wrap:wrap; align-items:center; gap:clamp(1rem,4vw,4rem); margin:1.25rem 0; padding:1.4rem; border-block:1px solid var(--border,#ded2c2); background:#f7f2e8; }
+  .receipt-only :global(.d-pairs div:nth-child(2)), .receipt-only :global(.d-pairs div:last-child) { grid-column:1 / -1; }
+  .settled-flow dt { font-size:.82rem; color:#655b50; }
+  .settled-flow dd { margin:.3rem 0 0; font:600 clamp(1.3rem,2.5vw,2.3rem)/1.15 var(--font-mono,monospace); overflow-wrap:anywhere; }
+  .settled-flow dd small { font-size:.85rem; font-weight:500; }
+  .settled-flow > span { font-size:1.7rem; color:#97451e; }
+</style>

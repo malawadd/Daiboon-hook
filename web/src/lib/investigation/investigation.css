@@ -240,9 +240,9 @@
 .mi-graph-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(230px, 23vw, 305px);
-  height: clamp(335px, 40vh, 440px);
+  height: clamp(355px, 46vh, 450px);
 }
-.mi-graph-frame[data-overview='handover'] .mi-graph-body { height: clamp(300px, 35vh, 375px); }
+.mi-graph-frame[data-overview='handover'] .mi-graph-body { height: clamp(365px, 44vh, 440px); }
 .mi-graph-stage {
   border-right: 1px solid var(--mi-line);
   position: relative;
@@ -330,6 +330,18 @@
 .mi-list-glyph[data-tone='capital'] { background: #f6ebd7; color: #7c522b; }
 .mi-list-glyph:is([data-tone='settlement'], [data-tone='historical']) { background: #f5dce8; color: var(--mi-pink); }
 .mi-list-glyph[data-tone='policy'] { background: #eee8e1; color: #62534d; }
+.mi-list-more {
+  display: block;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--mi-line);
+  border-radius: 5px;
+  background: var(--mi-white);
+  color: var(--mi-orange);
+  font-size: 11px;
+  font-weight: 650;
+}
+.mi-list-more:hover { background: var(--mi-tint); }
 .mi-compare {
   border-top: 1px solid var(--mi-line);
   margin-top: 14px;

@@ -1,5 +1,7 @@
 <script>
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { url } from '#lib/desk/client.js';
   import EvidencePath from './EvidencePath.svelte';
   import Record from './Record.svelte';
   import { api } from './http.js';
@@ -24,7 +26,11 @@
   }
   onMount(() => {
     api('commission-adapters')
-      .then((v) => (catalog = v))
+      .then((v) => {
+        catalog = v;
+        const selected = page.url.searchParams.get('profile');
+        if (v.profiles.some((entry) => entry.id === selected)) profile = selected;
+      })
       .catch((e) => (message = e.message));
   });
   async function evaluate() {
@@ -90,7 +96,10 @@
           {/key}
           <p class="subtle">{current.evidence.scope}</p>
           {#if current.fork_height}
-            <a href={'/desk/integrations#fork-records'}>Open private Base fork records</a>
+            <div class="actions-row">
+              <a href={url('integrations', { profile }) + '#fork-records'}>Open private Base fork records</a>
+              <a href={url('base', { profile, action: 'adopt' })}>Open adoption controls</a>
+            </div>
           {/if}
         </section>
         <section class="paper-panel" aria-live="polite">

@@ -6,6 +6,19 @@ from commission_journal import open_journal
 from market_finance import decoded_movements
 
 
+def signed_receipts(workspace, wallet):
+    receipts = []
+    for event in reversed(workspace.get('history', [])):
+        if event['action'] != 'provider_submit':
+            continue
+        result = event.get('result') or {}
+        for receipt in event.get('receipts', []):
+            if (receipt.get('signer') or '').lower() == wallet.lower() and not receipt.get('ephemeral'):
+                receipts.append({'step': result.get('step'), 'revision': event['revision'],
+                                 'block': receipt['blockNumber'], 'hash': receipt['transactionHash']})
+    return receipts
+
+
 def identity(commission_id, offer):
     signed = offer.get('provider_identity')
     if signed:
@@ -74,12 +87,18 @@ def add_workspace(profiles, w):
                 else:
                     supplier = bids[choice][0]
                 transfers = paid.get((aid,recipient),[])
+                paid_amount = int(a['paid'])
+                matched = sum(int(tx['amount_raw']) for tx in transfers) == paid_amount
+                verification = ('no_payout' if not transfers and paid_amount == 0
+                                else 'matched' if matched else 'mismatch')
                 term = dict(commission_id=rid,commission_title=name,market_status=w['status'],issuer=w['request']['issuer'],
                             network=market['networkIdentity'],quote_token=market['contracts']['quote']['address'].lower(),
                             pool_id=market['poolId'],agreement_id=aid,slot=slot,source_revision=row['revision'],
                             observed_block=market['blockNumber'],recipient=recipient,contracted_raw=a['total'],earned_raw=a['earned'],
                             paid_raw=a['paid'],claimable_raw=a['claimable'],accepted=a['accepted'],cancelled=a['cancelled'],
-                            transfers=transfers,receipt_matches=sum(int(tx['amount_raw']) for tx in transfers)==int(a['paid']))
+                            start=a.get('start'),end=a.get('end'),cancelled_at=a.get('cancelledAt') if a['cancelled'] else None,
+                            covers=a.get('covers'),transfers=transfers,receipt_matches=matched,
+                            payment_verification=verification)
                 supplier['mandates'].append(term)
                 active[recipient] = supplier
         if action != 'operate' and not (action=='provider_submit' and result.get('step')=='operate'):

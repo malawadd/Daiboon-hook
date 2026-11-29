@@ -5,6 +5,7 @@
     archived: 'Archived evidence',
     live: 'Live observation',
     planned: 'Prepared plan',
+    recorded: 'Recorded private-fork state',
     rehearsed: 'Private rehearsal',
     settled: 'Private-chain settlement',
     unavailable: 'Unavailable',
@@ -97,6 +98,7 @@
     white-space: nowrap;
   }
   .map-source[data-source='archived'],
+  .map-source[data-source='recorded'],
   .map-source[data-source='planned'] {
     background: #f1e9df;
     color: #5e5044;

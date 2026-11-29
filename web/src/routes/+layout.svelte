@@ -29,6 +29,7 @@
     workspaceNavigationKey,
     workspaces,
   } from '#lib/workspace-navigation.mjs';
+  import { url as deskUrl } from '#lib/desk/client.js';
   import '@fontsource-variable/instrument-sans';
   import '@fontsource/instrument-serif/latin-400.css';
   import '@fontsource/ibm-plex-mono/latin-400.css';
@@ -55,23 +56,23 @@
         ['portfolio', 'Portfolio', PanelsTopLeft],
         ['commission', 'Commission', ClipboardList],
         ['operations', 'Operations', Activity],
-        ['finance', 'Finance', WalletCards],
-        ['activity', 'Activity log', ListChecks],
+        ['providers', 'Operator directory', Users],
       ],
     ],
     [
-      'Service',
+      'Records',
       [
-        ['providers', 'Providers', Users],
+        ['finance', 'Finance', WalletCards],
+        ['activity', 'Activity log', ListChecks],
         ['templates', 'Issuer templates', Library],
-        ['evaluation', 'Policy evaluation', FlaskConical],
-        ['trials', 'Buyer trials', GitPullRequestArrow],
         ['queue', 'Command queue', ListChecks],
       ],
     ],
     [
-      'Integrations',
+      'Research & integrations',
       [
+        ['evaluation', 'Policy evaluation', FlaskConical],
+        ['trials', 'Buyer trials', GitPullRequestArrow],
         ['integrations', 'Integration workspaces', Layers3],
         ['rights', 'Market rights', ShieldCheck],
         ['connections', 'Market observations', Radio],
@@ -100,6 +101,24 @@
   function link(target) {
     const market = current === 'supplier' && target === 'issuer' ? supplierMarket : selected;
     return workspaceHref(data.origins, current, target, source, market);
+  }
+
+  const scopedSections = new Set(['market','activity','finance','commission','operations','evaluation','issuer-wallet']);
+  function sectionHref(target) {
+    if (data.surface === 'trader' && target !== name) return link(target === 'trade' ? 'trader' : 'wallet');
+    if (target === name) return visibleUrl.pathname + visibleUrl.search;
+    const params = visibleUrl.searchParams;
+    const id = scopedSections.has(name) && scopedSections.has(target) ? marketId(params.get('id')) : null;
+    const query = { id };
+    if (id && name === 'market' && ['activity','finance'].includes(target)) {
+      for (const key of ['revision','compare','lens','focus','scope','view'])
+        query['from' + key[0].toUpperCase() + key.slice(1)] = params.get(key);
+      if (target === 'finance' && params.has('revision')) {
+        query.first = params.get('revision');
+        query.last = params.get('revision');
+      }
+    }
+    return deskUrl(target, query);
   }
 
   function capturesReturn(target) {
@@ -150,7 +169,7 @@
       <nav aria-label="Workspace navigation">
         {#each groups as group}
           <div class="nav-group">
-            <div class="nav-heading">{group[0]}</div>
+            {#snippet items()}
             {#each group[1] as item}
               {@const Icon = item[2]}
               <a
@@ -159,15 +178,17 @@
                 (item[0] === 'integrations' && ['base', 'conversion'].includes(name))
                   ? 'page'
                   : undefined}
-                href={data.surface === 'trader' && item[0] !== name
-                  ? link(item[0] === 'trade' ? 'trader' : 'wallet')
-                  : data.surface !== 'issuer' && item[0] === name
-                    ? visibleUrl.pathname + visibleUrl.search
-                    : '/desk/' + item[0]}
+                href={sectionHref(item[0])}
               >
                 <Icon size={16} strokeWidth={1.7} /><span>{item[1]}</span>
               </a>
             {/each}
+            {/snippet}
+            {#if group[0] === 'Research & integrations'}
+              <details class="nav-more" open={group[1].some(item => item[0] === name) || ['base','conversion','guide','api-guide'].includes(name)}>
+                <summary>{group[0]}</summary>{@render items()}
+              </details>
+            {:else}<div class="nav-heading">{group[0]}</div>{@render items()}{/if}
           </div>
         {/each}
       </nav>

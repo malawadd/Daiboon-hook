@@ -16,6 +16,8 @@ from uuid import uuid4
 
 from mandates import Conflict
 from commissioning import provider_steps
+from activity_feed import receipt_logs
+from supplier_directory import signed_receipts
 
 STATIC = {
     "supplier.html":"text/html", "supplier.js":"text/javascript", "pilot.css":"text/css",
@@ -107,6 +109,7 @@ class Gateway:
                              (invite["commission_id"],wallet)).fetchone()
         return {"id":w["id"],"revision":w["revision"],"status":w["status"],"request":w["request"],"term":w["term"],
                 "provider_transaction":json.loads(row["data"]) if row else None,
+                "signed_receipts":signed_receipts(w,wallet),
                 "allowed_provider_steps":provider_steps(w,wallet),
                 "own_offers":own,"selection":selected,"market":market,"service":service,"provider_wallet":wallet}
     
@@ -162,7 +165,7 @@ class Gateway:
             block=node.rpc("eth_getBlockByNumber",receipt["blockNumber"],False)
             if not block or block["hash"]!=receipt["blockHash"] or block["hash"]!=tx["blockHash"]:
                 raise Conflict("Receipt has left the canonical private chain")
-        return {"chain_id":31337,"transaction":tx,"receipt":receipt,"block":{k:block[k] for k in ("number","hash","timestamp")}}
+        return {"chain_id":31337,"transaction":tx,"receipt":receipt,"events":receipt_logs(receipt,market),"block":{k:block[k] for k in ("number","hash","timestamp")}}
 
 class SupplierHandler(BaseHTTPRequestHandler):
     def reply(self,status,body,kind="application/json"):

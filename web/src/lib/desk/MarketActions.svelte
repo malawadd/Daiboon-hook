@@ -13,11 +13,13 @@
       fromCompare: origin.searchParams.get('compare'),
       fromLens: lens,
       fromFocus: focus,
+      fromScope: origin.searchParams.get('scope'),
+      fromView: origin.searchParams.get('view'),
     };
     const finance = { ...activity, first: revision, last: revision };
     const links = [
       ['Commission', url('commission', { id: marketId })],
-      ['Operations', url('operations', { id: marketId })],
+      ['Operations', url('operations', { id: marketId, view: /outage|incident/.test(selected) ? 'cases' : null })],
       ['Activity', url('activity', activity)],
     ];
     if (lens === 'capital' || /escrow|claim|payment|vault/.test(selected))

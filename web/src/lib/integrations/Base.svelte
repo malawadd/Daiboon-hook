@@ -1,8 +1,12 @@
 <script>
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { textDate, url } from '#lib/desk/client.js';
+  import EvidencePath from './EvidencePath.svelte';
   import Record from './Record.svelte';
   import { actions, changeFields, policyFields, sections, workspaceActions } from './base-actions.js';
   import { api } from './http.js';
+  import { externalPoolQuoteToken, tokenAmount } from './integration-evidence.mjs';
   import { RequestTracker } from './fork-requests.mjs';
   const prefix = 'lab/base/';
   let status = $state(null),
@@ -15,20 +19,34 @@
     busy = $state(false),
     pending = $state(null),
     latest = $state(null);
-  let tracker,
-    active = true;
+  let tracker, active = true;
+  let requestedProfile = $state('');
   let policy = $state({}),
     changes = $state([]);
   let observation = $derived(workspace?.observation?.state?.result || workspace?.observation?.state || {}),
     markets = $derived(observation.markets || []),
     market = $derived(markets.find((m) => m.id === marketId));
   let proposals = $derived(market?.proposals || []);
+  const quote = $derived(externalPoolQuoteToken(market?.protocol, market?.tokens));
+  const currentActor = $derived(
+    ({
+      'awaiting-curator': 'Curator',
+      'awaiting-service': 'Issuer',
+      'awaiting-operator': 'Appointed providers',
+      'awaiting-start': 'Issuer',
+      paused: 'Issuer',
+      'service-cancelled': 'Issuer and payees',
+      'service-expired': 'Issuer and payees',
+      'service-unavailable': 'Issuer',
+      operating: 'Active operator',
+    })[market?.phase] || 'Issuer',
+  );
   async function load() {
     const [s, w] = await Promise.all([api(prefix + 'status'), api(prefix + 'workspace')]);
     status = s;
     workspace = w;
     if (!marketId && markets.length) {
-      marketId = markets[0].id;
+      marketId = requestedProfile ? (markets.find((entry) => entry.protocol === requestedProfile)?.id || '') : markets[0].id;
       choose(action);
     }
   }
@@ -60,6 +78,7 @@
       values.role = market?.operatorRole || 'operator';
       values.mode = market?.positions?.length ? 'rebalance' : 'open';
     }
+    if (key === 'adopt' && requestedProfile) values.protocol = requestedProfile;
     policy = {};
     changes = [];
   }
@@ -164,8 +183,31 @@
       message = 'The browser kept a copy of the unfinished request for its original workspace.';
     });
   }
+  function startWorkspace() {
+    return run(async () => {
+      await api('integration-launch', { workspace: 'base' });
+      while (active) {
+        const { companions } = await api('integrations');
+        const companion = companions.base;
+        if (companion.state === 'ready') {
+          await load();
+          return;
+        }
+        if (companion.state !== 'starting') throw Error(companion.detail || 'The private fork workspace is unavailable.');
+        await new Promise((resolve) => setTimeout(resolve, 850));
+      }
+    });
+  }
   onMount(() => {
     active = true;
+    const requested = page.url.searchParams.get('action');
+    const profile = page.url.searchParams.get('profile');
+    if (['flaunch', 'doppler'].includes(profile)) requestedProfile = profile;
+    const requestedSection = Object.keys(sections).find((key) => sections[key].includes(requested));
+    if (requestedSection) {
+      section = requestedSection;
+      choose(requested);
+    }
     try {
       tracker = new RequestTracker({
         storage: localStorage,
@@ -217,12 +259,34 @@
           </select>
         </label>
       </div>
-      {#if market}<dl class="kv">
-          {#each [['Service stage', market.phase], ['Pool', market.poolId], ['Vault', market.addresses?.vault], ['Escrow', market.addresses?.escrow], ['Active operator', market.operatorRole], ['Epoch', market.operatorEpoch], ['Vault quote', market.balances?.vault?.quote], ['Reserved service', market.balances?.escrow?.reserved]] as [k, v]}<dt>
+      {#if market}
+        <EvidencePath title="Issuer position and provider rights" source="recorded"
+          note={'Next actor · ' + currentActor}
+          steps={[
+            { id: 'issuer', label: 'Issuer', summary: market.issuerRole, detail: 'Controls funding and withdrawal of the vault’s positions.', facts: [
+              ['Vault address', market.addresses?.vault], ['Pool ID', market.poolId],
+            ] },
+            { id: 'position', label: 'Vault-owned position', via: 'owns', summary: (market.positions?.length || 0) + ' active ranges',
+              detail: 'The external pool’s hook remains in the PoolKey. The vault holds and collects on its own ranges.',
+              facts: [['Existing hook', market.poolKey?.hooks], ['Collected ' + (market.tokens?.token0?.symbol || 'token 0'), tokenAmount(market.collectedFees0, market.tokens?.token0)],
+                ['Collected ' + (market.tokens?.token1?.symbol || 'token 1'), tokenAmount(market.collectedFees1, market.tokens?.token1)]] },
+            { id: 'operator', label: 'Accepted operating authority', via: 'delegates', summary: market.operatorRole || 'Awaiting operator',
+              facts: [['Active wallet', market.operator], ['Standby wallet', market.fallbackOperator], ['Operating epoch', market.operatorEpoch]] },
+            { id: 'escrow', label: 'Service escrow', via: 'pays', summary: tokenAmount(market.balances?.escrow?.reserved, quote) || 'Awaiting service',
+              facts: [['Escrow address', market.addresses?.escrow], ['Unreserved', tokenAmount(market.balances?.escrow?.unreserved, quote)],
+                ['Term end', market.service?.currentAgreement?.end ? textDate(market.service.currentAgreement.end) : null]] },
+          ]}
+        />
+        <dl class="kv">
+          {#each [['Service stage', market.phase?.replaceAll('-', ' ')], ['Observed block', market.observedBlock?.number], ['Observed time', market.observedBlock?.timestamp ? textDate(market.observedBlock.timestamp) : null], ['Vault quote balance', tokenAmount(market.balances?.vault?.quote, quote)]] as [k, v]}<dt>
               {k}
             </dt>
             <dd>{v ?? 'Awaiting observation'}</dd>{/each}
         </dl>
+        <div class="actions-row">
+          <a href={url('rights', { profile: market.protocol })}>Review this deployment’s rights</a>
+          <a href={url('integrations', { profile: market.protocol }) + '#fork-records'}>Open archived fork receipts</a>
+        </div>
         <Record value={market} title="Inspect positions, limits and proposals" />{/if}
     </section>
     {#if pending}<section class="paper-panel">
@@ -361,5 +425,14 @@
           </p>{/each}
       </section>
     </div>
-  {:else if !message}<p role="status">Connecting to the fork workspace…</p>{/if}
+  {:else if message || busy}
+    <section class="paper-panel">
+      <h2>Private Base workspace</h2>
+      <p>Preparing the pinned state requires a historical Base RPC. The recorded rights and receipts are available offline.</p>
+      <div class="actions-row">
+        <button class="button-dark" disabled={busy} onclick={startWorkspace}>{busy ? 'Starting workspace…' : 'Start private Base workspace'}</button>
+        <a href={url('integrations', { profile: requestedProfile }) + '#fork-records'}>Open recorded fork operations</a>
+      </div>
+    </section>
+  {:else}<p role="status">Connecting to the fork workspace…</p>{/if}
 </div>

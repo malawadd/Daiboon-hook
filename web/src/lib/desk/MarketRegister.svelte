@@ -3,7 +3,7 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import { url, stage } from './client.js';
-  let { markets, filtered } = $props();
+  let { markets, filtered, tasks = [] } = $props();
   let selected = $state('');
   let page = $state(0);
   const pageSize = 4;
@@ -73,11 +73,15 @@
       <span class="activity-head">Recent activity</span>
     </div>
     {#each filtered as market (market.id)}
+      {@const decision = tasks.find(t => t.id === market.id)}
       {@const included = !chosen || !!forMarket(market, chosen)}
       <div class="market-row" class:matched={chosen && included} class:muted={chosen && !included}>
         <div class="market-cell">
           <a class="market-title" href={url('market',{id:market.id})}>{market.title} <ArrowUpRight size={14} /></a>
           <span>{market.capital_owner_name} <b>·</b> {stage(market.status)}</span>
+          {#if decision}<a class="decision-link" href={decision.link}>{stage(decision.owner)} · {decision.label} →</a>
+          {/if}
+          {#if market.investigation?.handover}<a class="decision-link" href={url('market',{id:market.id,revision:market.investigation.handover.revision,compare:market.investigation.handover.revision-1,lens:'authority'})}>Investigate operator change →</a>{/if}
         </div>
         {#each visible as p (p.id)}
           {@const provider = forMarket(market,p)}
@@ -90,7 +94,7 @@
             </a>
           {:else}<span class="absent" aria-label="No recorded relationship">·</span>{/if}
         {/each}
-        <a class="activity" href={url('market',{id:market.id,revision:market.revision})} aria-label={'Inspect latest activity for '+market.title+', revision '+market.revision}>
+        <a class="activity" href={url('activity',{id:market.id})} aria-label={'Inspect latest activity for '+market.title+', revision '+market.revision}>
           <span class="bars" aria-hidden="true">{#each (market.activity || []).slice(-16) as point (point.revision)}<i data-event={point.action}></i>{/each}</span>
           <span>Rev {market.revision}</span>
         </a>
@@ -104,6 +108,7 @@
 </section>
 
 <style>
+  .decision-link {font-size:.8rem;font-weight:550;text-decoration:none;} .decision-link:hover{text-decoration:underline}
   .register {
     min-width: 0;
   }

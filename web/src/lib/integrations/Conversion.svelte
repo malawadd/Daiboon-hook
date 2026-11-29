@@ -61,7 +61,7 @@
       {#if tab === 'customer'}<SafeCustomer {status} {params} />
       {:else if tab === 'market'}<SafeMarket />
       {:else if tab === 'actions'}<SafeActions {status} {params} />
-      {:else if tab === 'archive' || tab === 'observations'}<SafeRecords mode={tab} />
+      {:else if tab === 'archive' || tab === 'observations'}<SafeRecords mode={tab} {params} />
       {:else if tab === 'mandates'}<SafeMandates {params} />
       {:else if tab === 'statements'}<SafeStatements {params} />
       {:else}<SafeEconomics />{/if}

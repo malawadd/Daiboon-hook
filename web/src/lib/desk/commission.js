@@ -77,6 +77,37 @@ export const guidance = {
   self_managed: 'The issuer selected its existing operating process.',
 };
 
+export function commissionProgress(record, owner) {
+  const stages = [
+    { label: 'Request' }, { label: 'Offer review' }, { label: 'Issuer funding' },
+    { label: 'Provider acceptance' }, { label: 'Trade and operate' }, { label: 'Recovery and payout' },
+  ];
+  const selectedOffer = record.offers.find((offer) => offer.id === record.selection?.offer_id);
+  const activeAddress = record.market?.vault?.operator?.toLowerCase();
+  const activeOperator = activeAddress && activeAddress === record.market?.roles?.fallback?.toLowerCase()
+    ? 'Standby provider'
+    : selectedOffer?.name || 'Active operator';
+  const signed = Boolean(record.request.issuer_wallet);
+  const pending = (record.pending_roles || []).map(roleLabel).join(', ');
+  const reviewedOffer = record.offers.some((offer) => offer.eligible && offer.review?.decision === 'approve');
+  const entitled = record.service.agreements?.some((agreement) => BigInt(agreement.claimable ?? 0) > 0n);
+  const stage = {
+    requested: [1, reviewedOffer ? owner : owner + ' and curator', reviewedOffer ? 'Select a qualified offer.' : 'The issuer can invite a supplier. The curator reviews each offer against the issuer’s terms.'],
+    selected: [2, owner, signed ? 'Approve funding with the registered issuer wallet.' : 'Fund the issuer vault and provider service escrow.'],
+    awaiting_acceptance: [3, pending || 'Appointed providers', 'Each pending provider must accept before the issuer opens the market.'],
+    ready: [3, owner, 'Open the market to start the accepted service term.'],
+    active: [4, record.outage ? owner : activeOperator,
+      record.outage ? 'Review the accepted standby and the outgoing provider’s vested claim.' : 'Run the commissioned policy and maintain provider coverage.'],
+    ended: [5, owner, 'Recover issuer inventory and reconcile outstanding provider pay.'],
+    recovered: [5, entitled ? 'Provider payees' : owner, entitled ? 'Claim earned service pay.' : 'Review the capital and service statement.'],
+    closed: [6, owner, 'Inspect the final finance statement and supporting receipts.'],
+    self_managed: [1, owner, 'The issuer selected its existing operating process.'],
+  }[record.status] || [0, owner, 'Review the commissioning record.'];
+  if (record.pending_token)
+    return { stages, current: stage[0], owner, next: 'Reconcile the original command before issuing another instruction.' };
+  return { stages, current: stage[0], owner: stage[1], next: stage[2] };
+}
+
 export function roleLabel(role) {
   if (role?.startsWith('external_')) return 'Supplier wallet';
   return (

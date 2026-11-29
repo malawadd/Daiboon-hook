@@ -1,4 +1,4 @@
-import { MarkerType, Position } from '@xyflow/svelte';
+import { MarkerType } from '@xyflow/svelte';
 import Banknote from '@lucide/svelte/icons/banknote';
 import Box from '@lucide/svelte/icons/box';
 import Building2 from '@lucide/svelte/icons/building-2';
@@ -10,6 +10,7 @@ import Route from '@lucide/svelte/icons/route';
 import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import UserRound from '@lucide/svelte/icons/user-round';
+import { routeRelationships } from './map-geometry.js';
 
 export const lenses = [
   { id: 'authority', label: 'Authority', question: 'Who can act?', icon: ShieldCheck },
@@ -54,9 +55,9 @@ export function edgeTone(edge) {
   return 'authority';
 }
 
-export const graphSelection = Symbol('market graph selection');
+export const mapInteractions = Symbol('market map interactions');
 export const nodeWidth = 174;
-export const nodeHeight = 62;
+export const nodeHeight = 68;
 
 const anchors = {
   authority: {
@@ -65,11 +66,11 @@ const anchors = {
     escrow: [498, 348], customer: [0, 62], router: [498, 62],
   },
   handover: {
-    issuer: [0, 0], primary: [0, 252], operator: [249, 126],
-    vault: [498, 126], pool: [747, 126], escrow: [249, 252],
+    issuer: [300, -18], primary: [0, 248], operator: [0, 130],
+    vault: [300, 130], pool: [632, 130], escrow: [300, 248],
   },
   capital: {
-    issuer: [0, 166], vault: [237, 70], escrow: [237, 260], pool: [476, 70],
+    issuer: [0, 166], vault: [291, 42], escrow: [291, 255], pool: [627, 42],
     operator: [476, 260], primary: [711, 215], standby: [711, 321],
     hook: [711, 70], registry: [0, 270], customer: [0, 62], router: [476, 166],
   },
@@ -81,7 +82,11 @@ const anchors = {
 };
 
 function layoutAnchors(graph) {
-  return (graph.overview === 'handover' && anchors.handover) || anchors[graph.lens] || anchors.authority;
+  if (graph.overview === 'handover') return anchors.handover;
+  if (graph.lens !== 'capital') return anchors[graph.lens] || anchors.authority;
+  const payees = graph.nodes.filter(({ id, kind }) => kind === 'provider' && !Object.hasOwn(anchors.capital, id))
+    .map(({ id }) => id).sort();
+  return { ...anchors.capital, ...Object.fromEntries(payees.slice(0, 3).map((id, index) => [id, [651, 161 + index * 126]])) };
 }
 
 export function anchorPositions(graph) {
@@ -141,14 +146,6 @@ export async function layoutNeighbors(graph, positions, elk) {
   return arranged;
 }
 
-function edgePorts(source, target) {
-  const x = target.x - source.x;
-  const y = target.y - source.y;
-  if (Math.abs(x) >= 142 || y === 0)
-    return x >= 0 ? [Position.Right, Position.Left] : [Position.Left, Position.Right];
-  return y >= 0 ? [Position.Bottom, Position.Top] : [Position.Top, Position.Bottom];
-}
-
 export function handoverOverview(graph, formerId) {
   const edges = graph.edges
     .filter(({ id }) => ['authority:owns', 'authority:operator', 'authority:former-operator', 'authority:pool', 'authority:former-claim'].includes(id))
@@ -161,27 +158,72 @@ export function handoverOverview(graph, formerId) {
   return { ...graph, nodes, edges, overview: 'handover' };
 }
 
-export function flowElements(graph, positions, focus) {
+export function mapRelationships(graph, focus) {
+  const priorities = new Map([['obligation', 0], ['payment', 1]]);
+  const ranked = [...graph.edges].sort((a, b) => (priorities.get(a.kind) ?? 2) - (priorities.get(b.kind) ?? 2));
+  const shown = new Set();
+  const pairs = new Map();
+  for (const edge of ranked) {
+    const pair = [edge.source, edge.target].sort().join('|');
+    const count = pairs.get(pair) || 0;
+    if (count >= 5 || shown.size >= 22) continue;
+    shown.add(edge.id);
+    pairs.set(pair, count + 1);
+  }
+  if (graph.edges.some(({ id }) => id === focus)) shown.add(focus);
+  return ranked.filter(({ id }) => shown.has(id));
+}
+
+export function edgeLabel(edge) {
+  return edge.mapLabel || (edge.kind === 'swap' && edge.amount
+    ? displayAmount(edge.amount.raw, edge.amount.decimals, edge.amount.symbol || edge.amount.unit)
+    : edge.verb);
+}
+
+export function relationshipEvent(edge) {
+  const proof = edge.evidence?.find(({ logIndex }) => logIndex != null);
+  return [edge.revision != null && `r${edge.revision}`, proof?.logIndex != null && `Log ${proof.logIndex}`]
+    .filter(Boolean).join(' · ');
+}
+
+export function mapRoutes(graph, boxes, edges, measured) {
+  const keys = new Map();
+  for (const edge of graph.edges) {
+    const key = JSON.stringify([edge.source, edge.target, edgeLabel(edge)]);
+    keys.set(key, (keys.get(key) || 0) + 1);
+  }
+  const captions = new Map();
+  const labelSizes = new Map();
+  for (const edge of edges) {
+    const label = edgeLabel(edge);
+    const repeated = keys.get(JSON.stringify([edge.source, edge.target, label])) > 1;
+    const amount = edge.amount && displayAmount(edge.amount.raw, edge.amount.decimals, edge.amount.symbol || edge.amount.unit);
+    const context = repeated ? [amount, relationshipEvent(edge)].filter(Boolean).join(' · ') : '';
+    const content = JSON.stringify([label, context]);
+    const observed = measured.get(edge.id);
+    captions.set(edge.id, { label, context, content });
+    labelSizes.set(edge.id, observed?.content === content ? observed : {
+      width: Math.max(32, Math.min(146, label.length * 7.4 + 14)),
+      height: (label.length > 19 ? 38 : 25) + (context ? (context.length > 25 ? 27 : 14) : 0),
+    });
+  }
+  return { ...routeRelationships(edges, boxes, labelSizes, graph.overview), captions };
+}
+
+export function flowElements(graph, boxes, edges, geometry, focus) {
   const nodeNames = new Map(graph.nodes.map((node) => [node.id, node.label]));
   const selectedEdge = graph.edges.find((edge) => edge.id === focus);
-  const pairs = new Map();
   const activeNeighbors = new Set(
     graph.edges.filter((edge) => edge.source === focus || edge.target === focus)
       .flatMap(({ source, target }) => [source, target]),
   );
-  const edges = graph.edges.filter((edge) => positions.has(edge.source) && positions.has(edge.target));
-  for (const edge of edges) {
-    const pair = [edge.source, edge.target].sort().join('|');
-    if (!pairs.has(pair)) pairs.set(pair, []);
-    pairs.get(pair).push(edge.id);
-  }
   return {
     nodes: graph.nodes.map((node) => ({
       id: node.id,
       type: 'market',
       width: nodeWidth,
       height: nodeHeight,
-      position: positions.get(node.id),
+      position: { x: boxes.get(node.id).x, y: boxes.get(node.id).y },
       data: {
         record: node, active: node.id === focus,
         related: activeNeighbors.has(node.id) || node.id === selectedEdge?.source || node.id === selectedEdge?.target,
@@ -190,24 +232,16 @@ export function flowElements(graph, positions, focus) {
     edges: edges.map((edge) => {
       const tone = edgeTone(edge);
       const color = edgeColors[tone];
-      const source = positions.get(edge.source);
-      const target = positions.get(edge.target);
-      const handoverOwner = graph.overview === 'handover' && edge.id === 'authority:owns';
-      const handoverFormer = graph.overview === 'handover' && edge.id === 'authority:former-operator';
-      const outsideOwner = graph.lens === 'authority' && !graph.overview && edge.id === 'authority:owns';
-      const [from, to] = handoverOwner ? [Position.Right, Position.Top] :
-        handoverFormer ? [Position.Top, Position.Bottom] :
-          outsideOwner ? [Position.Top, Position.Right] : edgePorts(source, target);
-      const pair = pairs.get([edge.source, edge.target].sort().join('|'));
-      const lane = pair.indexOf(edge.id) - (pair.length - 1) / 2;
+      const route = geometry.routes.get(edge.id);
       const active = edge.id === focus;
       const related = edge.source === focus || edge.target === focus;
       return {
         id: edge.id, source: edge.source, target: edge.target, type: 'market',
-        sourceHandle: `out-${from}`, targetHandle: `in-${to}`,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color },
+        sourceHandle: `out-${route.fromSide}`, targetHandle: `in-${route.toSide}`,
+        markerEnd: { type: MarkerType.ArrowClosed, width: 34, height: 34, color, markerUnits: 'userSpaceOnUse' },
         ariaLabel: `${nodeNames.get(edge.source)} ${edge.verb} ${nodeNames.get(edge.target)}`,
-        data: { record: edge, tone, color, lane, active, related, outsideOwner, spotlight: Boolean(selectedEdge) },
+        data: { record: edge, tone, color, active, related, route, caption: geometry.captions.get(edge.id),
+          sourceName: nodeNames.get(edge.source), targetName: nodeNames.get(edge.target) },
         zIndex: active ? 2 : related ? 1 : 0,
       };
     }),

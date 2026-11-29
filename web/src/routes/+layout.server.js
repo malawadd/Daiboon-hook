@@ -8,7 +8,6 @@ const marketSections = new Set([
   'evaluation',
   'finance',
   'activity',
-  'trials',
   'issuer-wallet',
 ]);
 

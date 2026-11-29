@@ -1,11 +1,13 @@
 from pathlib import Path
+from contextlib import nullcontext
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from uuid import uuid4
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from activity_feed import ActivityFeed
+from activity_feed import ActivityFeed, activity_query
 from commissioning import Commissioning
 from mandates import Conflict
 from operations import Operations
@@ -51,7 +53,53 @@ class ActivityFeedTests(unittest.TestCase):
         self.assertEqual(b['matched'],1)
         self.assertEqual(b['events'][0]['details']['case_revision'],2)
         self.assertIsNone(b['events'][0]['revision'])
+        self.assertEqual(b['lanes'],dict(desk=1,authority=0,money=0))
+        self.assertEqual(b['events'][0]['lane'],'desk')
+        event = self.audit.event(self.b['id'], b['events'][0]['key'])
+        self.assertEqual(event['verification']['status'], 'journal')
+        self.assertEqual(event['verification']['source'], 'casebook')
+        self.assertEqual(event['entry']['details']['note'], 'Issuer confirmed terms')
+        with self.assertRaises(KeyError):self.audit.event(self.a['id'], b['events'][0]['key'])
         self.assertEqual(self.audit.export(self.a['id'])['receipts'],{})
         self.assertEqual(self.audit.feed(self.a['id'],kind='incident')['matched'],0)
+
+    def test_event_lookup_validates_log_selection_and_route_filters(self):
+        identifier = self.a['id']
+        entry = activity_query(self.audit, '/api/activity-event', {'id': [identifier], 'event': ['commission:1']})
+        self.assertEqual(entry['entry']['action'], 'create')
+        self.assertIsNone(entry['receipt'])
+        with self.assertRaises(ValueError):
+            self.audit.event(identifier, 'commission:1', '0')
+        with self.assertRaises(ValueError):
+            self.audit.event(identifier, 'tx:' + '0x' + 'ab' * 32, '-1')
+        with self.assertRaises(KeyError):
+            self.audit.event(identifier, 'tx:' + '0x' + 'ab' * 32, '0')
+        authority = activity_query(self.audit, '/api/activity', {'id': [identifier], 'lane': ['authority']})
+        self.assertEqual((authority['matched'], authority['total']), (0, 1))
+        with self.assertRaises(ValueError):
+            activity_query(self.audit, '/api/activity-event', {'id': [identifier], 'event': ['commission:1', 'commission:2']})
+
+    def test_handover_cancellation_decodes_vested_and_released_amounts(self):
+        from activity_feed import receipt_logs
+        from market_finance import topic
+        escrow = '0x' + 'ab' * 20
+        event = {'address': escrow, 'topics': [topic('Cancelled(uint256,uint256,uint256)'), hex(3)],
+                 'data': '0x' + format(3888, '064x') + format(23996112, '064x')}
+        [decoded] = receipt_logs({'logs': [event]}, {'contracts': {'escrow': {'address': escrow}}})
+        self.assertEqual(decoded['fields'], {'agreement_id': '3', 'earned_raw': '3888',
+                                             'released_raw': '23996112', 'unit': 'quote'})
+
+    def test_verification_distinguishes_retained_mismatch_and_unavailable_receipts(self):
+        tx = '0x' + 'ab' * 32
+        saved = {'transactionHash': tx, 'blockNumber': 1}
+        self.assertEqual(self.audit._verify(saved)['status'], 'stored')
+        self.audit.node = SimpleNamespace(lock=SimpleNamespace(read=nullcontext), rpc=lambda *_: None)
+        self.assertEqual(self.audit._verify(saved)['status'], 'mismatch')
+
+        def unavailable(*_):
+            raise RuntimeError('The local chain is unavailable')
+
+        self.audit.node.rpc = unavailable
+        self.assertEqual(self.audit._verify(saved)['status'], 'unavailable')
 
 if __name__=='__main__':unittest.main()

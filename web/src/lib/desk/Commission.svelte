@@ -1,8 +1,10 @@
 <script>
   import { onMount, tick } from 'svelte';
-  import { supplierInviteHref } from '#lib/workspace-navigation.mjs';
+  import { page } from '$app/state';
+  import { rememberWorkspace, sessionWorkspaceStorage, supplierInviteHref } from '#lib/workspace-navigation.mjs';
   import Command from './Command.svelte';
   import Pairs from './Pairs.svelte';
+  import Workflow from './Workflow.svelte';
   import {
     api,
     apiUrl,
@@ -20,6 +22,7 @@
   } from './client.js';
   import {
     actionNames,
+    commissionProgress,
     exportTerms,
     guidance,
     importTerms,
@@ -41,6 +44,7 @@
   let origin = $state(null);
   let invites = $state([]);
   let invite = $state(null);
+  let invitationsOpen = $state(false);
   let draftId = $state('');
   let draftRevision = $state(null);
   let pendingSubmission = $state(null);
@@ -58,9 +62,15 @@
       : '',
   );
   const actions = $derived(record?.allowed_actions || []);
+  const progress = $derived(record ? commissionProgress(record, currentOwner) : null);
+  const selected = $derived(record?.offers.find((offer) => offer.id === record.selection?.offer_id));
+  const incident = $derived(params.get('case'));
   const next = $derived(
-    actions.find((item) => item.action === params.get('op')) ||
-      actions.find((item) => ['provision', 'accept', 'launch', 'operate', 'close'].includes(item.action)),
+    actions.find((item) => item.action === params.get('op') &&
+      (!params.get('offer') || item.offer_id === params.get('offer')) &&
+      (item.action !== 'select' || item.offer_id !== record.selection?.offer_id)) ||
+      actions.find((item) => record.outage ? item.action === 'replace' :
+        ['provision', 'accept', 'launch', 'operate', 'close'].includes(item.action)),
   );
   const operational = $derived(
     actions.filter(
@@ -112,6 +122,7 @@
 
   onMount(() =>
     run(async () => {
+      invitationsOpen = params.get('op') === 'invite';
       const runtime = await api('commission-runtime');
       online = runtime.connected;
       await Promise.all([owners(params.get('issuer')), list()]);
@@ -249,6 +260,10 @@
       }
       saveDraft(key, null);
       await list();
+      if (body.action === 'select') {
+        await tick();
+        document.getElementById('commission-next-action')?.focus();
+      }
       report(
         `${actionNames[body.action] || pretty(body.action)} recorded. ${stage(record.status)} · revision ${record.revision}.`,
         false,
@@ -272,6 +287,7 @@
         body: { id: record.id, ...body, valid_hours: Number(body.valid_hours) },
       });
       invites = (await api('supplier-invitations', { params: { id: record.id } })).invitations;
+      invitationsOpen = true;
       report('Private supplier invitation created.', false);
     }, 'Creating invitation…');
   }
@@ -319,7 +335,7 @@
   </p>{/if}
 
 {#snippet actionControl(item, focused = false)}
-  <Command {record} {item} {busy} {online} submit={send} {report} owner={currentOwner} {focused} />
+  <Command {record} {item} {busy} {online} submit={send} {report} owner={currentOwner} {focused} {incident} />
 {/snippet}
 
 {#if record}
@@ -329,6 +345,8 @@
         {currentOwner} · Revision {record.revision}
       </small>
     </div>
+    <div class="d-row">
+    {#if incident}<a href={url('operations', { id: record.id, view: 'cases', case: incident })}>Return to incident</a>{/if}
     <button
       class="d-secondary"
       disabled={busy}
@@ -336,10 +354,19 @@
     >
       Reload record
     </button>
+    </div>
   </div>
+  <Workflow title="Commissioning progress" {...progress} />
+  {#if record.status === 'requested' && !record.pending_token}
+    <div class="d-row">
+      {#if actions.some((action) => action.action === 'select')}<a class="d-btn" href="#offersPanel">Choose a reviewed offer</a>
+      {:else}<a class="d-btn" href={url('operations', { id: record.id, view: 'offers' })}>Open offer reviews</a>{/if}
+      <a href={url('commission', { id: record.id, op: 'invite' }) + '#supplierInvites'}>Invite a supplier</a>
+    </div>
+  {/if}
   {#if record.pending_token}
     {@const pending = readDraft(`daiboon.commission.${record.id}`)}
-    <section class="d-panel">
+    <section class="d-panel" id="recoveryPanel">
       <h2>Unfinished command</h2>
       {#if pending?.token === record.pending_token}<p>
           Retry the exact saved instruction to recover its result.
@@ -351,9 +378,18 @@
   <div class="d-split">
     <div class="d-stack">
       {#if next && !next.offer_id}<section class="d-panel">
-          <h2>Next action</h2>
+          <h2 id="commission-next-action" tabindex="-1">Next action</h2>
           {@render actionControl(next, true)}
         </section>{/if}
+      {#if record.status === 'awaiting_acceptance' && record.pending_roles?.some((role) => role.startsWith('external_'))}
+        <section class="d-panel">
+          <h2>Supplier signature required</h2>
+          <p>The appointed wallet accepts its agreement and operating mandate in the private supplier workspace.</p>
+          <a href={url('commission', { id: record.id, op: 'invite' }) + '#supplierInvites'}>
+            Manage supplier invitations
+          </a>
+        </section>
+      {/if}
       <section class="d-panel">
         <div class="d-row d-between">
           <h2>Commission terms</h2>
@@ -361,6 +397,17 @@
         </div>
         <p>{record.request.objective}</p>
         <Pairs rows={termPairs(record.request, record.term || record.request)} />
+        {#if selected}<div class="d-note">
+          <h3>Selected operating offer</h3>
+          <Pairs rows={[
+            ['Provider', selected.name],
+            ['Operating authority', selected.authority],
+            ['Primary retainer', `${amount(selected.primary_price)} dUSD`],
+            ['Standby retainer', `${amount(selected.standby_price)} dUSD`],
+            ['Compensation', pretty(selected.fee_claim)],
+            ['Commercial signer', selected.provider_identity?.provider_wallet],
+          ]} />
+        </div>{/if}
         {#if origin}<a href={url('templates', { id: origin.template_id, version: origin.version })}>
             Created from {origin.label} · version {origin.version}
           </a>{/if}
@@ -380,8 +427,8 @@
           <a href={url('operations', { id: record.id, view: 'offers' })}>Curator workspace</a>
         </div>
         <div class="d-grid">
-          {#each record.offers as offer (offer.id)}
-            <article class="d-panel">
+        {#each record.offers as offer (offer.id)}
+            <article class="d-panel" id={'offer-' + offer.id}>
               <div class="d-row d-between">
                 <h3>{offer.name}</h3>
                 <span class="d-pill" data-tone={offer.eligible ? 'active' : 'outage'}>
@@ -395,16 +442,17 @@
               <strong>{offer.id === 'self' ? 'No retainer' : `${amount(offer.total_price)} dUSD`}</strong>
               <Pairs
                 rows={[
-                  ['Primary', amount(offer.primary_price)],
-                  ['Standby', amount(offer.standby_price)],
+                  ['Primary retainer', `${amount(offer.primary_price)} dUSD`],
+                  ['Standby retainer', `${amount(offer.standby_price)} dUSD`],
                   ['Fee claim', pretty(offer.fee_claim)],
                   ['Deployment cap', offer.max_deploy_bps == null ? '—' : `${offer.max_deploy_bps / 100}%`],
                 ]}
               />
               {#if typeof offer.policy === 'string'}<p>{offer.policy}</p>{/if}
               {#if offer.review}<small>
-                  {pretty(offer.review.decision)} · {offer.review.rationale}
+                  {pretty(offer.review.decision)} by curator · {offer.review.rationale}
                 </small>{:else}<small>Awaiting curator review</small>{/if}
+              {#if record.status === 'requested'}<a href={url('operations', { id: record.id, view: 'offers', offer: offer.id })}>Review this offer in Operations</a>{/if}
               {#each offer.reasons || [] as reason}<small>{reason}</small>{/each}
               {#if offer.provider_identity}<details>
                   <summary>Signer and operating authority</summary><Pairs
@@ -415,7 +463,7 @@
                     ]}
                   />
                 </details>{/if}
-              {#each actions.filter((item) => item.offer_id === offer.id && item.action !== 'assess') as item (`${item.action}.${item.role}`)}
+              {#each actions.filter((item) => item.offer_id === offer.id && item.action !== 'assess' && !(item.action === 'select' && selected?.id === offer.id)) as item (`${item.action}.${item.role}`)}
                 {@render actionControl(item, item === next || item.action === 'select')}
               {/each}
             </article>
@@ -485,7 +533,7 @@
               item,
             )}{/each}
         </section>{/if}
-      <details class="d-panel" id="supplierInvites">
+      <details class="d-panel" id="supplierInvites" bind:open={invitationsOpen}>
         <summary>Supplier invitations</summary>
         <form onsubmit={issueInvitation}>
           <label>Supplier label<input name="label" required maxlength="120" /></label><label>
@@ -535,19 +583,24 @@
           <h2>Capital and service</h2>
           <Pairs
             rows={[
-              ['Asset inventory', amount(record.market.inventory?.totalAsset)],
-              ['Quote inventory', amount(record.market.inventory?.totalQuote)],
-              ['Earned service', amount(record.service.earned)],
-              ['Paid service', amount(record.service.paid)],
-              ['Escrow balance', amount(record.service.escrow_balance)],
-              ['Refundable', amount(record.service.refundable)],
-              ['Remaining outflow', amount(record.market.policy?.remainingAllowance)],
+              ['Issuer asset inventory', `${amount(record.market.inventory?.totalAsset)} ${record.market.symbol}`],
+              ['Issuer quote inventory', `${amount(record.market.inventory?.totalQuote)} dUSD`],
+              ['Earned service', `${amount(record.service.earned)} dUSD`],
+              ['Paid service', `${amount(record.service.paid)} dUSD`],
+              ['Service escrow', `${amount(record.service.escrow_balance)} dUSD`],
+              ['Refundable escrow', `${amount(record.service.refundable)} dUSD`],
+              ['Remaining quote outflow', `${amount(record.market.policy?.remainingAllowance)} dUSD`],
               ['Observed block', record.market.blockNumber],
             ]}
           />
-          <small>Operator {record.market.vault?.operator}</small>
+          <Pairs rows={[
+            ['Issuer vault owner', record.market.vault?.owner || record.capital_owner?.address],
+            ['Active operator', record.market.vault?.operator],
+            ['Accepted standby', record.market.vault?.fallback],
+          ]} />
           <a href={url('finance', { id: record.id })}>Open financial statement</a>
-          {#if record.status === 'active'}<a href={url('trade', { id: record.id })} data-sveltekit-reload>
+          {#if record.status === 'active'}<a href={url('trade', { id: record.id, from: 'issuer' })} data-sveltekit-reload
+              onclick={() => rememberWorkspace(sessionWorkspaceStorage(), 'issuer', page.shallow?.url || page.url)}>
               Open customer trading
             </a>{/if}
         </section>
@@ -784,7 +837,7 @@
             {editingTemplate
               ? 'Save new template version'
               : mode === 'self-serve' || step === steps.length - 1
-                ? 'Compare offers'
+                ? 'Create request and compare offers'
                 : 'Continue'}
           </button>
           {#if !template}<button type="button" class="d-secondary" disabled={busy} onclick={save}>

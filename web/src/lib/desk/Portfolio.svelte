@@ -1,5 +1,7 @@
 <script>
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import MarketRegister from './MarketRegister.svelte';
@@ -31,8 +33,11 @@
     claim: 2,
     refresh: 4,
   };
+  const workView = $derived(page.url.searchParams.get('view') === 'work');
   const markets = $derived(portfolio?.commissions || []);
-  const handoverMarket = $derived(markets.find((market) => market.investigation?.handover));
+  let selectedHandover = $state('');
+  const handovers = $derived(markets.filter(market => market.investigation?.handover));
+  const handoverMarket = $derived(handovers.find(market => market.id === selectedHandover) || handovers[0]);
   const tasks = $derived.by(() => {
     if (!operations) return [];
     const work = [];
@@ -42,9 +47,10 @@
           id: market.id,
           title: market.title,
           label: signal.label,
+          owner: signal.owner,
           detail: signal.detail,
           link: issuerActions.has(signal.kind)
-            ? url('commission', { id: market.id, op: signal.action })
+            ? url('commission', { id: market.id, op: signal.action || ({fund:"provision",selection:"select"}[signal.kind] || signal.kind) })
             : url('operations', { id: market.id }),
           priority: priority[signal.kind] ?? 3,
         });
@@ -53,8 +59,9 @@
     for (const item of operations.cases.filter((item) => item.status !== 'resolved')) {
       work.push({
         id: item.commission_id,
-        title: item.title,
-        label: 'Open incident',
+        title: operations.markets.find(m => m.id === item.commission_id)?.title || item.title,
+        label: item.title,
+        owner: item.assignee || 'Operations',
         detail: `${stage(item.severity)} · ${stage(item.status)}`,
         link: url('operations', { id: item.commission_id, view: 'cases', case: item.id }),
         priority: item.severity === 'critical' ? 0 : 2,
@@ -68,6 +75,7 @@
         id,
         title,
         label: 'Review provider offers',
+        owner: 'Curator',
         detail: 'Current offers are awaiting a curator decision.',
         link: url('operations', { id, view: 'offers' }),
         priority: 3,
@@ -175,7 +183,37 @@
   <a class="d-btn commission-button" href={url('commission')}><Plus size={16}/> Commission a market</a>
 </header>
 {#if error}<p class="d-notice" data-error="true" role="alert">{error}</p>{/if}
-{#if handoverMarket}<ContinuityPreview market={handoverMarket}/>{/if}
+<nav class="view-switch" aria-label="Portfolio views">
+  <a href={url('portfolio')} aria-current={!workView ? 'page' : undefined}>By market</a>
+  <a href={url('portfolio',{view:'work'})} aria-current={workView ? 'page' : undefined}>By decision {#if tasks.length}<span>{tasks.length}</span>{/if}</a>
+</nav>
+{#if !workView}
+<div class="decision-overview" class:paired={!!handoverMarket}>
+<section class="decision-strip" aria-label="Needs attention">
+  <div class="decision-label"><i></i> Needs attention</div>
+  {#if tasks.length}
+    <div><strong>{tasks[0].label}</strong><small>{tasks[0].title} · {stage(tasks[0].owner)}</small></div>
+    <a href={tasks[0].link} aria-label={'Open decision: '+tasks[0].label}>Review decision <ArrowRight size={15}/></a>
+  {:else}<p>{operations ? 'No pending decisions in the saved records.' : 'Checking market coverage…'}</p>{/if}
+</section>
+{#if handoverMarket}<ContinuityPreview market={handoverMarket} {handovers} onMarket={(id) => selectedHandover = id} compact/>{/if}
+</div>
+{:else}
+<section class="worklist" aria-label="Decisions by owner">
+  <h2>Needs attention</h2>
+  {#each [...new Set(tasks.map(t => t.owner))] as owner}
+    <div class="workgroup"><h3>{stage(owner)}</h3><div>
+      {#each tasks.filter(t => t.owner === owner) as task}
+        {@const change = markets.find(market => market.id === task.id)?.investigation?.handover}
+        <article><div><a href={task.link}><strong>{task.label}</strong></a><p>{task.detail}</p></div>
+          <div class="work-context"><a class="origin-market" href={url('market',{id:task.id})}>{task.title} ↗</a>
+            {#if change}<a href={url('market',{id:task.id,revision:change.revision,compare:change.revision-1,lens:'authority'})}>Inspect handover · r{change.revision}</a>{/if}
+          </div></article>
+      {/each}
+    </div></div>
+  {:else}<p class="d-empty">{operations ? 'No pending decisions.' : 'Loading decisions…'}</p>{/each}
+</section>
+{/if}
 
 <section class="register-section" aria-labelledby="register-title">
   <div class="register-toolbar">
@@ -192,7 +230,7 @@
     </div>
   </div>
   {#if filtered.length}
-    <MarketRegister {markets} {filtered}/>
+    <MarketRegister {markets} {filtered} {tasks}/>
   {:else}<p class="d-empty">
     {!portfolio ? 'Loading saved markets…' : markets.length ? 'No markets match these filters.' : 'Your first commissioned market will appear here.'}
   </p>{/if}
@@ -209,6 +247,7 @@
         </div>
       {/if}
     </section>
+{#if workView && handoverMarket}<ContinuityPreview market={handoverMarket} {handovers} onMarket={(id) => selectedHandover = id}/>{/if}
 <div class="follow-up">
     {#if drafts.length}
       <section class="d-panel">
@@ -239,29 +278,6 @@
       </section>
     {/if}
   <aside class="d-stack">
-    <section class="d-panel">
-      <div class="d-row d-between">
-        <h2>Needs attention</h2>
-        <a href={url('operations')}>Operations</a>
-      </div>
-      {#if tasks.length}
-        <div class="d-stack d-list">
-          {#each tasks.slice(0, 7) as task}
-            <article class="d-stack">
-              <div>
-                <small>{task.title}</small>
-                <h3><a href={task.link}>{task.label}</a></h3>
-              </div>
-              <p class="d-muted">{task.detail}</p>
-            </article>
-          {/each}
-        </div>
-      {:else}<p class="d-empty">
-          {operations
-            ? 'No pending decisions in the saved market records.'
-            : 'Loading coverage and incidents…'}
-        </p>{/if}
-    </section>
     {#if portfolio?.provider_balances.length}
       <section class="d-panel">
         <h2>Provider balances</h2>
@@ -270,7 +286,7 @@
             <details>
               <summary>{amount(provider.claimable_raw)} dUSD claimable · {short(provider.provider)}</summary>
               <p>{amount(provider.paid_raw)} dUSD paid · {amount(provider.earned_raw)} dUSD earned</p>
-              <code>{provider.provider}</code>
+              <a href={url('providers',{wallet:provider.provider})}>View provider agreements ↗</a>
             </details>
           {/each}
         </div>
@@ -280,6 +296,30 @@
 </div>
 
 <style>
+  .view-switch {display:flex;gap:18px;border-bottom:1px solid var(--line);font-size:.92rem}
+  .view-switch a {text-decoration:none;color:var(--muted);padding:8px 2px}
+  .view-switch a[aria-current] {border-bottom:2px solid #a3421b;font-weight:700;color:var(--ink)}
+  .view-switch span {margin-left:3px;font-size:.77rem;background:#ebdfd1;border-radius:5px;padding:1px 5px}
+  .decision-overview {display:grid;gap:clamp(14px,1.6vw,24px)}
+  .decision-overview.paired {grid-template-columns:minmax(0,1fr) minmax(0,1.13fr)}
+  .decision-strip {display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;padding:clamp(16px,2vw,28px);border-radius:10px;background:#2b2822;color:#fff7e9}
+  .decision-strip strong {display:block;font:clamp(1.5rem,2.25vw,2.25rem)/1.04 var(--serif);max-width:34ch;margin-bottom:7px}
+  .decision-strip .decision-label {color:#ffbc88}
+  .decision-strip .decision-label i {background:#ffae70}
+  .decision-strip small {color:#e4d5c4}
+  .decision-strip a {color:#ffc19b}
+  @media(max-width:1050px){.decision-overview.paired{grid-template-columns:1fr}}
+  .decision-label {display:flex;align-items:center;gap:8px;font-weight:650;color:#7d3c21;white-space:nowrap}
+  .decision-label i {background:#b14f25;border-radius:100%;width:8px;height:8px}
+  .decision-strip small {display:block}
+  .decision-strip a {display:inline-flex;align-items:center;gap:6px;font-weight:650}
+  .workgroup {display:grid;grid-template-columns:minmax(100px,1fr) 4fr;border-top:1px solid var(--line);padding:12px 0;gap:16px}
+  .worklist h2 {margin-bottom:10px}
+  .workgroup article {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}
+  .workgroup p,.origin-market {font-size:.86rem}
+  .work-context {display:grid;gap:4px;text-align:right}
+  @media(max-width:780px){.decision-strip,.workgroup article {align-items:flex-start;flex-wrap:wrap}.decision-strip a{margin-left:0}}
+
   .portfolio-head,
   .register-toolbar,
   .filter-tools {

@@ -6,7 +6,7 @@
   import Coins from '@lucide/svelte/icons/coins';
   import { url } from './client.js';
 
-  let { market } = $props();
+  let { market, compact = false, handovers = [], onMarket } = $props();
   let trace = $derived(market.investigation);
   const stages = [
     ['outage', 'Outage reported', 'authority', Radio],
@@ -29,9 +29,13 @@
   }
 </script>
 
-<section class="continuity" aria-label="Featured handover investigation">
+<section class="continuity" class:compact aria-label="Featured handover investigation">
   <div class="story">
-    <span class="market-name">{market.title}</span>
+    {#if handovers.length > 1}
+      <select class="choose-market" aria-label="Handover market" value={market.id} onchange={(event) => onMarket(event.currentTarget.value)}>
+        {#each handovers as item (item.id)}<option value={item.id}>{item.title}</option>{/each}
+      </select>
+    {:else}<span class="market-name">{market.title}</span>{/if}
     <h2>Provider handover</h2>
     <a class="open" href={destination('handover', 'authority')}>Inspect handover <ArrowUpRight size={17} /></a>
   </div>
@@ -42,7 +46,9 @@
           <span class="number">REV {String(trace[key].revision).padStart(2, '0')}</span>
           <span class="symbol"><Icon size={22} strokeWidth={1.7} /></span>
           <strong>{label}</strong>
-          {#if trace[key].block != null}<span class="block">Block {trace[key].block}</span>{/if}
+          {#if key === 'recovery'}
+            {#if trace[key].inventoryBlocks?.length}<span class="block">{trace[key].inventoryBlocks.length === 1 ? 'Block' : 'Blocks'} {trace[key].inventoryBlocks.join(', ')}</span>{/if}
+          {:else if trace[key].block != null}<span class="block">Block {trace[key].block}</span>{/if}
         </a>
       </li>
     {/each}
@@ -74,6 +80,7 @@
     color: #e7cdc0;
     font-size: 0.82rem;
   }
+  .choose-market { max-width:100%; min-width:0; padding:.3rem; border:1px solid #746251; border-radius:4px; background:#302d28; color:#f3dccd; font-size:.8rem; }
   .story h2 {
     font: clamp(2.15rem, 3.2vw, 3.6rem)/0.96 var(--serif);
     letter-spacing: -0.025em;
@@ -171,4 +178,16 @@
       grid-column: 1/-1;
     }
   }
+  .continuity.compact {background:#f2eadf; color:var(--ink); border:1px solid #d7c8b7; grid-template-columns:1fr; padding:clamp(14px,1.5vw,22px); gap:12px; border-radius:10px; --trace-ink:var(--ink)}
+  .compact .story {display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+  .compact .market-name {grid-column:1/-1;color:var(--muted)}
+  .compact .story h2 {font-size:clamp(1.55rem,2vw,2.1rem)}
+  .compact a.open {color:var(--accent);border-color:#b78e73}
+  .compact .symbol {width:31px;height:31px;background:#f7f1e8;border-color:#b7a38d;color:#76543b}
+  .compact .symbol :global(svg) {width:16px;height:16px}
+  .compact .handover .symbol {background:#f0bb9b;border-color:#ae542e;outline-offset:2px;outline-color:#be7752}
+  .compact .trace a {gap:4px}
+  .compact .trace li + li::before {top:31px;height:1px;right:calc(50% + 17px);width:calc(100% - 34px)}
+  .compact .number,.compact .block {font-size:.69rem;color:#695b4b;margin:0}
+  .compact .trace strong {font-size:.79rem}
 </style>

@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Pairs from './Pairs.svelte';
+  import Workflow from './Workflow.svelte';
   import { amount, api, command, fields, pretty, short, stage, textDate, url } from './client.js';
   import { roleLabel } from './commission.js';
 
@@ -11,6 +12,7 @@
   let selectedOffer = $state('');
   let offerFilter = $state('pending');
   let caseDoc = $state(null);
+  let caseHistory = $state([]);
   let caseFilter = $state('open');
   let creating = $state(false);
   let caseAction = $state('note');
@@ -50,7 +52,43 @@
     ).length,
   );
   const caseMarket = $derived(data?.markets.find((entry) => entry.id === caseDoc?.commission_id));
+  const canActivateStandby = $derived(caseMarket?.signals.some((signal) => signal.kind === 'handover'));
   const timelineMarket = $derived(markets[0]);
+  const interruption = $derived(caseHistory.find((entry) =>
+    entry.action === 'outage' && entry.rationale?.startsWith('Case ' + caseDoc?.id + ' ·')));
+  const successor = $derived.by(() => {
+    if (!interruption) return null;
+    const responses = caseHistory.filter((entry) => entry.revision > interruption.revision).reverse();
+    for (const entry of responses) {
+      if (entry.action === 'outage' || entry.action === 'end') break;
+      if (entry.action === 'replace') return entry;
+    }
+    return null;
+  });
+  const caseProgress = $derived.by(() => {
+    if (!caseDoc) return null;
+    const assigned = Boolean(caseDoc.assignee);
+    const resolved = caseDoc.status === 'resolved';
+    const acknowledged = caseDoc.status === 'acknowledged' ||
+      (resolved && caseDoc.events.some((entry) => entry.action === 'acknowledge'));
+    const stages = [
+      { label: 'Recorded', done: true },
+      { label: 'Assigned', done: assigned },
+      { label: 'Acknowledged', done: acknowledged },
+      { label: 'Remedy', done: Boolean(successor) || resolved },
+      { label: 'Resolved', done: resolved },
+    ];
+    if (resolved) return { stages, current: 4, owner: caseDoc.assignee, next: 'Review the recorded remedy and retained evidence.' };
+    if (!assigned) return { stages, current: 1, owner: 'Desk operator', next: 'Assign the incident to an accountable operator.' };
+    if (!acknowledged) return { stages, current: 2, owner: caseDoc.assignee, next: 'Acknowledge the issue and record the first observation.' };
+    if (successor) return { stages, current: 4, owner: caseDoc.assignee, next: 'Inspect the standby activation receipt and record the remedy before resolving.' };
+    return {
+      stages, current: 3, owner: caseDoc.assignee,
+      next: interruption ? canActivateStandby ? 'The issuer can inspect the active operator and activate an accepted standby.' :
+        'The issuer reviews service coverage and available recovery controls.' :
+        'Record the remedy or request an issuer outage decision if the operator cannot continue.',
+    };
+  });
   const caseActions = $derived(
     caseDoc?.status === 'resolved'
       ? ['reopen']
@@ -75,8 +113,22 @@
   async function openCase(id) {
     caseDoc = await api('operations-case', { params: { id } });
     caseFilter = caseDoc.status === 'resolved' ? 'resolved' : 'open';
-    caseAction = caseDoc.status === 'resolved' ? 'reopen' : 'note';
+    caseAction = caseDoc.status === 'resolved' ? 'reopen' :
+      !caseDoc.assignee ? 'assign' : caseDoc.status === 'open' ? 'acknowledge' : 'note';
     creating = false;
+    await readCaseHistory();
+  }
+  async function readCaseHistory() {
+    caseHistory = [];
+    if (!caseDoc) return;
+    let cursor;
+    const entries = [];
+    do {
+      const result = await api('operations-history', { params: { id: caseDoc.commission_id, before: cursor } });
+      entries.push(...result.history);
+      cursor = result.next_before;
+    } while (cursor && cursor > caseDoc.opened_at_revision);
+    caseHistory = entries.filter((entry) => entry.revision >= caseDoc.opened_at_revision);
   }
   async function history(append = false) {
     if (!timelineMarket) {
@@ -93,11 +145,20 @@
   async function load() {
     data = await api('operations');
     if (view === 'history') await history();
+    if (view === 'cases' && caseDoc) await readCaseHistory();
+  }
+  async function reload() {
+    await load();
+    if (caseDoc) await openCase(caseDoc.id);
   }
   onMount(() =>
     run(async () => {
       marketId = params.get('id') || '';
       view = tabs.some(([key]) => key === params.get('view')) ? params.get('view') : 'coverage';
+      if (params.has('offer') && marketId) {
+        selectedOffer = marketId + '/' + params.get('offer');
+        offerFilter = 'all';
+      }
       await load();
       if (params.has('case')) {
         view = 'cases';
@@ -113,6 +174,7 @@
     const { rationale } = fields(event);
     const { value: decision } = event.submitter;
     return run(async () => {
+      const selectedKey = offerKey(offer);
       await command('operations-review', {
         id: offer.commission_id,
         revision: offer.revision,
@@ -121,6 +183,8 @@
         decision,
         rationale,
       });
+      selectedOffer = selectedKey;
+      offerFilter = 'all';
       await load();
     }, 'Curator decision recorded.');
   }
@@ -158,7 +222,7 @@
     <h1>Market operations</h1>
     <p>Review offers, watch for coverage gaps, and record incidents and remedies.</p>
   </div>
-  <button class="d-secondary" onclick={() => run(load, 'Operations refreshed.')} disabled={busy}>
+  <button class="d-secondary" onclick={() => run(reload, 'Operations refreshed.')} disabled={busy}>
     Refresh records
   </button>
 </header>
@@ -179,6 +243,7 @@
       bind:value={marketId}
       onchange={() => {
         caseDoc = null;
+        caseHistory = [];
         creating = false;
         if (view === 'history') run(() => history());
       }}
@@ -191,6 +256,12 @@
 </div>
 
 {#if view === 'coverage'}
+  <Workflow title="Coverage review" owner={openIncidents ? 'Incident assignees' : pendingReviews ? 'Curator' : 'Market operators'}
+    stages={[{ label: 'Observe coverage' }, { label: 'Review offers', detail: pendingReviews ? String(pendingReviews) : '' },
+      { label: 'Remedy incidents', detail: openIncidents ? String(openIncidents) : '' }]}
+    current={openIncidents ? 2 : pendingReviews ? 1 : 0} next={openIncidents
+      ? 'Review open incidents and verify any change of operator.' : pendingReviews
+        ? 'Review pending offer revisions against the issuer’s terms.' : 'Inspect the latest observations for each market.'} />
   <div class="d-split">
     <section class="d-panel">
       <h2>Needs attention</h2>
@@ -202,6 +273,7 @@
               <h3>{signal.label}</h3>
             </div>
             <p>{signal.detail}</p>
+            {#if signal.claimable != null}<p>Agreement {signal.agreement_id} · {amount(signal.claimable)} dUSD claimable</p>{/if}
             {#if signal.kind === 'refresh'}<button
                 class="d-secondary"
                 disabled={busy}
@@ -224,7 +296,7 @@
                       selection: 'select',
                       fund: 'provision',
                     }[signal.kind] || signal.kind,
-                })}
+                }) + (signal.section === 'recoveryPanel' || signal.section === 'offersPanel' ? '#' + signal.section : '')}
               >
                 Open commission
               </a>{/if}
@@ -275,6 +347,7 @@
                     ['Observed block', market.block],
                     ['Next agreement ends', textDate(market.coverage_end)],
                     ['Vault operator', short(market.operator)],
+                    ['Standby operator', short(market.standby)],
                   ]}
             />
             <div class="d-row">
@@ -334,8 +407,10 @@
           rows={[
             ['Quoted term', `${amount(offer.total_price)} dUSD`],
             ['Issuer budget', `${amount(offer.budget)} dUSD`],
-            ['Primary retainer', amount(offer.primary_price)],
-            ['Standby retainer', amount(offer.standby_price)],
+            ['Primary retainer', `${amount(offer.primary_price)} dUSD`],
+            ['Standby retainer', `${amount(offer.standby_price)} dUSD`],
+            ['Deployment ceiling', offer.max_deploy_bps == null ? null : `${offer.max_deploy_bps / 100}%`],
+            ['Service duration', `${offer.term_seconds} seconds`],
             ['Fee rights', pretty(offer.fee_rights)],
             ['Exit rights', pretty(offer.exit_right)],
             ['Authority', offer.authority],
@@ -346,6 +421,9 @@
         {#if offer.review}<p>
             Last decision · {pretty(offer.review.decision)} · {offer.review.rationale}
           </p>{/if}
+        {#if offer.review?.decision === 'approve'}<a href={url('commission', {
+          id: offer.commission_id, op: 'select', offer: offer.id,
+        }) + '#offer-' + offer.id}>Issuer selection for this offer</a>{/if}
         <form onsubmit={review}>
           <label>
             Curator rationale<textarea name="rationale" rows="2" maxlength="600" required></textarea>
@@ -411,8 +489,13 @@
               ['Priority', pretty(caseDoc.severity)],
               ['Assignee', caseDoc.assignee || 'Unassigned'],
               ['Revision', caseDoc.revision],
+              ['Opened at commission revision', caseDoc.opened_at_revision],
+              ['Opened at block', caseDoc.opened_at_block],
             ]}
-          />{/if}
+          />
+          <Workflow title="Incident progression" {...caseProgress} />
+          <a href={url('operations', { id: caseDoc.commission_id, view: 'cases', case: caseDoc.id })}>Open this incident directly</a>
+        {/if}
         <form onsubmit={updateCase}>
           {#if creating}<label>
               Commission<select name="commission_id" value={marketId} required>
@@ -450,9 +533,21 @@
               </label><button disabled={busy}>Record issuer outage</button>
             </form>
           </details>{/if}
-        {#if caseMarket?.outage}<a href={url('commission', { id: caseMarket.id, op: 'replace' })}>
-            Review issuer handover
+        {#if caseMarket?.outage}<a href={url('commission', { id: caseMarket.id, op: canActivateStandby ? 'replace' : 'end', case: caseDoc?.id })}>
+            {canActivateStandby ? 'Review issuer handover' : 'Review issuer recovery controls'}
           </a>{/if}
+        {#if successor}
+          <div class="d-note">
+            <h3>Standby activation recorded</h3>
+            <Pairs rows={[
+              ['Commission revision', successor.revision], ['Block', successor.block],
+              ['Outgoing operator', successor.previous_operator], ['Activated operator', successor.current_operator],
+            ]} />
+            {#each successor.receipts as hash}<a href={url('activity', { id: caseDoc.commission_id, tx: hash })}>
+              Inspect activation receipt {short(hash)}
+            </a>{/each}
+          </div>
+        {/if}
         {#if caseDoc}<div class="d-stack d-list">
             {#each [...caseDoc.events].reverse() as entry}<article>
                 <h3>{pretty(entry.action)} · {entry.actor}</h3>

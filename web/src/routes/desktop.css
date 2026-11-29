@@ -129,6 +129,14 @@ summary:focus-visible {
 .nav-group + .nav-group {
   margin-top: 22px;
 }
+.nav-more summary {
+  padding: 7px 8px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+.nav-more[open] summary { margin-bottom: 5px; }
 .nav-heading {
   font-size: 10px;
   text-transform: uppercase;

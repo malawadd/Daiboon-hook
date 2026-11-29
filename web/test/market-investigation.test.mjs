@@ -37,6 +37,8 @@ async function verifyCrossedEdges(page, marketUrl) {
   await expect(page.locator('.svelte-flow__edge')).toHaveCount(2);
   for (const edge of edges) {
     const button = page.getByRole('button', { name: edge.verb, exact: true }).first();
+    await clickLabel(page, button);
+    await expect(page.locator('aside.inspector h3')).toHaveText(edge.verb);
     await button.focus();
     await page.keyboard.press('Enter');
     const endpoints = page.locator('aside.inspector .endpoints');
@@ -46,12 +48,178 @@ async function verifyCrossedEdges(page, marketUrl) {
   await page.unrouteAll({ behavior: 'wait' });
 }
 
+async function clickLabel(page, button) {
+  await expect(button).toBeVisible();
+  await expect.poll(() => button.evaluate((element) => {
+    const r = element.getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === element ||
+      element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  const { x, y, width, height } = await button.boundingBox();
+  await page.mouse.click(x + width / 2, y + height / 2);
+}
+
+function edgeButton(page, id) {
+  return page.locator(`[data-relationship="${id}"]`);
+}
+
+function cardPosition(page, id) {
+  return page.locator(`.svelte-flow__node[data-id="${id}"]`).evaluate((element) => element.style.transform);
+}
+
+async function checkProviderRelationships(page, graph) {
+  const items = graph.edges.filter(({ kind }) => kind === 'obligation' || kind === 'payment');
+  assert.equal(items.length, 4);
+  const cardLabels = new Map(graph.nodes.map(({ id, label }) => [id, label]));
+  const paths = new Set();
+  for (const { id, source, target, verb } of items) {
+    const path = page.locator(`.svelte-flow__edge[data-id="${id}"] .svelte-flow__edge-path`);
+    await expect(path).toHaveAttribute('marker-end', /^url\(/);
+    paths.add(await path.getAttribute('d'));
+    const button = edgeButton(page, id);
+    assert.ok(await button.evaluate((element) => {
+      const label = element.getBoundingClientRect();
+      const map = element.closest('.map').getBoundingClientRect();
+      return label.left >= map.left && label.right <= map.right && label.top >= map.top && label.bottom <= map.bottom;
+    }), `The fitted map should show the full ${id} label`);
+    assert.ok(await path.evaluate((element, targetId) => {
+      const marker = element.getAttribute('marker-end').match(/#([^'"\)]+)/)?.[1];
+      if (!document.getElementById(marker)?.querySelector('polyline')) return false;
+      const { x, y } = element.getPointAtLength(element.getTotalLength()).matrixTransform(element.getScreenCTM());
+      const card = document.querySelector(`.svelte-flow__node[data-id="${CSS.escape(targetId)}"]`).getBoundingClientRect();
+      return Math.min(Math.abs(x - card.left), Math.abs(x - card.right), Math.abs(y - card.top), Math.abs(y - card.bottom)) <= 4;
+    }, target), `The arrow for ${id} should reach its target card`);
+    await clickLabel(page, button);
+    await expect.poll(() => new URL(page.url()).searchParams.get('focus')).toBe(id);
+    await expect(page.locator('aside.inspector h3')).toHaveText(verb);
+    await expect(page.locator('aside.inspector .endpoints button')).toHaveText([cardLabels.get(source), cardLabels.get(target)]);
+  }
+  assert.equal(paths.size, items.length);
+  const overlaps = await page.locator('[data-relationship], .svelte-flow__node').evaluateAll((elements) => {
+    const boxes = elements.map((element) => ({
+      id: element.dataset.relationship || element.dataset.id, label: Boolean(element.dataset.relationship),
+      box: element.getBoundingClientRect(),
+    }));
+    return boxes.flatMap(({ id, label, box }, index) => label ? boxes.slice(index + 1)
+      .filter(({ box: other }) => box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom)
+      .map((other) => [id, other.id]) : []);
+  });
+  assert.deepEqual(overlaps, []);
+}
+
+async function checkRepeatedPayments(page, location, graph) {
+  const payment = graph.edges.find(({ kind }) => kind === 'payment');
+  const target = graph.nodes.find(({ id }) => id === payment.target);
+  const repeats = Array.from({ length: 7 }, (_, index) => ({ ...payment, id: `payment:repeat:${index}`,
+    evidence: [{ label: 'Repeated payment fixture', status: 'journal', revision: 22, logIndex: index + 30 }] }));
+  await page.route('**/api/market-graph?**', (route) => route.fulfill({ json: { ...graph,
+    edges: [...graph.edges, ...repeats], focus: new URL(route.request().url()).searchParams.get('focus'), nextCursor: null } }));
+  await page.goto(location.href, { waitUntil: 'domcontentloaded' });
+  await expect(edgeButton(page, repeats.at(-1).id)).toHaveCount(0);
+  await expect(edgeButton(page, payment.id)).toContainText('r22');
+  await page.getByRole('button', { name: 'View all 19 relationships' }).click();
+  const list = page.locator('.mi-list');
+  await expect(list.getByRole('heading', { name: 'Relationships' })).toBeFocused();
+  const hiddenPayment = list.getByRole('button', { name: new RegExp(`Pays provider.*Service escrow.*${target.label}.*Log 36`) });
+  await hiddenPayment.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => new URL(page.url()).searchParams.get('focus')).toBe(repeats.at(-1).id);
+  await expect(page.locator('aside.inspector .endpoints button')).toHaveText(['Service escrow', target.label]);
+  await expect(page.locator('aside.inspector')).toContainText('Log 36');
+  await page.getByRole('button', { name: 'Graph', exact: true }).click();
+  await page.getByRole('button', { name: 'Fit map' }).click();
+  await expect(edgeButton(page, repeats.at(-1).id)).toHaveAttribute('aria-pressed', 'true');
+  await clickLabel(page, edgeButton(page, repeats.at(-1).id));
+  await page.unrouteAll({ behavior: 'wait' });
+}
+
+test('click distinct r22 provider labels before and after moving cards at both desktop widths',
+  { timeout: 120_000 }, async () => {
+    const portfolio = await (await fetch(new URL('/api/commission-portfolio', origin))).json();
+    const market = portfolio.commissions.find(({ title, revision }) => /Issuer A.*Provider continuity/.test(title) && revision >= 22);
+    assert.ok(market, 'The populated desk needs Issuer A with its r22 continuity example');
+    const params = new URLSearchParams({ id: market.id, lens: 'capital', revision: 22 });
+    const location = new URL('/desk/market?' + params, origin);
+    const graph = await (await fetch(new URL('/api/market-graph?' + params, origin))).json();
+    const system = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (existsSync(system) ? system : undefined) });
+    try {
+      for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+        const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+        await page.goto(location.href, { waitUntil: 'domcontentloaded' });
+        await page.getByRole('button', { name: 'Fit map' }).click();
+        await checkProviderRelationships(page, graph);
+
+        const card = page.getByRole('button', { name: 'Service escrow, Service compensation', exact: true });
+        const initialPosition = await cardPosition(page, 'escrow');
+        const map = await page.locator('.mi-graph-stage .svelte-flow').boundingBox();
+        const mapViewport = page.locator('.svelte-flow__viewport');
+        const panBefore = await mapViewport.evaluate((element) => element.style.transform);
+        await page.mouse.move(map.x + 35, map.y + map.height - 30);
+        await page.mouse.down();
+        await page.mouse.move(map.x + 65, map.y + map.height - 47, { steps: 6 });
+        await page.mouse.up();
+        await expect.poll(() => mapViewport.evaluate((element) => element.style.transform)).not.toBe(panBefore);
+        assert.equal(await cardPosition(page, 'escrow'), initialPosition);
+        await page.getByRole('button', { name: 'Fit map' }).click();
+        const { x, y, width, height } = await card.boundingBox();
+        const point = { x: x + width / 2, y: y + height / 2 };
+        await page.mouse.move(point.x, point.y);
+        await page.mouse.down();
+        await page.mouse.move(point.x + 3, point.y);
+        await page.mouse.up();
+        await expect.poll(() => new URL(page.url()).searchParams.get('focus')).toBe('escrow');
+        assert.equal(await cardPosition(page, 'escrow'), initialPosition);
+
+        await page.mouse.move(point.x, point.y);
+        await page.mouse.down();
+        await page.mouse.move(point.x - 22, point.y - 64, { steps: 8 });
+        await page.mouse.up();
+        await expect.poll(() => cardPosition(page, 'escrow')).not.toBe(initialPosition);
+        const moved = await cardPosition(page, 'escrow');
+        assert.equal(new URL(page.url()).searchParams.get('focus'), 'escrow');
+        await page.getByRole('button', { name: 'Fit map' }).click();
+        assert.equal(await cardPosition(page, 'escrow'), moved);
+        await checkProviderRelationships(page, graph);
+
+        await card.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => cardPosition(page, 'escrow')).not.toBe(moved);
+        const nudged = await cardPosition(page, 'escrow');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('aside.inspector h3')).toHaveText('Service escrow');
+        await page.getByRole('button', { name: 'Move selected card' }).click();
+        await page.getByRole('button', { name: 'Move Service escrow left' }).click();
+        await expect.poll(() => cardPosition(page, 'escrow')).not.toBe(nudged);
+        const persisted = await cardPosition(page, 'escrow');
+        const oldProvider = graph.nodes.find(({ address }) => address?.toLowerCase() === market.investigation.handover.previous.toLowerCase());
+        await page.locator(`.svelte-flow__node[data-id="${oldProvider.id}"] button`).click();
+        await page.getByRole('button', { name: 'Previous revision' }).click();
+        await expect(page.locator('aside.inspector h3')).toHaveText(oldProvider.label);
+        await expect.poll(() => new URL(page.url()).searchParams.get('revision')).toBe('21');
+        await expect.poll(() => new URL(page.url()).searchParams.get('focus')).toBe(oldProvider.address);
+        assert.equal(await cardPosition(page, 'escrow'), persisted);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(page.locator('aside.inspector h3')).toHaveText(oldProvider.label);
+        assert.equal(await cardPosition(page, 'escrow'), persisted);
+        await page.getByRole('button', { name: 'Reset layout' }).click();
+        await expect.poll(() => cardPosition(page, 'escrow')).toBe(initialPosition);
+
+        if (viewport.width === 1440) await checkRepeatedPayments(page, location, graph);
+
+        await page.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+
 test(
   'investigate a retained handover, disambiguate the payout and return from its exact log',
   { timeout: 120_000 },
   async () => {
     const portfolio = await (await fetch(new URL('/api/commission-portfolio', origin))).json();
-    const market = portfolio.commissions.find((m) => m.investigation?.payment);
+    const market = portfolio.commissions.find((m) => /Issuer A.*Provider continuity/.test(m.title) && m.investigation?.payment);
     assert.ok(market, 'The desk needs a completed example handover with a paid claim');
     const trace = market.investigation;
     const shared = market.providers.find((p) =>
@@ -96,7 +264,9 @@ test(
         await expect(heading).toHaveAttribute('aria-pressed', 'true');
         assert.ok((await page.locator('.market-row.matched').count()) >= 2);
       }
-      await page.getByRole('link', { name: 'Inspect handover' }).click();
+      if (portfolio.commissions.filter(m => m.investigation?.handover).length > 1)
+        await page.getByLabel('Handover market').selectOption(market.id);
+      await page.getByRole('link', { name: 'Inspect handover', exact: true }).click();
       await expect(page.getByRole('heading', { name: market.title })).toBeVisible();
       await expect(page.locator('.svelte-flow__node').first()).toBeVisible();
       assert.equal(new URL(page.url()).searchParams.get('revision'), String(trace.handover.revision));
@@ -121,7 +291,8 @@ test(
       await expect(proof).toBeVisible();
       await proof.click();
       await expect(page.getByRole('heading', { name: 'Receipt log ' + entry.claim_log_index })).toBeVisible();
-      await expect(page.getByLabel('Selected receipt log')).toContainText('Canonical');
+      await expect(page.getByRole('complementary', { name: 'Event inspector' })).toContainText('The receipt and its logs match the private chain.');
+      await expect(page.getByLabel('Selected receipt log')).toContainText('Claimed');
       await page.getByRole('link', { name: 'Return to market investigation' }).click();
       await expect(page.locator('aside.inspector')).toContainText('Pays provider');
 

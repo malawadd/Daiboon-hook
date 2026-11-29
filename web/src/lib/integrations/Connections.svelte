@@ -2,10 +2,14 @@
   import EvidencePath from './EvidencePath.svelte';
   import Record from './Record.svelte';
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { pretty, textDate, url } from '#lib/desk/client.js';
   import { api } from './http.js';
   import { observationPaths } from './integration-evidence.mjs';
   import { observations } from '../../../../runtime-v14/evidence/read-connectors.json';
   const venues = ['Maple', 'Curve', 'Arc', 'Uniswap'];
+  const examples = { Maple: 'primary-sample', Curve: 'incumbent-sample', Arc: 'arc-sample' };
+  const sources = { archived: 'Recorded read', live: 'Live read', unavailable: 'Provider evidence unavailable' };
   const archivedArc = observations.find(({ kind }) => kind === 'arc_incumbent_quote');
   let venue = $state('Maple'),
     amount = $state('1000'),
@@ -17,12 +21,19 @@
   let busy = $state(false),
     problem = $state(''),
     result = $state(null),
-    source = $state('');
+    source = $state(''),
+    archiveSelected = $state('');
   let ready = $state(false);
   onMount(() => {
+    const requested = page.url.searchParams.get('venue');
+    if (venues.includes(requested)) venue = requested;
+    const archive = page.url.searchParams.get('archive');
+    if ((archive && archive === examples[venue]) || (venue === 'Curve' && archive === 'incumbent-adjacent'))
+      void observe(archive);
     ready = true;
   });
   let payload = $derived(result?.payload ?? result);
+  const observedAt = $derived(payload?.observed_utc || payload?.observed_at_utc || payload?.observed_at);
   function base(value) {
     if (!/^\d{1,18}(\.\d{1,6})?$/.test(value))
       throw Error('Enter a positive amount with up to six decimal places.');
@@ -34,6 +45,7 @@
   function switchVenue(v) {
     venue = v;
     source = '';
+    archiveSelected = '';
     result = null;
     problem = '';
   }
@@ -42,10 +54,12 @@
     problem = '';
     result = null;
     source = '';
+    archiveSelected = '';
     try {
       if (sample) {
         result = sample === 'arc-sample' ? archivedArc : await api(sample);
         source = 'archived';
+        archiveSelected = sample;
       } else {
         let path, body;
         if (venue === 'Maple') {
@@ -133,7 +147,7 @@
           </label>
         {/if}
         <label>
-          {venue === 'Maple' || venue === 'Curve' ? 'Shares supplied' : 'Input amount'}
+          {venue === 'Maple' || venue === 'Curve' || direction === 'share_to_cash' ? 'Input · syrupUSDC shares' : 'Input · USDC'}
           <input required bind:value={amount} inputmode="decimal" />
         </label>
         {#if venue === 'Maple'}
@@ -159,7 +173,7 @@
             type="button"
             class="button-quiet"
             disabled={busy}
-            onclick={() => observe({ Maple: 'primary-sample', Curve: 'incumbent-sample', Arc: 'arc-sample' }[venue])}
+            onclick={() => observe(examples[venue])}
           >
             Open recorded example
           </button>{#if venue === 'Curve'}<button
@@ -185,6 +199,17 @@
         />
         <p class="error" role="alert">{problem}</p>
       {:else if payload}
+        <dl class="kv">
+          <dt>Source</dt>
+          <dd>{venue} · {sources[source]}</dd>
+          <dt>Observation time</dt>
+          <dd>{observedAt ? textDate(observedAt) : 'Unavailable from provider'}</dd>
+          {#if !observedAt && result.saved}<dt>Recorded time</dt><dd>{textDate(result.saved)}</dd>{/if}
+          <dt>Outcome</dt>
+          <dd>{payload.routing?.status || payload.status ? pretty(payload.routing?.status || payload.status) : 'Read recorded'}</dd>
+          <dt>Execution</dt>
+          <dd>Read only</dd>
+        </dl>
         {#each observationPaths(venue, payload, units) as path (path.title)}
           <EvidencePath title={path.title} {source} steps={path.steps} />
         {/each}
@@ -195,8 +220,6 @@
             <dd>{payload.chain_id}</dd>{/if}
           {#if payload.block?.number != null}<dt>Observed block</dt>
             <dd>{payload.block.number}</dd>{/if}
-          {#if payload.observed_utc || payload.observed_at_utc}<dt>Observed at</dt>
-            <dd>{payload.observed_utc || payload.observed_at_utc}</dd>{/if}
           {#if payload.valuation}<dt>Book value</dt>
             <dd>{units(payload.valuation.book_assets)} USDC</dd>
             <dt>Loss-adjusted exit estimate</dt>
@@ -212,9 +235,8 @@
             <dd>{payload.known_two_leg_path_via_yusd.share_to_cash.status.replaceAll('_', ' ')}</dd>
             <dt>USDC through yUSD</dt>
             <dd>{payload.known_two_leg_path_via_yusd.cash_to_share.status.replaceAll('_', ' ')}</dd>{/if}
-          {#if payload.status || payload.routing?.status}<dt>Outcome</dt>
-            <dd>{String(payload.routing?.status || payload.status).replaceAll('_', ' ')}</dd>{/if}
         </dl>
+        {#if archiveSelected}<a href={url('connections', { venue, archive: archiveSelected })}>Open this recorded observation directly</a>{/if}
         <Record value={payload} title="Inspect provider evidence" />
       {:else}<p class="subtle">Results include the source and block when the provider supplies them.</p>{/if}
     </section>

@@ -18,7 +18,7 @@
     'sequence/alternating': 'Alternating directions · 64 requests',
   };
 
-  let { mode } = $props();
+  let { mode, params } = $props();
   let state = $state({ busy: false, error: '' });
   let logs = $state([]);
   let inspected = $state(null);
@@ -34,6 +34,7 @@
 
   async function loadGroup() {
     receipt = null;
+    group = null;
     group = await safeRead('group', { case: selected, index });
   }
 
@@ -42,7 +43,10 @@
       if (mode === 'archive') {
         archive = await safeRead('archive');
         await loadGroup();
-      } else logs = await safeRead('observations');
+      } else {
+        logs = await safeRead('observations');
+        if (params.get('observation')) inspected = await safeRead('observation', { id: params.get('observation') });
+      }
     });
   }
 
@@ -170,7 +174,7 @@
         <EvidencePath
           title={archive.arms[armPath]}
           source="archived"
-          steps={settlementComparisonPath(group.arms[armPath], group.exits[armPath], amount)}
+          steps={settlementComparisonPath(group.arms[armPath], amount)}
         />
         <div class="d-grid">
           {#each Object.entries(group.arms) as [arm, outcome]}
@@ -182,9 +186,6 @@
                   ['Request gas', outcome.gas_used],
                   ['Owner shares after', amount(outcome.after.ledger.owner0)],
                   ['Owner cash after', amount(outcome.after.ledger.owner1)],
-                  ['Recovery', group.exits[arm].reconciled ? 'Withdrawal reconciled' : 'Review required'],
-                  ['Shares returned', amount(group.exits[arm].received[0])],
-                  ['Cash returned', amount(group.exits[arm].received[1])],
                 ]}
               />
               <button
@@ -200,8 +201,8 @@
                 View receipt
               </button>
               <SafePayload
-                value={{ request: outcome, withdrawal: group.exits[arm] }}
-                label="Quote, ledger and withdrawal evidence"
+                value={outcome}
+                label="Quote and request ledger evidence"
               />
             </article>
           {/each}
@@ -218,6 +219,29 @@
         <a href={conversionUrl('mandates', { case: group.case, index: group.index })}>
           Attach this comparison to a mandate
         </a>
+      </section>
+      {@const recovery = group.exits[armPath]}
+      <section class="d-panel">
+        <h3>Recovery after the full workload</h3>
+        <p class="d-muted">The recorded withdrawal follows all {workload.arms[armPath].attempted} requests for {archive.arms[armPath]}.</p>
+        <EvidencePath
+          title="Final withdrawal"
+          source="archived"
+          steps={[
+            {
+              id: 'withdrawal',
+              label: 'Owner recovery',
+              summary: recovery.reconciled ? 'Reconciled' : 'Review required',
+              unavailable: !recovery.reconciled,
+              facts: [
+                ['Shares returned', amount(recovery.received[0])],
+                ['Cash returned', amount(recovery.received[1])],
+                ['Transaction hash', recovery.hash],
+              ],
+            },
+          ]}
+        />
+        <SafePayload value={recovery} label="Final withdrawal and ledger evidence" />
       </section>
     {/if}
     <form class="d-panel" onsubmit={testService}>

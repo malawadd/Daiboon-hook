@@ -2,7 +2,7 @@
   import { amount, fields, raw, url } from './client.js';
   import { actionNames, renewalOffers, roleLabel } from './commission.js';
 
-  let { record, item, busy, online, submit, report, owner, focused = false } = $props();
+  let { record, item, busy, online, submit, report, owner, focused = false, incident = null } = $props();
   const action = $derived(item.action);
   const title = $derived(actionNames[action] || action);
   const offer = $derived(record.offers.find((candidate) => candidate.id === item.offer_id));
@@ -70,7 +70,7 @@
     </summary>
     {#if issuerSignature}
       <p>Review this instruction with the registered issuer wallet.</p>
-      <a class="d-btn" href={url('issuer-wallet', { id: record.id, action })}>Open issuer signer</a>
+      <a class="d-btn" href={url('issuer-wallet', { id: record.id, action, case: incident })}>Open issuer signer</a>
     {:else}
       <form onsubmit={handle}>
         {#if action === 'review' || action === 'assess'}

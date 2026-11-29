@@ -1,7 +1,7 @@
 <script>
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import ArrowDownRight from '@lucide/svelte/icons/arrow-down-right';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Banknote from '@lucide/svelte/icons/banknote';
@@ -15,18 +15,21 @@
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import { apiUrl, stage, url } from '#lib/desk/client.js';
   import MarketActions from '#lib/desk/MarketActions.svelte';
-  import { actionLabel, displayAmount, edgeTone, handoverOverview, isHandover, lenses, nodeType, shortAddress } from './graph.js';
+  import { actionLabel, displayAmount, edgeTone, handoverOverview, isHandover, lenses, nodeType, relationshipEvent, shortAddress } from './graph.js';
   import GraphMap from './GraphMap.svelte';
   import MarketInspector from './MarketInspector.svelte';
   import RevisionTimeline from './RevisionTimeline.svelte';
   import './investigation.css';
 
   let graph = $state.raw(null);
+  let activeQuery = $state('');
+  let projection = $state.raw(null);
   let loading = $state(false);
   let error = $state('');
   let copied = $state('');
   let refresh = $state(0);
   let loadingMore = $state(false);
+  let relationshipListHeading = $state();
   let liveTimer;
   let lastSignal;
   let moreRequest;
@@ -41,9 +44,13 @@
   const lens = $derived(lenses.find(({ id }) => id === parameters.get('lens'))?.id || 'authority');
   const listView = $derived(parameters.get('view') === 'list');
   const fullScope = $derived(parameters.get('scope') === 'full');
+  const group = $derived(['payments', 'swaps'].includes(requestedFocus) ? requestedFocus : '');
+  const settlementPayments = $derived(lens === 'settlement' && /^(?:payments$|payment:|claimable:|provider:)/.test(requestedFocus));
   const query = $derived(JSON.stringify({ id: marketId, revision: requestedRevision, compare: requestedCompare, lens,
-    focus: requestedFocus === 'none' ? '' : requestedFocus }));
+    focus: settlementPayments ? 'payments' : '' }));
   const current = $derived(graph?.marketId === marketId ? graph : null);
+  const activeProjection = $derived(projection?.query === query && projection?.focus === requestedFocus ? projection : null);
+  const inspectionGraph = $derived(group && activeProjection ? { ...current, nextCursor: activeProjection.nextCursor } : current);
   const summary = $derived(current?.summary || {});
   const steps = $derived(current?.timeline || []);
   const step = $derived(steps.find(({ revision }) => revision === current?.revision));
@@ -57,8 +64,10 @@
     if (requestedFocus === 'none') return '';
     if (!requestedFocus) return handover && current?.lens === 'authority' ? 'authority:operator' : '';
     if (!current) return requestedFocus;
-    return current.focus || current.nodes.find(({ address }) => typeof address === 'string' && address.toLowerCase() === requestedFocus.toLowerCase())?.id
+    return current.nodes.find(({ id }) => id === requestedFocus)?.id || current.edges.find(({ id }) => id === requestedFocus)?.id
+      || current.nodes.find(({ address }) => typeof address === 'string' && address.toLowerCase() === requestedFocus.toLowerCase())?.id
       || current.nodes.find(({ anchor }) => anchor === requestedFocus)?.id
+      || activeProjection?.resolved
       || requestedFocus;
   });
   const focusedGraph = $derived(current && handover && current.lens === 'authority' ? handoverOverview(current, outgoing?.id) : null);
@@ -77,11 +86,23 @@
     : 'Unfunded');
 
   $effect(() => {
-    const request = JSON.parse(query);
+    const key = query;
+    const request = JSON.parse(key);
     refresh;
     moreRequest?.abort();
     const controller = new AbortController();
-    if (request.id) untrack(() => load(request, controller.signal));
+    if (request.id) untrack(() => load(request, key, controller.signal));
+    return () => controller.abort();
+  });
+
+  $effect(() => {
+    const key = query;
+    const focus = requestedFocus;
+    const revision = current?.revision;
+    if (!focus || focus === 'none' || activeQuery !== key || !revision || activeProjection) return;
+    if (!group && (current.nodes.some(({ id }) => id === selected) || current.edges.some(({ id }) => id === selected))) return;
+    const controller = new AbortController();
+    void untrack(() => loadProjection(key, revision, focus, controller.signal));
     return () => controller.abort();
   });
 
@@ -110,7 +131,7 @@
     return value;
   }
 
-  async function load(request, signal) {
+  async function load(request, key, signal) {
     loading = true;
     error = '';
     try {
@@ -120,6 +141,8 @@
       }, signal);
       if (!signal.aborted) {
         if (!request.revision) openedAt.set(request.id, value.revision);
+        projection = null;
+        activeQuery = key;
         graph = value;
       }
     } catch (problem) {
@@ -129,17 +152,39 @@
     }
   }
 
+  function mergeRecords(base, other) {
+    const nodes = new Map([...base.nodes, ...other.nodes].map((node) => [node.id, node]));
+    const edges = new Map([...base.edges, ...other.edges].map((edge) => [edge.id, edge]));
+    return { ...base, nodes: [...nodes.values()], edges: [...edges.values()] };
+  }
+
+  async function loadProjection(key, revision, focus, signal) {
+    try {
+      const value = await fetchGraph({ ...JSON.parse(key), revision, focus }, signal);
+      if (!signal.aborted && activeQuery === key && current?.revision === revision) {
+        graph = mergeRecords(graph, value);
+        projection = { query: key, focus, resolved: value.focus, nextCursor: value.nextCursor };
+      }
+    } catch (problem) {
+      if (!signal.aborted) error = problem.message;
+    }
+  }
+
   async function more() {
-    if (!current?.nextCursor || loadingMore) return;
+    const scoped = group && activeProjection;
+    const cursor = scoped ? scoped.nextCursor : current?.nextCursor;
+    if (!cursor || loadingMore || activeQuery !== query) return;
+    const key = query;
+    const request = JSON.parse(key);
     const controller = new AbortController();
     moreRequest = controller;
     loadingMore = true;
     try {
-      const next = await fetchGraph({ ...JSON.parse(query), revision: current.revision, cursor: current.nextCursor }, controller.signal);
-      if (controller.signal.aborted || !current || next.revision !== current.revision) return;
-      const nodes = new Map([...current.nodes, ...next.nodes].map((node) => [node.id, node]));
-      const edges = new Map([...current.edges, ...next.edges].map((edge) => [edge.id, edge]));
-      graph = { ...next, nodes: [...nodes.values()], edges: [...edges.values()] };
+      const next = await fetchGraph({ ...request, revision: current.revision, cursor,
+        focus: scoped ? scoped.focus : request.focus }, controller.signal);
+      if (controller.signal.aborted || activeQuery !== key || next.revision !== current?.revision) return;
+      graph = mergeRecords(scoped ? graph : { ...graph, nextCursor: next.nextCursor }, next);
+      if (scoped && activeProjection?.focus === scoped.focus) projection = { ...scoped, nextCursor: next.nextCursor };
     } catch (problem) {
       if (!controller.signal.aborted) error = problem.message;
     } finally {
@@ -155,16 +200,24 @@
     }
     if (destination.href !== investigationUrl.href) {
       copied = '';
-      void goto(destination, { shallow: true, reset: false });
+      return goto(destination, { shallow: true, reset: false });
     }
+  }
+
+  async function openRelationshipList() {
+    await navigate({ view: 'list' });
+    await tick();
+    relationshipListHeading?.focus();
   }
 
   function onRevision(revision) {
     if (revision === undefined) return;
+    const person = current?.nodes.find(({ id, kind }) => id === selected && kind === 'provider');
+    const provider = person?.address;
     if (revision === null) {
       if (current?.latestRevision != null) openedAt.set(marketId, current.latestRevision);
       if (!requestedRevision) refresh += 1;
-      navigate({ revision: null, compare: Number(requestedCompare) === current?.latestRevision ? null : requestedCompare });
+      navigate({ revision: null, focus: provider || requestedFocus, compare: Number(requestedCompare) === current?.latestRevision ? null : requestedCompare });
       return;
     }
     const target = steps.find((item) => item.revision === revision);
@@ -175,7 +228,7 @@
       revision,
       compare: Number(requestedCompare) === (revision ?? current?.latestRevision) ? null : requestedCompare,
       lens: targetLens || lens,
-      focus: isHandover(target) ? 'authority:operator' : target?.focus || requestedFocus,
+      focus: provider || (isHandover(target) ? 'authority:operator' : target?.focus || requestedFocus),
       scope: null,
     });
   }
@@ -203,6 +256,8 @@
       fromLens: lens,
       fromFocus: selected,
       fromEdge: edge?.id,
+      fromScope: fullScope ? 'full' : null,
+      fromView: listView ? 'list' : null,
     });
   }
 
@@ -339,8 +394,9 @@
       <div class="mi-graph-body">
         <div class="mi-graph-stage">
           {#if shownGraph.nodes.length}
-            {#key current.marketId + current.lens + (shownGraph.overview || '')}
-              <GraphMap graph={shownGraph} focus={selected} onSelect={(focus) => navigate({ focus })} hidden={listView} />
+            {#key JSON.stringify([current.marketId, current.lens, shownGraph.overview])}
+              <GraphMap graph={shownGraph} focus={selected} onSelect={(focus) => navigate({ focus })}
+                onList={openRelationshipList} hidden={listView} />
             {/key}
             {#if listView}
               <div class="mi-list">
@@ -356,16 +412,24 @@
                   {/each}
                 </ul>
                 {#if shownGraph.edges.length}
-                  <h3>Relationships</h3>
+                  <h3 bind:this={relationshipListHeading} tabindex="-1">Relationships</h3>
                   <ul>
                     {#each shownGraph.edges as edge (edge.id)}
                       <li><button type="button" aria-pressed={selected === edge.id} onclick={() => navigate({ focus: edge.id })}>
                         <span class="mi-list-glyph" data-tone={edgeTone(edge)}><ArrowRight size={15} /></span>
-                        <span><strong>{edge.verb}</strong><small>{edgeNames.get(edge.source)} → {edgeNames.get(edge.target)}</small></span>
+                        <span><strong>{edge.verb}</strong><small>{edgeNames.get(edge.source)} → {edgeNames.get(edge.target)}</small>
+                          {#if edge.amount || relationshipEvent(edge)}
+                            <small>{[edge.amount && displayAmount(edge.amount.raw, edge.amount.decimals, edge.amount.symbol || edge.amount.unit),
+                              relationshipEvent(edge)].filter(Boolean).join(' · ')}</small>
+                          {/if}
+                        </span>
                         <ChevronRight size={14} />
                       </button></li>
                     {/each}
                   </ul>
+                {/if}
+                {#if inspectionGraph.nextCursor}
+                  <button type="button" class="mi-list-more" onclick={more} disabled={loadingMore}>{loadingMore ? 'Loading evidence…' : 'Load older relationships'}</button>
                 {/if}
               </div>
             {:else}
@@ -375,7 +439,7 @@
             <div class="mi-map-empty"><Network size={25} /> No relationships at this revision.</div>
           {/if}
         </div>
-        <MarketInspector graph={current} focus={selected} onSelect={(focus) => navigate({ focus })}
+        <MarketInspector graph={inspectionGraph} focus={selected} onSelect={(focus) => navigate({ focus })}
           onClear={() => navigate({ focus: 'none' })} onPayments={tracePayments} onMore={more} {loadingMore} {receiptLink} />
       </div>
       <footer class="mi-graph-footer">

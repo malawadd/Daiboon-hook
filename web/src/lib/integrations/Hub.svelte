@@ -1,5 +1,7 @@
 <script>
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { textDate, url } from '#lib/desk/client.js';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import Layers3 from '@lucide/svelte/icons/layers-3';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
@@ -33,7 +35,11 @@
       const result = await api('integrations');
       if (!active) return;
       data = result;
-      if (!stepId) await inspect(result.steps.find((x) => x.profile === market)?.id);
+      if (!stepId) {
+        const requested = page.url.searchParams.get('job');
+        const matching = result.steps.find((x) => x.profile === market && x.id === requested);
+        await inspect(matching?.id || result.steps.find((x) => x.profile === market)?.id);
+      }
       if (active && Object.values(result.companions).some((x) => x.state === 'starting'))
         timer = setTimeout(refresh, 1000);
     } catch (e) {
@@ -42,6 +48,7 @@
   }
   onMount(() => {
     active = true;
+    if (page.url.searchParams.get('profile') === 'doppler') market = 'doppler';
     refresh();
     return () => {
       active = false;
@@ -82,7 +89,7 @@
   <header class="page-heading">
     <div>
       <h1>Integration workspaces</h1>
-      <p class="intro">Open an execution workspace or inspect the receipts behind an existing pool.</p>
+      <p class="intro">Open a private execution workspace or inspect the retained evidence for an existing pool.</p>
     </div>
     <a class="button-quiet" href="/desk/rights">Check market rights <ArrowUpRight size={15} /></a>
   </header>
@@ -112,6 +119,7 @@
         Base block {data.capture.fresh_fork_height.toLocaleString()} · {data.steps.length} jobs · {data
           .capture.retained_transactions} retained transactions
       </p>
+      {#if data.capture.ended}<p class="subtle">Capture completed {textDate(data.capture.ended)} · Private Base fork</p>{/if}
       <div class="form-grid">
         <label>
           Pool<select
@@ -128,6 +136,10 @@
           </select>
         </label>
       </div>
+      <div class="actions-row">
+        <a href={url('rights', { profile: market })}>Check {market === 'flaunch' ? 'Flaunch' : 'Doppler'} position rights</a>
+        <a href={url('base', { profile: market, action: 'adopt' })}>Open this deployment in the fork workbench</a>
+      </div>
       {#if step}
         <EvidencePath
           title={step.action}
@@ -135,14 +147,16 @@
           steps={[
             { id: 'pool', label: market === 'flaunch' ? 'Flaunch' : 'Doppler', summary: 'Pinned Base pool',
               facts: [['Fork block', data.capture.fresh_fork_height]] },
-            { id: 'job', via: 'records', label: 'Fork job', summary: step.action,
-              facts: [['Job ID', step.id], ['Retained receipts', step.receipts.length]] },
+            { id: 'job', via: 'records', label: 'Fork job', summary: entries.find((entry) => entry.id === step.id)?.status?.replaceAll('_', ' ') || step.action,
+              facts: [['Job ID', step.id], ['Action', step.action], ['Finished', step.finished ? textDate(step.finished) : null],
+                ['Retained receipts', step.receipts.length]] },
             ...step.receipts.map((receipt, index) => ({
               id: receipt.hash, via: index ? 'then' : 'produces', label: receipt.description, summary: receipt.ephemeral ? 'Rehearsal' : 'Private-fork receipt',
               facts: [['Transaction hash', receipt.hash], ['Block', receipt.block], ['Gas used', receipt.gas_used]],
             })),
           ]}
         />
+        <a href={url('integrations', { profile: market, job: step.id }) + '#fork-records'}>Open this fork job directly</a>
         {#if step.receipts.length}<table class="data-table">
             <thead><tr><th>Receipt</th><th>Block</th><th>Gas</th></tr></thead><tbody>
               {#each step.receipts as r}<tr>

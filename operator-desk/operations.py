@@ -20,11 +20,14 @@ def result_digest(body):
 
 
 def latest_history(row):
+    result = row.get("result") or {}
     return {"revision": row["revision"], "action": row["action"], "role": row["role"],
             "at": row["recorded_at"], "block": row.get("block"), "block_hash": row.get("block_hash"),
             "offer_id": row.get("body", {}).get("offer_id"),
             "rationale": row.get("body", {}).get("rationale"),
             "decision": row.get("body", {}).get("decision"),
+            **({"previous_operator": result.get("previousOperator"), "current_operator": result.get("currentOperator")}
+               if row["action"] == "replace" else {}),
             "receipts": [r["transactionHash"] for r in row.get("receipts", [])
                          if r.get("transactionHash") and not r.get("ephemeral")]}
 
@@ -85,7 +88,8 @@ def market_summary(w, newest):
         signal("close","Finish reconciliation","Review the vault inventory and remaining escrow before closure.",issuer,"accountsPanel")
     for a in service["agreements"]:
         if a["cancelled"] and int(a["claimable"])>0:
-            signal("claim","Settle an outgoing supplier","Agreement "+str(a["id"])+" has "+str(a["claimable"])+" raw quote units claimable.",a["role"],"accountsPanel",agreement_id=str(a["id"]))
+            signal("claim","Settle an outgoing supplier","An ended agreement has earned pay available to its provider.",
+                   a["role"],"accountsPanel",agreement_id=str(a["id"]),claimable=a["claimable"])
     if block_lag and w["status"] not in ("closed","self_managed"):
         signal("refresh","Refresh the market observation",f"Another commission recorded this private network {block_lag} block(s) later.",issuer,"servicePanel")
     return item

@@ -9,6 +9,7 @@
 
   let { graph, focus, onSelect, onClear, onPayments, onMore, loadingMore, receiptLink } = $props();
   let copied = $state('');
+  let evidenceHeading = $state();
   const identifiers = {
     networkIdentity: 'Network identity',
     manager: 'PoolManager',
@@ -97,6 +98,9 @@
           <dl><div><dt>Amount</dt><dd>{displayAmount(edge.amount.raw, edge.amount.decimals, edge.amount.symbol || edge.amount.unit)}</dd></div></dl>
         {/if}
       {/if}
+      {#if evidence.length}
+        <button type="button" class="trace" onclick={() => evidenceHeading?.focus()}>Inspect supporting records ({evidence.length}) <ArrowDownRight size={14} /></button>
+      {/if}
       {#if (node || edge).facts?.length}
         <dl class="facts">
           {#each (node || edge).facts as fact}
@@ -145,7 +149,7 @@
         {/each}
       {/if}
       {#if edge || evidence.length}
-        <h4>Evidence</h4>
+        <h4 tabindex="-1" bind:this={evidenceHeading}>Evidence</h4>
         {#if evidence.length}
           <ul class="receipts">
             {#each evidence as item}

@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Pairs from './Pairs.svelte';
+  import Workflow from './Workflow.svelte';
   import { amount, api, download, fields, personalSign, raw, stage, url } from './client.js';
   import { actionNames, renewalOffers } from './commission.js';
   let { params } = $props();
@@ -8,11 +9,18 @@
   let instruction = $state(null);
   let challenge = $state(null);
   let consent = $state(null);
+  let confirmed = $state(null);
+  let executing = $state(false);
   let action = $state('');
   let busy = $state(false);
   let message = $state('');
   let bad = $state(false);
   const id = $derived(params.get('id') || params.get('commission'));
+  const incident = $derived(params.get('case'));
+  const stages = [
+    { label: 'Prepare instruction' }, { label: 'Sign exact terms' },
+    { label: 'Execute decision' }, { label: 'Private-chain result' },
+  ];
   const allowed = $derived(
     (record?.allowed_actions || []).filter((entry) =>
       ['provision', 'replace', 'renew'].includes(entry.action),
@@ -51,6 +59,7 @@
   function prepare(event) {
     const data = fields(event);
     run(async () => {
+      confirmed = null;
       const identity = allowed.find((entry) => entry.action === action);
       instruction = {
         id,
@@ -72,6 +81,19 @@
   async function verify(signature) {
     consent = await api('issuer-signature', { body: { consent_id: challenge.id, signature } });
   }
+  function execute() {
+    return run(async () => {
+      executing = true;
+      try {
+        record = await api('commission-action', { body: { ...instruction, consent_id: consent.consent_id } });
+        confirmed = record.history.find((entry) => entry.requestId === id + ':' + instruction.token);
+        action = allowed[0]?.action || '';
+        clear();
+      } finally {
+        executing = false;
+      }
+    }, 'Signed issuer decision recorded on the private chain.');
+  }
 </script>
 
 <header class="d-head">
@@ -82,10 +104,16 @@
       Use the registered wallet to sign the funding, standby activation, or renewal terms for this commission.
     </p>
   </div>
-  <a class="d-btn d-secondary" href={url('commission', { id })}>Back to commission</a>
+  <a class="d-btn d-secondary" href={url('commission', { id, op: params.get('action'), case: incident })}>Back to commission</a>
 </header>
 {#if message}<p class="d-notice" data-error={bad} role={bad ? 'alert' : 'status'}>{message}</p>{/if}
 {#if record}
+  <Workflow title="Issuer decision" {stages} current={confirmed ? 4 : consent ? 2 : challenge ? 1 : 0}
+    owner={executing ? 'Private-chain relay' : 'Registered issuer'}
+    next={executing ? 'The local runtime is applying the verified issuer decision.' : confirmed
+      ? 'Inspect the commission’s resulting state or its receipts.' : consent
+        ? 'The signature is verified. Execute the decision to apply the terms.' : challenge
+          ? 'Sign the exact instruction with the registered issuer wallet.' : 'Choose an available issuer action.'} />
   <section class="d-panel">
     <h2>{record.request.title}</h2>
     <Pairs
@@ -96,6 +124,13 @@
       ]}
     /><a href={url('activity', { id })}>Open issuer activity</a>
   </section>
+  {#if confirmed}<section class="d-panel">
+    <h2>{actionNames[confirmed.action]} recorded</h2>
+    <Pairs rows={[['Confirmed revision', confirmed.revision], ['Private-chain block', confirmed.block]]} />
+    {#each confirmed.receipts?.filter((entry) => entry.transactionHash && !entry.ephemeral) || [] as receipt}
+      <a href={url('activity', { id, tx: receipt.transactionHash })}>Inspect receipt {receipt.transactionHash.slice(0, 12)}…</a>
+    {/each}
+  </section>{/if}
   {#if record.request.issuer_wallet && allowed.length}
     <section class="d-panel">
       <h2>Prepare an instruction</h2>
@@ -176,11 +211,7 @@
       {#if consent}<div class="d-row">
           <span class="d-pill" data-tone="active">Verified</span><button
             disabled={busy}
-            onclick={() =>
-              run(async () => {
-                await api('commission-action', { body: { ...instruction, consent_id: consent.consent_id } });
-                await load();
-              }, 'Signed issuer decision executed on the private chain.')}
+            onclick={execute}
           >
             Execute signed decision
           </button>

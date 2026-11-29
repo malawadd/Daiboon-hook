@@ -101,7 +101,9 @@ class Desk:
             return self.examples.status() if self.examples else {"state":"unavailable","commands":0}
         if path == "/api/issuer-accounts":return self.product("accounts").list()
         if path == "/api/activity-markets":return self.product("activity").catalog()
-        if path == "/api/activity":return self.product("activity").feed(arg("id"),optional("role"),optional("action"),optional("kind"),optional("cursor"),optional("status"))
+        if path in ("/api/activity", "/api/activity-event"):
+            from activity_feed import activity_query
+            return activity_query(self.product("activity"), path, params)
         if path == "/api/activity-receipt":return self.product("activity").receipt(arg("id"),arg("hash"))
         if path == "/api/activity-export":return self.product("activity").export(arg("id"))
         if path == "/api/providers":

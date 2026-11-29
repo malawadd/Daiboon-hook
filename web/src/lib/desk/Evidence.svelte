@@ -1,8 +1,10 @@
 <script>
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { share } from './service-amounts.js';
   import Pairs from './Pairs.svelte';
-  import { amount, api, apiUrl, download, fields, pretty, short, stage, textDate, url } from './client.js';
-  let { params, section } = $props();
+  import { amount, api, apiUrl, download, pretty, short, url } from './client.js';
+  let { params } = $props();
   let catalog = $state([]);
   let marketId = $state('');
   let issuer = $state('');
@@ -10,38 +12,23 @@
   let last = $state('');
   let provider = $state('');
   let statement = $state(null);
-  let feed = $state(null);
-  let events = $state([]);
-  let receipt = $state(null);
-  let hash = $state('');
   let feedback = $state('');
   let failed = $state(false);
   let busy = $state(false);
-  let filters = $state({ role: '', action: '', kind: '', status: '' });
-  const finance = $derived(section === 'finance');
   const available = $derived(catalog.filter((market) => !issuer || market.issuer === issuer));
   const selected = $derived(available.find((market) => market.id === marketId));
-  const selectedLog = $derived(
-    receipt && hash === params.get('tx') && params.has('log')
-      ? receipt.receipt.logs?.find((log) => String(log.index ?? log.logIndex) === params.get('log'))
-      : null,
-  );
-  const graphReturn = $derived(url('market', {
-    id: marketId, revision: params.get('fromRevision'), compare: params.get('fromCompare'),
-    lens: params.get('fromLens') || (finance ? 'capital' : 'settlement'),
+  const sameInvestigation = $derived(params.get('id') === marketId && params.has('fromRevision'));
+  const graphReturn = $derived(url('market', sameInvestigation ? {
+    id: marketId, revision: params.get('fromRevision') || statement?.period.last_revision,
+    compare: params.get('fromCompare'), lens: params.get('fromLens') || 'capital',
     focus: params.get('fromEdge') || params.get('fromFocus'),
-  }));
-  const metrics = $derived(
-    statement
-      ? [
-          ['Held in service escrow', statement.closing.escrow_raw],
-          ['Earned and unpaid', statement.closing.due_raw],
-          ['Reserved for unearned service', statement.closing.unvested_reserved_raw],
-          ['Available to refund', statement.closing.refundable_raw],
-        ]
-      : [],
-  );
-
+    scope: params.get('fromScope'), view: params.get('fromView'),
+  } : { id: marketId, revision: statement?.period.last_revision, lens: 'capital' }));
+  const allocation = $derived(statement ? [
+    ['Earned and unpaid',statement.closing.due_raw],
+    ['Reserved for future service',statement.closing.unvested_reserved_raw],
+    ['Refundable to issuer',statement.closing.refundable_raw],
+  ] : []);
   async function run(task, success = '') {
     if (busy) return;
     busy = true;
@@ -64,66 +51,33 @@
     provider = '';
   }
 
-  async function load(append = false) {
-    if (!marketId) {
-      statement = null;
-      feed = null;
-      events = [];
-      return;
-    }
-    if (finance)
-      statement = await api('finance-statement', { params: { id: marketId, first, last, provider } });
-    else {
-      feed = await api('activity', {
-        params: { id: marketId, ...filters, cursor: append ? feed?.next_cursor : null },
-      });
-      events = append ? [...events, ...feed.events] : feed.events;
-    }
-  }
-
-  async function inspect(target) {
-    if (!target) return;
-    receipt = await api('activity-receipt', { params: { id: marketId, hash: target.trim() } });
-    hash = receipt.entry.tx_hash;
+  async function load() {
+    if (!marketId) { statement = null; return; }
+    statement = await api('finance-statement', { params: { id: marketId, first, last, provider } });
   }
 
   async function init() {
-    const data = await api(finance ? 'finance-markets' : 'activity-markets');
-    catalog = finance ? data.markets : data.requests;
+    catalog = (await api('finance-markets')).markets;
     const requested = params.get('id');
-    marketId = requested ? catalog.find((market) => market.id === requested)?.id || '' : catalog[0]?.id || '';
-    if (requested && !marketId) throw new Error('This market has no records available in this view.');
-    if (finance) {
-      dates();
-      const periods = new Set((selected?.periods || []).map((p) => String(p.revision)));
-      if (periods.has(params.get('first'))) first = Number(params.get('first'));
-      if (periods.has(params.get('last'))) last = Number(params.get('last'));
-    }
-    else {
-      hash = params.get('tx') || '';
-      for (const key of Object.keys(filters)) filters[key] = params.get(key) || '';
-    }
+    marketId = requested ? catalog.find(m => m.id === requested)?.id || '' : catalog[0]?.id || '';
+    if (requested && !marketId) throw new Error('This market has no finance statement.');
+    dates();
+    const periods = new Set((selected?.periods || []).map(p => String(p.revision)));
+    if (periods.has(params.get('first'))) first = Number(params.get('first'));
+    if (periods.has(params.get('last'))) last = Number(params.get('last'));
+    if (Object.hasOwn(selected?.payees || {}, params.get('provider'))) provider = params.get('provider');
     await load();
-    if (!finance && marketId && hash) await inspect(hash);
   }
-
   onMount(() => run(init));
 
   function setMarket(value) {
     marketId = value;
-    if (finance) dates();
-    else {
-      filters = { role: '', action: '', kind: '', status: '' };
-      receipt = null;
-      hash = '';
-    }
-    const address = new URL(location.href);
-    address.searchParams.delete('tx');
-    address.searchParams.set('id', value);
-    history.replaceState(history.state, '', address);
+    statement = null;
+    dates();
+    const address = url('finance', { id: value });
+    void goto(address, { shallow: true, reset: false, replace: true });
     run(load);
   }
-
   function exportCsv() {
     const columns = [
       'record',
@@ -246,33 +200,17 @@
 <header class="d-head">
   <div>
 
-    <h1>{finance ? 'Market finance' : 'Market activity'}</h1>
-    <p>
-      {finance
-        ? 'Reconcile issuer inventory, service escrow, provider payments, and customer settlements.'
-        : 'Follow issuer decisions, supplier operations, customer settlements, and private-chain receipts.'}
-    </p>
+    <h1>Market finance</h1>
+    <p>Reconcile inventory, service compensation and customer settlements at a saved revision.</p>
   </div>
   <button class="d-secondary" onclick={() => run(load)} disabled={busy || !marketId}>Refresh</button>
 </header>
 {#if feedback}<p class="d-notice" data-error={failed} role={failed ? 'alert' : 'status'}>{feedback}</p>{/if}
-{#if marketId}<a href={graphReturn}>{params.has('fromRevision') ? 'Return to market investigation' : 'Investigate this market'}</a>{/if}
-{#if receipt && params.has('log') && hash === params.get('tx')}
-  <section class="d-panel" aria-label="Selected receipt log">
-    <div class="d-row d-between"><h2>Receipt log {params.get('log')}</h2><strong>{pretty(receipt.verification.status)}</strong></div>
-    <p>{pretty(receipt.entry.action)} · Block {receipt.receipt.blockNumber}</p>
-    {#if selectedLog}
-      <Pairs rows={[['Emitting contract', selectedLog.address], ['Transaction', hash]]}/>
-      <details><summary>Topics and data</summary><pre>{JSON.stringify(selectedLog, null, 2)}</pre></details>
-    {:else}<p>This log index is unavailable in the saved receipt.</p>{/if}
-  </section>
-{/if}
-
+{#if marketId}<a href={graphReturn}>{sameInvestigation ? 'Return to market investigation' : 'Investigate this market'}</a>{/if}
 {#if catalog.length}
-  <section class="d-panel">
-    <h2>{finance ? 'Statement filters' : 'Activity filters'}</h2>
+  <details class="finance-filters"><summary>Statement filters · {selected?.title || 'Select a market'}</summary>
     <div class="d-fields">
-      {#if finance}<label>
+      <label>
           Issuer<select
             bind:value={issuer}
             onchange={() =>
@@ -288,7 +226,7 @@
                 {pretty(owner)}
               </option>{/each}
           </select>
-        </label>{/if}
+        </label>
       <label>
         Market<select
           value={marketId}
@@ -299,7 +237,6 @@
         </select>
       </label>
     </div>
-    {#if finance}
       <form
         onsubmit={(event) => {
           event.preventDefault();
@@ -333,31 +270,14 @@
         </div>
         <button disabled={busy || !marketId}>Load statement</button>
       </form>
-    {:else if feed}
-      <div class="d-fields">
-        {#each Object.entries(feed.options) as [key, values]}<label>
-            {key === 'kind' ? 'Record type' : pretty(key)}<select
-              bind:value={filters[key]}
-              onchange={() => run(load)}
-              disabled={busy}
-            >
-              <option value="">All</option>{#each values as option}<option value={option}>
-                  {pretty(option)}
-                </option>{/each}
-            </select>
-          </label>{/each}
-      </div>
-    {/if}
-  </section>
+  </details>
 {:else}<p class="d-empty">
     {busy
       ? 'Loading market records…'
-      : finance
-        ? 'Funded commissions will appear here.'
-        : 'Create a commission to start an activity record.'}
+      : 'Funded commissions will appear here.'}
   </p>{/if}
 
-{#if finance && statement}
+{#if statement}
   <div class="d-row d-between">
     <div>
       <h2>{statement.title}</h2>
@@ -381,11 +301,13 @@
       </a>
     </div>
   </div>
-  <div class="d-metrics">
-    {#each metrics as [label, value]}<div class="d-metric">
-        <strong>{amount(value)}</strong><span>{label} · {statement.symbols.quote}</span>
-      </div>{/each}
-  </div>
+  <section class="allocation">
+    <div><h3>Held in service escrow</h3><strong>{amount(statement.closing.escrow_raw)} <small>{statement.symbols.quote}</small></strong></div>
+    <div class="allocation-breakdown">
+      <div class="allocation-bar" aria-hidden="true">{#each allocation as segment, i}<i data-part={i} style:width={share(segment[1],statement.closing.escrow_raw)+'%'}></i>{/each}</div>
+      <div class="parts">{#each allocation as [label,value], i}<a href={url('market',{id:marketId,revision:statement.period.last_revision,lens:'capital',focus:'escrow'})}><i data-part={i}></i>{label}<b>{amount(value)} {statement.symbols.quote}</b></a>{/each}</div>
+    </div>
+  </section>
   <div class="d-split">
     <section class="d-panel">
       <h2>Issuer inventory</h2>
@@ -419,9 +341,13 @@
                 ['Paid', amount(agreement.paid)],
                 ['Claimable', amount(agreement.claimable)],
                 ['Paid in period', amount(agreement.period_paid_raw)],
-                ['Matched receipts', agreement.payment_receipts.length],
+                ['Payment receipts in period', agreement.payment_receipts.length],
               ]}
             />
+            {#each agreement.payment_receipts as hash}
+              {@const payment = statement.entries.find(e => e.kind === 'provider_payment' && String(e.agreement_id) === String(agreement.id) && e.tx_hash === hash)}
+              <a href={url('activity',{id:marketId,tx:hash,log:payment?.claim_log_index})}>{payment ? amount(payment.amount_raw) + ' ' + statement.symbols.quote : short(hash)} · Inspect payment</a>
+            {/each}
           </details>{:else}<p class="d-muted">No service agreements in this selection.</p>{/each}
       </div>
     </section>
@@ -452,112 +378,30 @@
     <div class="d-stack d-list">
       {#each statement.entries as entry}<article class="d-row d-between">
           <span>{pretty(entry.kind)} · {amount(entry.amount_raw)} {statement.symbols[entry.unit]}</span><a
-            href={url('activity', { id: marketId, tx: entry.tx_hash })}
+            href={url('activity', { id: marketId, tx: entry.tx_hash, log: entry.log_index })}
           >
             {short(entry.tx_hash)}
           </a>
         </article>{:else}<p class="d-muted">No attributed movements in this period.</p>{/each}
     </div>
   </section>
-{:else if !finance && marketId}
-  <div class="d-split">
-    <section class="d-panel">
-      <div class="d-row d-between">
-        <h2>{feed?.market.title || 'Records'}</h2>
-        {#if feed}<small>{events.length} shown · {feed.matched} matching</small>{/if}
-      </div>
-      <div class="d-stack d-list">
-        {#each events as entry}<article class="d-stack">
-            <small>
-              {textDate(entry.at)} · {pretty(entry.kind)} · {pretty(entry.role)}{entry.block == null
-                ? ''
-                : ` · block ${entry.block}`}
-            </small>
-            <div class="d-row d-between">
-              <h3>{pretty(entry.action)}</h3>
-              <span class="d-pill">{stage(entry.status)}</span>
-            </div>
-            <p>{entry.summary}</p>
-            {#if entry.details?.order}<p>
-                {amount(entry.details.order.input_debited)}
-                {entry.details.order.input_token} debited · {amount(entry.details.order.output_credited)}
-                {entry.details.order.output_token} credited
-              </p>{/if}
-            {#each entry.details?.movements || [] as movement}<small>
-                {pretty(movement.kind)} · {amount(movement.amount_raw)}
-                {movement.unit}
-              </small>{/each}
-            {#if entry.tx_hash}<button
-                class="d-secondary"
-                disabled={busy}
-                onclick={() => run(() => inspect(entry.tx_hash))}
-              >
-                Inspect receipt
-              </button>{/if}
-            <details>
-              <summary>Source record</summary>
-              <pre>{JSON.stringify(entry, null, 2)}</pre>
-            </details>
-          </article>{:else}<p class="d-empty">No records match these filters.</p>{/each}
-      </div>
-      {#if feed?.next_cursor}<button
-          class="d-secondary"
-          disabled={busy}
-          onclick={() => run(() => load(true))}
-        >
-          Load more activity
-        </button>{/if}
-    </section>
-    <aside class="d-stack">
-      <section class="d-panel">
-        <h2>Find a receipt</h2>
-        <form
-          onsubmit={(event) => {
-            const data = fields(event);
-            run(() => inspect(data.tx));
-          }}
-        >
-          <label>
-            Transaction hash<input
-              name="tx"
-              bind:value={hash}
-              required
-              pattern={'0x[0-9a-fA-F]{64}'}
-              spellcheck="false"
-            />
-          </label><button disabled={busy}>Look up receipt</button>
-        </form>
-        {#if receipt}<Pairs
-            rows={[
-              ['Verification', pretty(receipt.verification.status)],
-              ['Block', receipt.receipt.blockNumber],
-              ['Action', pretty(receipt.entry.action)],
-              ['Hash', receipt.entry.tx_hash],
-            ]}
-          />
-          <details>
-            <summary>Signer, receipt and logs</summary>
-            <pre>{JSON.stringify(receipt, null, 2)}</pre>
-          </details>{/if}
-      </section>
-      {#if feed}<section class="d-panel">
-          <h2>Exports</h2>
-          <button
-            class="d-secondary"
-            disabled={busy}
-            onclick={() =>
-              run(async () =>
-                download(
-                  `market-activity-${marketId}.json`,
-                  await api('activity-export', { params: { id: marketId } }),
-                ),
-              )}
-          >
-            Download audit JSON
-          </button>{#if feed.market.pool_id}<a href={apiUrl('market-handoff', { id: marketId })} download>
-              Download market handoff
-            </a>{/if}
-        </section>{/if}
-    </aside>
-  </div>
 {/if}
+
+<style>
+  .finance-filters {border-block:1px solid var(--line); padding:10px 0}
+  .finance-filters summary {font-weight:650; color:var(--accent); cursor:pointer}
+  .finance-filters[open] .d-fields {margin:10px 0}
+  .allocation {display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,2.5fr);gap:25px;align-items:center;background:#f0e7da;border-radius:8px;padding:clamp(16px,2.4vw,30px)}
+  .allocation strong {font:clamp(2rem,3vw,3rem)/1.2 var(--serif);font-variant-numeric:tabular-nums}
+  .allocation strong small {font:500 1rem/1.2 'Instrument Sans Variable',sans-serif}
+  .allocation-bar {display:flex;overflow:hidden;border-radius:3px;height:14px;background:#d8cdbf}
+  .parts {display:flex;gap:18px;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+  .parts a {color:var(--ink);text-decoration:none;font-size:.85rem}
+  .parts a:hover{text-decoration:underline}
+  .parts b {display:block;font-variant-numeric:tabular-nums}
+  .parts i {display:inline-block;width:9px;height:9px;margin-right:5px}
+  i[data-part='0'] {background:repeating-linear-gradient(135deg,#ba748b 0 4px,#d9a5b4 4px 6px)}
+  i[data-part='1'] {background:#a99175}
+  i[data-part='2'] {background:#a54e28}
+  @media(max-width:900px){.allocation{grid-template-columns:1fr}}
+</style>

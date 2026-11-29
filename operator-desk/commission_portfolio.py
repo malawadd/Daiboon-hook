@@ -52,6 +52,14 @@ def relationship_summary(state):
                 point = next(p for p in milestones if p['revision'] == payout['revision'])
                 payment = {**point, 'focus': payout['focus']}
         recovery = next((p for p in milestones if p['action'] == 'close' and p['revision'] > handover['revision']), None)
+        if recovery:
+            from market_finance import decoded_movements
+            closing = next(row for row in history if row['revision'] == recovery['revision'])
+            blocks = []
+            if market and closing.get('receipts'):
+                blocks = sorted({entry['block'] for entry in decoded_movements(market, [closing])
+                                 if entry['kind'] == 'capital_recovery'})
+            recovery = {**recovery, 'inventoryBlocks': blocks}
         investigation = {'handover': handover, 'outage': outage, 'payment': payment, 'recovery': recovery}
     return {
         'network': market.get('networkIdentity'),
