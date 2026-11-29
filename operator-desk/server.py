@@ -87,6 +87,10 @@ class Desk:
             return self._commissions
 
     def get(self,path,params):
+        if path == '/api/market-graph':
+            from market_graph import market_graph
+            self.commission_service()
+            return market_graph(self._commission_db, self.commission_node, params)
         def arg(name):
             values=params.get(name,[])
             if len(values)!=1:raise ValueError("Provide "+name)

@@ -1,5 +1,6 @@
 <script>
-  import { onMount } from 'svelte';
+  import { getContext, onMount } from 'svelte';
+  import { workspaceNavigationKey } from '#lib/workspace-navigation.mjs';
   import Pairs from './Pairs.svelte';
   import { amount, api, download, fields, personalSign, pretty, raw, short, stage } from './client.js';
   let bearer = $state('');
@@ -11,6 +12,7 @@
   let bad = $state(false);
   let receipt = $state(null);
   let pending;
+  const navigation = getContext(workspaceNavigationKey);
   const stepNames = {
     accept_agreement: 'Accept service agreement',
     accept_mandate: 'Accept operating mandate',
@@ -53,9 +55,11 @@
   }
   function apply(data) {
     record = data;
+    navigation?.setSupplierMarket(record.id);
     if (!steps.includes(step)) step = steps[0] || '';
   }
   async function load() {
+    navigation?.setSupplierMarket(null);
     if (!bearer) throw new Error('Open the private invitation URL supplied by the issuer.');
     apply(await send('supplier-request'));
   }
@@ -67,6 +71,7 @@
       history.replaceState(history.state, '', location.pathname + location.search);
     } else bearer = sessionStorage.getItem('daiboon.supplier.invitation') || '';
     run(load);
+    return () => navigation?.setSupplierMarket(null);
   });
   function createChallenge(event) {
     const data = fields(event);

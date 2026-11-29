@@ -1,16 +1,26 @@
 <script>
   import { onMount } from 'svelte';
+  import EvidencePath from './EvidencePath.svelte';
   import Record from './Record.svelte';
   import { api } from './http.js';
+  import { rightsPath } from './integration-evidence.mjs';
+  const views = {
+    custody: 'Custody and recovery',
+    protocol: 'Protocol dependencies',
+    service: 'Provider compensation',
+  };
   let catalog = $state(null),
     profile = $state('flaunch'),
+    view = $state('custody'),
     rights = $state(['issuerRecovery', 'operatorOwnsLPFees']),
     result = $state(null),
     message = $state(''),
     pending = $state(false);
   let current = $derived(catalog?.profiles.find((p) => p.id === profile));
   function label(s) {
-    return s.replaceAll(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (x) => x.toUpperCase());
+    return s.replaceAll(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+      .replaceAll(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/^./, (x) => x.toUpperCase());
   }
   onMount(() => {
     api('commission-adapters')
@@ -58,7 +68,7 @@
             </select>
           </label>
         </div>
-        <p class="mono">{current.pool_id}</p>
+        <p class="subtle">Select the rights the issuer needs from the commissioned service.</p>
         {#each Object.keys(catalog.rights) as id}<label class="right">
             <input type="checkbox" bind:group={rights} value={id} />
             {label(id)}
@@ -67,16 +77,36 @@
           <button class="button-dark" disabled={pending || !rights.length}>Check selected rights</button>
         </div>
       </form>
-      <section class="paper-panel">
-        <h2>Authority assessment</h2>
-        {#if result}{#each result.checks as check}<h3>
-              {check.supported ? 'Supported' : 'Unavailable'} · {label(check.right)}
-            </h3>
-            <p>{check.explanation}</p>{/each}<Record
-            value={result.evidence}
-            title="Verify the underlying evidence"
-          />{:else}<p class="subtle">Choose the rights in the offer, then run the check.</p>{/if}
-      </section>
+      <div>
+        <section class="paper-panel">
+          <h2>Deployment relationships</h2>
+          <nav class="tabbar" aria-label="Authority paths">
+            {#each Object.entries(views) as [key, title]}
+              <button type="button" aria-pressed={view === key} onclick={() => (view = key)}>{title}</button>
+            {/each}
+          </nav>
+          {#key profile + view}
+            <EvidencePath title={views[view]} source="archived" steps={rightsPath(current, view)} />
+          {/key}
+          <p class="subtle">{current.evidence.scope}</p>
+          {#if current.fork_height}
+            <a href={'/desk/integrations#fork-records'}>Open private Base fork records</a>
+          {/if}
+        </section>
+        <section class="paper-panel" aria-live="polite">
+          <h2>Authority assessment</h2>
+          {#if result}
+            <p class="feedback" class:error={!result.compatible}>
+              {result.compatible ? 'This deployment supports the selected requirements.' : 'This deployment cannot meet every selected requirement.'}
+            </p>
+            {#each result.checks as check}
+              <h3>{check.supported ? 'Supported' : 'Unavailable'} · {label(check.right)}</h3>
+              <p>{check.explanation}</p>
+            {/each}
+            <Record value={result.evidence} title="Verify the underlying evidence" />
+          {:else}<p class="subtle">Choose the rights in the offer, then run the check.</p>{/if}
+        </section>
+      </div>
     </div>{:else}<p role="status">Loading deployment profiles…</p>{/if}
 </div>
 

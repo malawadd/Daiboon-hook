@@ -21,6 +21,16 @@
   const finance = $derived(section === 'finance');
   const available = $derived(catalog.filter((market) => !issuer || market.issuer === issuer));
   const selected = $derived(available.find((market) => market.id === marketId));
+  const selectedLog = $derived(
+    receipt && hash === params.get('tx') && params.has('log')
+      ? receipt.receipt.logs?.find((log) => String(log.index ?? log.logIndex) === params.get('log'))
+      : null,
+  );
+  const graphReturn = $derived(url('market', {
+    id: marketId, revision: params.get('fromRevision'), compare: params.get('fromCompare'),
+    lens: params.get('fromLens') || (finance ? 'capital' : 'settlement'),
+    focus: params.get('fromEdge') || params.get('fromFocus'),
+  }));
   const metrics = $derived(
     statement
       ? [
@@ -80,10 +90,15 @@
   async function init() {
     const data = await api(finance ? 'finance-markets' : 'activity-markets');
     catalog = finance ? data.markets : data.requests;
-    marketId = catalog.some((market) => market.id === params.get('id'))
-      ? params.get('id')
-      : catalog[0]?.id || '';
-    if (finance) dates();
+    const requested = params.get('id');
+    marketId = requested ? catalog.find((market) => market.id === requested)?.id || '' : catalog[0]?.id || '';
+    if (requested && !marketId) throw new Error('This market has no records available in this view.');
+    if (finance) {
+      dates();
+      const periods = new Set((selected?.periods || []).map((p) => String(p.revision)));
+      if (periods.has(params.get('first'))) first = Number(params.get('first'));
+      if (periods.has(params.get('last'))) last = Number(params.get('last'));
+    }
     else {
       hash = params.get('tx') || '';
       for (const key of Object.keys(filters)) filters[key] = params.get(key) || '';
@@ -241,6 +256,17 @@
   <button class="d-secondary" onclick={() => run(load)} disabled={busy || !marketId}>Refresh</button>
 </header>
 {#if feedback}<p class="d-notice" data-error={failed} role={failed ? 'alert' : 'status'}>{feedback}</p>{/if}
+{#if marketId}<a href={graphReturn}>{params.has('fromRevision') ? 'Return to market investigation' : 'Investigate this market'}</a>{/if}
+{#if receipt && params.has('log') && hash === params.get('tx')}
+  <section class="d-panel" aria-label="Selected receipt log">
+    <div class="d-row d-between"><h2>Receipt log {params.get('log')}</h2><strong>{pretty(receipt.verification.status)}</strong></div>
+    <p>{pretty(receipt.entry.action)} · Block {receipt.receipt.blockNumber}</p>
+    {#if selectedLog}
+      <Pairs rows={[['Emitting contract', selectedLog.address], ['Transaction', hash]]}/>
+      <details><summary>Topics and data</summary><pre>{JSON.stringify(selectedLog, null, 2)}</pre></details>
+    {:else}<p>This log index is unavailable in the saved receipt.</p>{/if}
+  </section>
+{/if}
 
 {#if catalog.length}
   <section class="d-panel">

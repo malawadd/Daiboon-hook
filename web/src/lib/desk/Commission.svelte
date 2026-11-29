@@ -1,5 +1,6 @@
 <script>
   import { onMount, tick } from 'svelte';
+  import { supplierInviteHref } from '#lib/workspace-navigation.mjs';
   import Command from './Command.svelte';
   import Pairs from './Pairs.svelte';
   import {
@@ -508,7 +509,7 @@
           </label><button disabled={busy}>Create supplier invitation</button>
         </form>
         {#if invite}<div class="d-row">
-            <a href={invite.url} target="_blank" rel="noopener noreferrer">
+            <a href={supplierInviteHref(invite.url)} target="_blank" rel="noopener noreferrer">
               Open private supplier workspace
             </a><button class="d-secondary" onclick={copyInvitation}>Copy invitation link</button>
           </div>{/if}

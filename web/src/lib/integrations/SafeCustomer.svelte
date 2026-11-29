@@ -2,7 +2,9 @@
   import { onMount } from 'svelte';
   import { amount, download, fields, pretty, raw, textDate } from '#lib/desk/client.js';
   import Pairs from '#lib/desk/Pairs.svelte';
+  import EvidencePath from './EvidencePath.svelte';
   import SafePayload from './SafePayload.svelte';
+  import { safeExecutionPath } from './integration-evidence.mjs';
   import { conversionUrl, directions, runState, safePost, safeRead, venues } from './safe.mjs';
 
   let { status, params } = $props();
@@ -278,6 +280,11 @@
   {#if plan}
     <section class="d-panel">
       <h3>Prepared order</h3>
+      <EvidencePath
+        title="Customer authorization and settlement"
+        source={execution ? 'settled' : 'planned'}
+        steps={safeExecutionPath(plan, execution, status.safe_sponsor)}
+      />
       {#if plan.payload.preflight.blockers.length}<p class="d-notice" data-error="true">
           {plan.payload.preflight.blockers.join('. ')}
         </p>{/if}

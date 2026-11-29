@@ -19,6 +19,19 @@ OBSERVATIONS = {'quote','refresh','provider_prepare'}
 SIMULATIONS = {'compare','evaluate'}
 
 
+def verify_retained_receipt(stored, tx, block):
+    def logs_match(a, b):
+        return (a['address'].lower()==b['address'].lower() and a['topics']==b['topics']
+                and a['data'].lower()==b['data'].lower() and a['index']==int(b['logIndex'],16))
+
+    return bool(tx and block and tx['transactionHash'].lower()==stored['transactionHash'].lower()
+                and block['hash']==tx['blockHash']==stored['blockHash']
+                and int(tx['blockNumber'],16)==stored['blockNumber'] and int(tx['status'],16)==stored['status']
+                and int(tx['gasUsed'],16)==int(stored['gasUsed']) and tx['from'].lower()==stored['signer'].lower()
+                and len(tx['logs'])==len(stored['logs'])
+                and all(logs_match(a,b) for a,b in zip(stored['logs'],tx['logs'])))
+
+
 def row(key,at,action,kind,status,role,summary,*,revision=None,block=None,block_hash=None,tx_hash=None,details=None):
     return dict(key=key,at=at,action=action,kind=kind,status=status,role=role,summary=summary,revision=revision,
                 block=block,block_hash=block_hash,tx_hash=tx_hash,details=details or {})
@@ -195,14 +208,7 @@ class ActivityFeed:
             with self.node.lock.read():
                 tx=self.node.rpc('eth_getTransactionReceipt',tx_hash)
                 block=self.node.rpc('eth_getBlockByNumber',hex(stored['blockNumber']),False)
-            def logs_match(a,b):
-                return (a['address'].lower()==b['address'].lower() and a['topics']==b['topics']
-                        and a['data'].lower()==b['data'].lower() and a['index']==int(b['logIndex'],16))
-            agrees=(tx and block and tx['transactionHash'].lower()==tx_hash.lower()
-                    and block['hash']==tx['blockHash']==stored['blockHash']
-                    and int(tx['blockNumber'],16)==stored['blockNumber'] and int(tx['status'],16)==stored['status']
-                    and int(tx['gasUsed'],16)==int(stored['gasUsed']) and tx['from'].lower()==stored['signer'].lower()
-                    and len(tx['logs'])==len(stored['logs']) and all(logs_match(a,b) for a,b in zip(stored['logs'],tx['logs'])))
+            agrees=verify_retained_receipt(stored,tx,block)
             verification={'status':'canonical' if agrees else 'mismatch','source':'private_rpc','chain_id':31337}
             if agrees:
                 verification.update(recipient=tx.get('to'),created=tx.get('contractAddress'),chain_timestamp=int(block['timestamp'],16))

@@ -123,6 +123,16 @@ export const readCommand = query({
     return row ? { identifier: row.identifier, digest: row.digest, ...await outcome(ctx, row) } : null;
   },
 });
+export const readInitialResponse = query({
+  args: { ...scope, identifier: v.string() },
+  handler: async (ctx, a) => {
+    await namespace(ctx, a);
+    // Import and creation both write the request's create response before later attempts.
+    const row = await ctx.db.query('commissionExecutions')
+      .withIndex('by_request', (q) => q.eq('namespace', a.namespace).eq('identifier', a.identifier)).first();
+    return row?.status === 'done' ? unpack(ctx, row.response) : null;
+  },
+});
 export const readOperation = query({
   args: { ...scope, identifier: v.string(), ...token },
   handler: async (ctx, a) => {

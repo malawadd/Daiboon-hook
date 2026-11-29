@@ -90,6 +90,11 @@ export async function gateway({ request, url, locals, params }) {
     if (target === 'issuer' && ['supplier-invitations', 'trader-markets'].includes(path) && response.ok) {
       return json(mapLinks(await response.json(), runtime, origins), { status: response.status });
     }
+    if (target === 'issuer' && path === 'market-graph' && response.ok) {
+      const graph = await response.json();
+      graph.coverage.indexedRevision = await desktop().workspace.marketCoverage(graph.marketId).catch(() => null);
+      return json(graph, { status: response.status });
+    }
     return new Response(response.body, { status: response.status, headers: copyHeaders(response) });
   } catch (cause) {
     return json({ error: cause.message || 'The local runtime is unavailable.' }, { status: 503 });

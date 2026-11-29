@@ -16,6 +16,7 @@
   "operator-desk/ledger.py": "runtime-v14/overrides/ledger.py",
   "operator-desk/mandates.py": "operator-desk/mandates.py",
   "operator-desk/market_finance.py": "operator-desk/market_finance.py",
+  "operator-desk/market_graph.py": "operator-desk/market_graph.py",
   "operator-desk/operations.py": "operator-desk/operations.py",
   "operator-desk/pilot_trial.py": "operator-desk/pilot_trial.py",
   "operator-desk/product_journal.py": "operator-desk/product_journal.py",

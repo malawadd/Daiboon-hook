@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Pairs from './Pairs.svelte';
+  import { carryWorkspaceSource } from '#lib/workspace-navigation.mjs';
   import {
     amount,
     api,
@@ -32,6 +33,7 @@
   let message = $state('');
   let bad = $state(false);
   const id = $derived(params.get('id'));
+  const source = $derived(carryWorkspaceSource(params, walletMode ? 'wallet' : 'trader'));
   const from = $derived(direction === 'asset_to_quote' ? market?.symbol : market?.quote_symbol);
   const to = $derived(direction === 'asset_to_quote' ? market?.quote_symbol : market?.symbol);
   const filtered = $derived(
@@ -211,7 +213,7 @@
           'Find a commissioned market and check the live quote before placing a test order.'}
     </p>
   </div>
-  {#if id}<a class="d-btn d-secondary" href={walletMode ? url('trade', { id }) : url('trade')}>
+  {#if id}<a class="d-btn d-secondary" href={url('trade', walletMode ? { id, ...source } : source)}>
       {walletMode ? 'Back to market' : 'All markets'}
     </a>{/if}
 </header>
@@ -236,7 +238,7 @@
     <div class="d-stack d-list">
       {#each filtered as entry (entry.id)}<article class="d-row d-between">
           <div>
-            <h3><a href={url('trade', { id: entry.id })}>{entry.title}</a></h3>
+            <h3><a href={url('trade', { id: entry.id, ...source })}>{entry.title}</a></h3>
             <small>{entry.symbol} / {entry.quote_symbol || 'dUSD'} · {short(entry.pool_id)}</small>
           </div>
           <span class="d-pill" data-tone={entry.open ? 'active' : 'outage'}>
@@ -454,7 +456,7 @@
           ['Router', market.router],
         ]}
       />
-      {#if !walletMode}<a class="d-btn d-secondary" href={url('wallet', { id })}>
+      {#if !walletMode}<a class="d-btn d-secondary" href={url('wallet', { id, ...source })}>
           Use an independent wallet
         </a>{/if}<button class="d-secondary" onclick={() => run(load)} disabled={busy}>Refresh market</button>
     </aside>

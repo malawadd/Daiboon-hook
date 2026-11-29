@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 const titles = {
   portfolio: 'Market portfolio',
+  market: 'Market investigation',
   commission: 'Commission a market',
   operations: 'Operations',
   providers: 'Providers',

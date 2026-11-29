@@ -2,7 +2,9 @@
   import { onMount } from 'svelte';
   import { download, fields, pretty, raw } from '#lib/desk/client.js';
   import Pairs from '#lib/desk/Pairs.svelte';
+  import EvidencePath from './EvidencePath.svelte';
   import SafePayload from './SafePayload.svelte';
+  import { safeExecutionPath } from './integration-evidence.mjs';
   import { conversionUrl, runState, safePost, venues } from './safe.mjs';
 
   const kinds = {
@@ -180,6 +182,11 @@
     {@const preflight = plan.payload.preflight}
     <section class="d-panel">
       <h3>Prepared action</h3>
+      <EvidencePath
+        title={safe ? 'Sponsor authorization' : 'Transaction controls'}
+        source={execution ? 'settled' : 'planned'}
+        steps={safeExecutionPath(plan, execution, status.safe_sponsor)}
+      />
       {#if preflight.blockers.length}<p class="d-notice" data-error="true">
           {preflight.blockers.join('. ')}
         </p>{:else}<p>

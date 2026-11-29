@@ -17,7 +17,13 @@
 
 <svelte:head><title>{data.title} · Daiboon</title></svelte:head>
 {#key data.section}
-  {#if data.section === 'integrations'}<Hub />
+  {#if data.section === 'market'}
+    {#await import('#lib/investigation/MarketInvestigation.svelte')}
+      <p class="market-loading" role="status">Opening market investigation…</p>
+    {:then module}
+      <module.default />
+    {/await}
+  {:else if data.section === 'integrations'}<Hub />
   {:else if data.section === 'base'}<Base />
   {:else if data.section === 'conversion'}<Conversion {params} />
   {:else if data.section === 'rights'}<Rights />
@@ -28,3 +34,7 @@
   {:else if data.section === 'api-guide'}<ApiGuide />
   {:else}<Desk section={data.section} {params} />{/if}
 {/key}
+
+<style>
+  .market-loading { margin: 2rem; color: var(--muted); }
+</style>

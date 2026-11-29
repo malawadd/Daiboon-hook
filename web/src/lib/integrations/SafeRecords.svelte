@@ -2,7 +2,9 @@
   import { onMount } from 'svelte';
   import { amount, fields, pretty, raw, textDate } from '#lib/desk/client.js';
   import Pairs from '#lib/desk/Pairs.svelte';
+  import EvidencePath from './EvidencePath.svelte';
   import SafePayload from './SafePayload.svelte';
+  import { settlementComparisonPath } from './integration-evidence.mjs';
   import { conversionUrl, runState, safePost, safeRead } from './safe.mjs';
 
   const caseNames = {
@@ -24,6 +26,7 @@
   let selected = $state('isolated/1pct/sell');
   let index = $state(0);
   let group = $state(null);
+  let armPath = $state('H');
   let receipt = $state(null);
   let service = $state(null);
   let workload = $derived(archive?.cases.find(({ series }) => series === selected));
@@ -156,6 +159,19 @@
             group.arms.H.minimumOut,
           )} minimum
         </p>
+        <label class="comparison-relationship">
+          Settlement path
+          <select bind:value={armPath}>
+            {#each Object.entries(archive.arms) as [arm, name]}
+              <option value={arm}>{name}</option>
+            {/each}
+          </select>
+        </label>
+        <EvidencePath
+          title={archive.arms[armPath]}
+          source="archived"
+          steps={settlementComparisonPath(group.arms[armPath], group.exits[armPath], amount)}
+        />
         <div class="d-grid">
           {#each Object.entries(group.arms) as [arm, outcome]}
             <article class="d-panel">
@@ -252,3 +268,9 @@
     </form>
   {/if}
 </div>
+
+<style>
+  .comparison-relationship {
+    max-width: 420px;
+  }
+</style>

@@ -1,6 +1,7 @@
 <script>
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { onMount } from 'svelte';
+  import { onMount, setContext } from 'svelte';
   import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
   import ClipboardList from '@lucide/svelte/icons/clipboard-list';
   import Activity from '@lucide/svelte/icons/activity';
@@ -16,12 +17,26 @@
   import Landmark from '@lucide/svelte/icons/landmark';
   import Radio from '@lucide/svelte/icons/radio';
   import GitPullRequestArrow from '@lucide/svelte/icons/git-pull-request-arrow';
+  import CornerUpLeft from '@lucide/svelte/icons/corner-up-left';
+  import {
+    marketId,
+    rememberWorkspace,
+    resumeWorkspace,
+    sessionWorkspaceStorage,
+    sourceWorkspace,
+    workspaceAt,
+    workspaceHref,
+    workspaceNavigationKey,
+    workspaces,
+  } from '#lib/workspace-navigation.mjs';
   import '@fontsource-variable/instrument-sans';
   import '@fontsource/instrument-serif/latin-400.css';
   import '@fontsource/ibm-plex-mono/latin-400.css';
   import './desktop.css';
   let { data, children } = $props();
+  let navigationReady = $state(false);
   onMount(() => {
+    navigationReady = true;
     if (
       data.surface !== 'issuer' ||
       data.phone ||
@@ -40,7 +55,6 @@
         ['portfolio', 'Portfolio', PanelsTopLeft],
         ['commission', 'Commission', ClipboardList],
         ['operations', 'Operations', Activity],
-        ['trade', 'Trading', ArrowLeftRight],
         ['finance', 'Finance', WalletCards],
         ['activity', 'Activity log', ListChecks],
       ],
@@ -66,6 +80,43 @@
     ],
   ];
   let name = $derived(page.params.section || '');
+  let visibleUrl = $derived(page.shallow?.url || page.url);
+  let current = $derived(workspaceAt(data.surface, name));
+  let source = $derived(sourceWorkspace(visibleUrl.searchParams, current));
+  let supplierMarket = $state(null);
+  setContext(workspaceNavigationKey, {
+    setSupplierMarket(id) {
+      supplierMarket = marketId(id);
+    },
+  });
+  let selected = $derived(
+    data.surface === 'issuer'
+      ? data.tradeMarket
+      : data.surface === 'trader'
+        ? marketId(visibleUrl.searchParams.get('id'))
+        : null,
+  );
+
+  function link(target) {
+    const market = current === 'supplier' && target === 'issuer' ? supplierMarket : selected;
+    return workspaceHref(data.origins, current, target, source, market);
+  }
+
+  function capturesReturn(target) {
+    return !source && workspaces[current].surface !== workspaces[target].surface;
+  }
+
+  function remember(target) {
+    if (capturesReturn(target))
+      rememberWorkspace(sessionWorkspaceStorage(), current, visibleUrl);
+  }
+
+  $effect(() => {
+    if (data.phone) return;
+    const destination = resumeWorkspace(sessionWorkspaceStorage(), current, visibleUrl);
+    if (destination) void goto(destination, { replace: true });
+  });
+
   let groups = $derived(
     data.surface === 'issuer'
       ? main
@@ -95,7 +146,7 @@
   <div class="app-shell">
     <a class="skip-link" href="#desk-main">Skip to workspace</a>
     <aside class="rail">
-      <a class="brand" href="/"><img src="/daiboon.svg" alt="" />Daiboon</a>
+      <a class="brand" href={source ? '/?from=' + source : '/'}><img src="/daiboon.svg" alt="" />Daiboon</a>
       <nav aria-label="Workspace navigation">
         {#each groups as group}
           <div class="nav-group">
@@ -104,13 +155,15 @@
               {@const Icon = item[2]}
               <a
                 class="nav-item"
-                aria-current={name === item[0] ||
+                aria-current={name === item[0] || (name === 'market' && item[0] === 'portfolio') ||
                 (item[0] === 'integrations' && ['base', 'conversion'].includes(name))
                   ? 'page'
                   : undefined}
-                href={(item[0] === 'trade' && data.surface === 'issuer' ? data.traderOrigin : '') +
-                  '/desk/' +
-                  item[0]}
+                href={data.surface === 'trader' && item[0] !== name
+                  ? link(item[0] === 'trade' ? 'trader' : 'wallet')
+                  : data.surface !== 'issuer' && item[0] === name
+                    ? visibleUrl.pathname + visibleUrl.search
+                    : '/desk/' + item[0]}
               >
                 <Icon size={16} strokeWidth={1.7} /><span>{item[1]}</span>
               </a>
@@ -134,6 +187,21 @@
                 : 'Supplier desk'}
           </strong>
         </div>
+        <nav class="workspace-switch" aria-label="Switch workspace">
+          {#each Object.entries(workspaces) as [target, workspace]}
+            {#if target === current}
+              <span aria-current="page">{workspace.label}</span>
+            {:else if target === source}
+              <a class="workspace-return" href={link(target)}>
+                <CornerUpLeft size={14} strokeWidth={1.8} />Return to {workspace.label.toLowerCase()}
+              </a>
+            {:else if !navigationReady && capturesReturn(target)}
+              <span class="workspace-pending" aria-disabled="true">{workspace.label}</span>
+            {:else}
+              <a href={link(target)} onclick={() => remember(target)}>{workspace.label}</a>
+            {/if}
+          {/each}
+        </nav>
         <span class="env-label">Synthetic funds</span>
       </header>
       <main id="desk-main" tabindex="-1">{@render children()}</main>

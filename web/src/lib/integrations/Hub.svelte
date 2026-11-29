@@ -4,6 +4,7 @@
   import Layers3 from '@lucide/svelte/icons/layers-3';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import { api, companionHref } from './http.js';
+  import EvidencePath from './EvidencePath.svelte';
   import Record from './Record.svelte';
   let data = $state(null),
     market = $state('flaunch'),
@@ -105,7 +106,7 @@
         {#if s?.state === 'failed'}<p class="error">{s.detail}</p>{/if}
       </article>{/each}
   </div>
-  <section class="paper-panel">
+  <section class="paper-panel" id="fork-records">
     <h2>Recorded fork operations</h2>
     {#if !data}<p role="status">Reading the verified capture…</p>{:else}<p class="subtle">
         Base block {data.capture.fresh_fork_height.toLocaleString()} · {data.steps.length} jobs · {data
@@ -127,7 +128,21 @@
           </select>
         </label>
       </div>
-      {#if step}<h3>{step.action}</h3>
+      {#if step}
+        <EvidencePath
+          title={step.action}
+          source={step.receipts.some((receipt) => receipt.ephemeral) ? 'rehearsed' : 'archived'}
+          steps={[
+            { id: 'pool', label: market === 'flaunch' ? 'Flaunch' : 'Doppler', summary: 'Pinned Base pool',
+              facts: [['Fork block', data.capture.fresh_fork_height]] },
+            { id: 'job', via: 'records', label: 'Fork job', summary: step.action,
+              facts: [['Job ID', step.id], ['Retained receipts', step.receipts.length]] },
+            ...step.receipts.map((receipt, index) => ({
+              id: receipt.hash, via: index ? 'then' : 'produces', label: receipt.description, summary: receipt.ephemeral ? 'Rehearsal' : 'Private-fork receipt',
+              facts: [['Transaction hash', receipt.hash], ['Block', receipt.block], ['Gas used', receipt.gas_used]],
+            })),
+          ]}
+        />
         {#if step.receipts.length}<table class="data-table">
             <thead><tr><th>Receipt</th><th>Block</th><th>Gas</th></tr></thead><tbody>
               {#each step.receipts as r}<tr>

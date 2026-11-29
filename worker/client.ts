@@ -82,6 +82,8 @@ export function createWorkspaceClient({ url, key, workspace = 'desk', actor = 'o
   return {
     bootstrap: () => client.mutation(mutation('workspace:bootstrap'), { key, workspace }),
     read: (): Promise<WorkspaceSnapshot> => client.query(query('workspace:read'), identity),
+    marketCoverage: (marketId: string): Promise<number | null> =>
+      client.query(query('workspace:marketCoverage'), { ...identity, marketId }),
     market: (marketId: string, beforeRevision?: number) =>
       client.query(query('workspace:market'), { ...identity, marketId, beforeRevision }),
     command: getCommand,

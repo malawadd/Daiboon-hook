@@ -11,6 +11,7 @@ The issuer listener exposes the following Convex-backed routes. The default deve
 - `GET /api/workspace/commands` lists recent command attempts and outcomes. The optional `worker` field identifies the process that handled the latest attempt. `POST /api/workspace/commands` with the command ID requests reconciliation of an uncertain result.
 - `GET /api/workspace/live` streams updates to draft revisions, market revisions and command status using server-sent events.
 - `GET /api/workspace/chain` lists indexed deployments. Add `?stream=ID` for the latest 100 canonical events from that stream.
+- `GET /api/market-graph?id=ID&revision=R&compare=C&lens=authority` reads an issuer's saved market observations. The other lenses are `capital` and `settlement`. Omit the revision for the latest committed observation. Use the returned relationships and evidence references to link a statement to its desk revision or receipt log. `coverage.indexedRevision` is the independent worker checkpoint and can lag behind the selected observation. A null checkpoint means its value is unavailable.
 
 ## V14 integrations
 

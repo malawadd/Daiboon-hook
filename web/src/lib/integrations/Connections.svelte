@@ -1,8 +1,12 @@
 <script>
+  import EvidencePath from './EvidencePath.svelte';
   import Record from './Record.svelte';
   import { onMount } from 'svelte';
   import { api } from './http.js';
+  import { observationPaths } from './integration-evidence.mjs';
+  import { observations } from '../../../../runtime-v14/evidence/read-connectors.json';
   const venues = ['Maple', 'Curve', 'Arc', 'Uniswap'];
+  const archivedArc = observations.find(({ kind }) => kind === 'arc_incumbent_quote');
   let venue = $state('Maple'),
     amount = $state('1000'),
     cash = $state('1000'),
@@ -40,8 +44,8 @@
     source = '';
     try {
       if (sample) {
-        result = await api(sample);
-        source = 'Recorded observation';
+        result = sample === 'arc-sample' ? archivedArc : await api(sample);
+        source = 'archived';
       } else {
         let path, body;
         if (venue === 'Maple') {
@@ -61,10 +65,14 @@
           body = { direction, amount_in: base(amount), mode, swapper: swapper.trim() };
         }
         result = await api(path, body);
-        source = 'Requested observation';
+        const observed = result.payload ?? result;
+        source = venue === 'Uniswap' && ![observed.lookup, observed.routing].some((leg) => leg?.transport === 'ok')
+          ? 'unavailable'
+          : 'live';
       }
     } catch (e) {
       problem = e.message;
+      source = 'unavailable';
     } finally {
       busy = false;
     }
@@ -94,7 +102,7 @@
         {v}
       </button>{/each}
   </nav>
-  <div class="pair-grid">
+  <div class="pair-grid observation-grid">
     <form
       class="paper-panel"
       inert={!ready}
@@ -111,47 +119,52 @@
           Uniswap: 'Hosted routing',
         }[venue]}
       </h2>
-      {#if venue === 'Arc' || venue === 'Uniswap'}<label>
-          Direction<select bind:value={direction}>
-            <option value="share_to_cash">Shares to USDC</option><option value="cash_to_share">
-              USDC to shares
-            </option>
-          </select>
-        </label>{/if}
-      <label>
-        {venue === 'Maple' || venue === 'Curve' ? 'Shares supplied' : 'Input amount'}<input
-          required
-          bind:value={amount}
-          inputmode="decimal"
-        />
-      </label>
-      {#if venue === 'Maple'}<label>
-          Holder address (optional)<input bind:value={holder} placeholder="0x…" />
-        </label>{/if}
-      {#if venue === 'Curve'}<label>
-          USDC for reverse quote<input required bind:value={cash} inputmode="decimal" />
-        </label>{/if}
       {#if venue === 'Uniswap'}<p class="subtle">
           This request sends the address, pair and amount to Uniswap. The server needs a verified Ethereum
           profile and a Uniswap API key.
-        </p>
+        </p>{/if}
+      <div class="form-grid">
+        {#if venue === 'Arc' || venue === 'Uniswap'}
+          <label>
+            Direction<select bind:value={direction}>
+              <option value="share_to_cash">Shares to USDC</option>
+              <option value="cash_to_share">USDC to shares</option>
+            </select>
+          </label>
+        {/if}
         <label>
-          Routing mode<select bind:value={mode}>
-            <option value="standard">Standard</option><option value="guidestar">Guidestar</option>
-          </select>
-        </label><label>Swapper address<input required bind:value={swapper} placeholder="0x…" /></label>{/if}
+          {venue === 'Maple' || venue === 'Curve' ? 'Shares supplied' : 'Input amount'}
+          <input required bind:value={amount} inputmode="decimal" />
+        </label>
+        {#if venue === 'Maple'}
+          <label>Holder address (optional)<input bind:value={holder} placeholder="0x…" /></label>
+        {/if}
+        {#if venue === 'Curve'}
+          <label>USDC for reverse quote<input required bind:value={cash} inputmode="decimal" /></label>
+        {/if}
+        {#if venue === 'Uniswap'}
+          <label>
+            Routing mode<select bind:value={mode}>
+              <option value="standard">Standard</option><option value="guidestar">Guidestar</option>
+            </select>
+          </label>
+          <label>Swapper address<input required bind:value={swapper} placeholder="0x…" /></label>
+        {/if}
+      </div>
       <div class="actions-row">
         <button class="button-dark" disabled={busy}>{busy ? 'Reading…' : 'Request observation'}</button>
       </div>
-      {#if venue === 'Maple' || venue === 'Curve'}<div class="actions-row">
+      {#if venue !== 'Uniswap'}<div class="actions-row">
           <button
             type="button"
+            class="button-quiet"
             disabled={busy}
-            onclick={() => observe(venue === 'Maple' ? 'primary-sample' : 'incumbent-sample')}
+            onclick={() => observe({ Maple: 'primary-sample', Curve: 'incumbent-sample', Arc: 'arc-sample' }[venue])}
           >
             Open recorded example
           </button>{#if venue === 'Curve'}<button
               type="button"
+              class="button-quiet"
               disabled={busy}
               onclick={() => observe('incumbent-adjacent')}
             >
@@ -160,13 +173,30 @@
         </div>{/if}
     </form>
     <section class="paper-panel" aria-live="polite">
-      <h2>{source || 'Result'}</h2>
-      {#if problem}<p class="error" role="alert">{problem}</p>{:else if payload}
+      <h2>Observation evidence</h2>
+      {#if problem}
+        <EvidencePath
+          title="Provider request"
+          source="unavailable"
+          steps={[
+            { id: 'provider', label: venue, summary: 'Read-only request' },
+            { id: 'failure', via: 'returns', label: 'Evidence unavailable', unavailable: true },
+          ]}
+        />
+        <p class="error" role="alert">{problem}</p>
+      {:else if payload}
+        {#each observationPaths(venue, payload, units) as path (path.title)}
+          <EvidencePath title={path.title} {source} steps={path.steps} />
+        {/each}
         <dl class="kv">
           <dt>Provider</dt>
           <dd>{venue}</dd>
+          {#if payload.chain_id != null}<dt>Network chain ID</dt>
+            <dd>{payload.chain_id}</dd>{/if}
           {#if payload.block?.number != null}<dt>Observed block</dt>
             <dd>{payload.block.number}</dd>{/if}
+          {#if payload.observed_utc || payload.observed_at_utc}<dt>Observed at</dt>
+            <dd>{payload.observed_utc || payload.observed_at_utc}</dd>{/if}
           {#if payload.valuation}<dt>Book value</dt>
             <dd>{units(payload.valuation.book_assets)} USDC</dd>
             <dt>Loss-adjusted exit estimate</dt>
@@ -190,3 +220,9 @@
     </section>
   </div>
 </div>
+
+<style>
+  .observation-grid {
+    align-items: start;
+  }
+</style>

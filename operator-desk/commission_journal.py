@@ -63,6 +63,13 @@ class SqliteCommissionReader:
                    FROM commission_commands c LEFT JOIN commission_preparations p ON c.token=p.token WHERE c.token=?""",
                 (token,)).fetchone())
 
+    def initial_response(self, identifier):
+        with closing(self._db()) as db:
+            row = db.execute(
+                """SELECT response FROM commission_commands
+                   WHERE commission_id=? ORDER BY rowid LIMIT 1""", (identifier,)).fetchone()
+            return row[0] if row else None
+
     def attempts(self, identifier):
         with closing(self._db()) as db:
             for row in db.execute(
@@ -239,6 +246,9 @@ class ConvexCommissionJournal:
 
     def command(self, token):
         return self._outcome(self._call('readCommand', token=token))
+
+    def initial_response(self, identifier):
+        return _unpack(self._call('readInitialResponse', identifier=identifier))
 
     def operation(self, identifier, token, digest):
         entry = self._call('readOperation', identifier=identifier, token=token, digest=digest)

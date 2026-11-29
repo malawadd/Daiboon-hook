@@ -1,5 +1,9 @@
 <script>
   import { onMount } from 'svelte';
+  import Plus from '@lucide/svelte/icons/plus';
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+  import MarketRegister from './MarketRegister.svelte';
+  import ContinuityPreview from './ContinuityPreview.svelte';
   import { api, amount, short, stage, textDate, url } from './client.js';
 
   let portfolio = $state(null);
@@ -28,6 +32,7 @@
     refresh: 4,
   };
   const markets = $derived(portfolio?.commissions || []);
+  const handoverMarket = $derived(markets.find((market) => market.investigation?.handover));
   const tasks = $derived.by(() => {
     if (!operations) return [];
     const work = [];
@@ -160,103 +165,37 @@
   });
 </script>
 
-<header class="d-head">
-  <div>
-
-    <h1>Market portfolio</h1>
-    <p>
-      Commission liquidity, follow provider coverage, and reconcile the capital and service payments in each
-      market.
+<header class="portfolio-head">
+  <div><h1>Market portfolio</h1>
+    <p>{portfolio ? markets.length : '…'} markets <span>·</span>
+      {markets.filter(m => m.status === 'active').length} in service <span>·</span>
+      {markets.filter(m => commissioning.has(m.status)).length} in commissioning
     </p>
   </div>
-  <a class="d-btn" href={url('commission')}>Commission a market <span aria-hidden="true">↗</span></a>
+  <a class="d-btn commission-button" href={url('commission')}><Plus size={16}/> Commission a market</a>
 </header>
-
 {#if error}<p class="d-notice" data-error="true" role="alert">{error}</p>{/if}
-<div class="d-row d-between">
-  <span class="d-pill" data-tone={runtime?.connected ? 'active' : ''}>
-    {runtime
-      ? runtime.connected
-        ? `Private chain ${runtime.chain_id}`
-        : 'Saved records'
-      : 'Connecting to workspace'}
-  </span>
-  <button class="d-secondary" onclick={load} disabled={busy}>Refresh</button>
-</div>
-<div class="d-metrics" aria-label="Portfolio totals">
-  <div class="d-metric"><strong>{portfolio ? markets.length : '—'}</strong><span>Issuer markets</span></div>
-  <div class="d-metric">
-    <strong>{portfolio ? markets.filter((m) => m.status === 'active').length : '—'}</strong><span>
-      In service
-    </span>
-  </div>
-  <div class="d-metric">
-    <strong>{portfolio ? markets.filter((m) => commissioning.has(m.status)).length : '—'}</strong><span>
-      In commissioning
-    </span>
-  </div>
-  <div class="d-metric">
-    <strong>{operations ? new Set(tasks.map((task) => task.id)).size : '—'}</strong><span>
-      Markets needing attention
-    </span>
-  </div>
-</div>
+{#if handoverMarket}<ContinuityPreview market={handoverMarket}/>{/if}
 
-<div class="d-split">
-  <div class="d-stack">
-    <section class="d-panel">
-      <div class="d-row d-between">
-        <h2>Markets</h2>
-        <small>{filtered.length} {filtered.length === 1 ? 'record' : 'records'}</small>
-      </div>
-      <div class="d-fields">
-        <label>
-          Search markets<input type="search" bind:value={query} placeholder="Market or capital owner" />
-        </label>
-        <label>
-          Market status<select bind:value={filter}>
-            <option value="all">All markets</option><option value="active">In service</option><option
-              value="commissioning"
-            >
-              In commissioning
-            </option><option value="closed">Ended or closed</option>
-          </select>
-        </label>
-      </div>
-      {#if filtered.length}
-        <div class="d-stack d-list">
-          {#each filtered as market (market.id)}
-            <article class="d-stack">
-              <div class="d-row d-between">
-                <h3><a href={url('commission', { id: market.id })}>{market.title}</a></h3>
-                <span class="d-pill" data-tone={market.status}>{stage(market.status)}</span>
-              </div>
-              <small>
-                {market.capital_owner_name} · Revision {market.revision}{market.block == null
-                  ? ''
-                  : ` · Block ${market.block}`}
-              </small>
-              <div class="d-row">
-                <a href={url('operations', { id: market.id })}>Operations</a>
-                <a href={url('activity', { id: market.id })}>Activity</a>
-                {#if market.pool_id}<a href={url('finance', { id: market.id })}>Finance</a>{/if}
-                {#if market.status === 'active'}<a
-                    href={url('trade', { id: market.id })}
-                    data-sveltekit-reload
-                  >
-                    Trade
-                  </a><a href={url('evaluation', { id: market.id })}>Evaluate</a>{/if}
-              </div>
-            </article>
-          {/each}
-        </div>
-      {:else}<p class="d-empty">
-          {!portfolio
-            ? 'Loading saved markets…'
-            : markets.length
-              ? 'No markets match these filters.'
-              : 'Your first commissioned market will appear here.'}
-        </p>{/if}
+<section class="register-section" aria-labelledby="register-title">
+  <div class="register-toolbar">
+    <div><h2 id="register-title">Market coverage</h2>
+      <small>{runtime?.connected ? 'Private chain ' + runtime.chain_id : runtime ? 'Saved records' : 'Connecting to workspace'}</small>
+    </div>
+    <div class="filter-tools">
+      <input aria-label="Search markets" type="search" bind:value={query} placeholder="Find a market or owner"/>
+      <select aria-label="Market status" bind:value={filter}>
+        <option value="all">All statuses</option><option value="active">In service</option>
+        <option value="commissioning">In commissioning</option><option value="closed">Ended or closed</option>
+      </select>
+      <button class="d-secondary refresh" onclick={load} disabled={busy} aria-label="Refresh portfolio" title="Refresh portfolio"><RefreshCw size={15}/></button>
+    </div>
+  </div>
+  {#if filtered.length}
+    <MarketRegister {markets} {filtered}/>
+  {:else}<p class="d-empty">
+    {!portfolio ? 'Loading saved markets…' : markets.length ? 'No markets match these filters.' : 'Your first commissioned market will appear here.'}
+  </p>{/if}
       {#if examples && ['available', 'error', 'running'].includes(examples.state)}
         <div class="d-stack">
           <button class="d-secondary" onclick={buildExamples} disabled={busy || examples.state === 'running'}>
@@ -270,6 +209,7 @@
         </div>
       {/if}
     </section>
+<div class="follow-up">
     {#if drafts.length}
       <section class="d-panel">
         <h2>Commissioning drafts</h2>
@@ -298,8 +238,6 @@
         </div>
       </section>
     {/if}
-  </div>
-
   <aside class="d-stack">
     <section class="d-panel">
       <div class="d-row d-between">
@@ -340,3 +278,76 @@
     {/if}
   </aside>
 </div>
+
+<style>
+  .portfolio-head,
+  .register-toolbar,
+  .filter-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .portfolio-head {
+    align-items: flex-end;
+    padding-bottom: 5px;
+    flex-wrap: wrap;
+  }
+  .portfolio-head p {
+    margin-top: 8px;
+    color: #6d6255;
+    font-size: 0.9rem;
+  }
+  .portfolio-head p span {
+    padding-inline: 5px;
+    color: #a39685;
+  }
+  .portfolio-head a.commission-button {
+    background: #302a24;
+    border-color: #302a24;
+    border-radius: 30px;
+    padding-inline: 15px;
+  }
+  .register-section {
+    padding: 8px 0 15px;
+    min-width: 0;
+  }
+  .register-toolbar {
+    margin-bottom: 13px;
+    flex-wrap: wrap;
+  }
+  .register-toolbar h2 {
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    font-weight: 400;
+  }
+  .filter-tools {
+    gap: 7px;
+  }
+  .filter-tools input {
+    width: 170px;
+  }
+  .filter-tools select {
+    width: 135px;
+  }
+  .filter-tools .refresh {
+    padding: 8px;
+  }
+  .follow-up {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .follow-up aside {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    align-items: start;
+  }
+  .follow-up .d-panel {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0.6rem 0;
+  }
+</style>

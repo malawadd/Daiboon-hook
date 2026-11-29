@@ -36,14 +36,15 @@
   margin: 0 0 0.9rem;
 }
 :root {
-  --paper: #f8f8f3;
-  --surface: #fffefa;
-  --ink: #1c2b23;
-  --muted: #59665e;
-  --line: #d6dcd3;
-  --accent: #2b5941;
-  --forest: #193c2b;
-  --accent-pale: #e6eee2;
+  --paper: #f8f6f1;
+  --surface: #fffdf8;
+  --ink: #2d241d;
+  --muted: #66584d;
+  --line: #ded4c8;
+  --accent: #8b3c1b;
+  --forest: #302820;
+  --accent-pale: #f7e5d5;
+  --focus: #a4431b;
   --serif: 'Instrument Serif', Georgia, serif;
   --mono: 'IBM Plex Mono', Consolas, monospace;
   color: var(--ink);
@@ -88,7 +89,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #758645;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .app-shell {
@@ -97,8 +98,8 @@ summary:focus-visible {
   min-height: 100vh;
 }
 .rail {
-  background: #f0f2e9;
-  border-right: 1px solid #d5dacf;
+  background: #f1eae0;
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -114,7 +115,7 @@ summary:focus-visible {
   letter-spacing: -1.4px;
   padding: 22px 22px 24px;
   text-decoration: none;
-  color: #183823;
+  color: var(--ink);
 }
 .brand img {
   width: 33px;
@@ -133,7 +134,7 @@ summary:focus-visible {
   text-transform: uppercase;
   font-weight: 680;
   letter-spacing: 0.11em;
-  color: #647163;
+  color: var(--muted);
   margin: 0 10px 6px;
 }
 .nav-item {
@@ -145,16 +146,17 @@ summary:focus-visible {
   border-radius: 5px;
   text-decoration: none;
   font-weight: 500;
-  color: #344338;
+  color: var(--ink);
   min-height: 32px;
 }
 .nav-item[aria-current='page'] {
-  background: #dce6d5;
-  color: #183b27;
+  background: #f4dfcb;
+  color: #703219;
+  box-shadow: inset 3px 0 var(--accent);
   font-weight: 650;
 }
-.nav-item:hover {
-  background: #e4e9dc;
+.nav-item:not([aria-current='page']):hover {
+  background: #f8eade;
 }
 .rail-foot {
   border-top: 1px solid var(--line);
@@ -176,13 +178,15 @@ summary:focus-visible {
   min-width: 0;
 }
 .context-bar {
-  height: 53px;
+  min-height: 53px;
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(24px, 3vw, 58px);
-  background: #fbfbf7;
+  gap: 10px 20px;
+  padding: 7px clamp(20px, 3vw, 58px);
+  flex-wrap: wrap;
+  background: #fcf8f1;
   color: var(--muted);
   font-size: 12px;
 }
@@ -192,7 +196,7 @@ summary:focus-visible {
   gap: 12px;
 }
 .delimiter {
-  color: #a7ada3;
+  color: #8f7b6a;
 }
 .context-bar strong {
   font-weight: 550;
@@ -203,6 +207,42 @@ summary:focus-visible {
   border-radius: 4px;
   padding: 2px 8px;
   font-size: 11px;
+  white-space: nowrap;
+}
+.workspace-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.workspace-switch a,
+.workspace-switch .workspace-pending,
+.workspace-switch [aria-current='page'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.workspace-switch a:hover,
+.workspace-switch [aria-current='page'] {
+  background: var(--accent-pale);
+  color: var(--accent);
+}
+.workspace-switch [aria-current='page'],
+.workspace-switch .workspace-return {
+  font-weight: 650;
+}
+.workspace-switch .workspace-return {
+  color: #813a52;
+  background: #f7e4e9;
+}
+.workspace-switch .workspace-return:hover {
+  background: #f1dbe3;
+  color: #6c2940;
 }
 .content {
   max-width: 1510px;
@@ -284,7 +324,7 @@ h4 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid #bec9bd;
+  border: 1px solid #c9b9a9;
   border-radius: 5px;
   padding: 8px 13px;
   background: var(--surface);
@@ -301,11 +341,11 @@ h4 {
 }
 .btn:hover,
 .button-quiet:hover {
-  background: #edf1e8;
+  background: #f7ecdf;
 }
 .button-dark:hover,
 .btn.primary:hover {
-  background: #285038;
+  background: #49382d;
 }
 .form-grid {
   display: grid;
@@ -331,7 +371,7 @@ h4 {
   padding: 8px 10px;
   background: white;
   color: var(--ink);
-  border: 1px solid #bdc7bd;
+  border: 1px solid #c9b9a9;
   border-radius: 4px;
 }
 .full-span {
@@ -357,7 +397,7 @@ pre {
   overflow: auto;
   padding: 15px;
   border-radius: 6px;
-  background: #eef1e9;
+  background: #f3ece1;
   line-height: 1.6;
 }
 .result {
@@ -482,6 +522,10 @@ summary {
   }
   .triplet {
     grid-template-columns: 1fr 1fr;
+  }
+  .workspace-switch {
+    order: 1;
+    width: 100%;
   }
 }
 @media (pointer: coarse) and (max-width: 760px) {

@@ -128,6 +128,10 @@ def run_server(filename):
     original_get = desk.get
 
     def get(self, path, params):
+        if path == "/api/market-graph":
+            from market_graph import market_graph
+            self.commission_service()
+            return market_graph(self._commission_db, self.commission_node, params)
         if path != "/api/trader-quote-market":
             return original_get(self, path, params)
         if set(params) != {"quote_id"} or len(params["quote_id"]) != 1:

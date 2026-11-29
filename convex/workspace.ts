@@ -82,6 +82,16 @@ export const read = query({
   },
 });
 
+export const marketCoverage = query({
+  args: { ...credentials, marketId: v.string() },
+  handler: async (ctx, args) => {
+    const { workspace } = await membership(ctx, args);
+    const market = await ctx.db.query('markets').withIndex('by_market', (q) =>
+      q.eq('organization', workspace._id).eq('marketId', args.marketId)).unique();
+    return market ? market.indexedRevision : null;
+  },
+});
+
 export const market = query({
   args: { ...credentials, marketId: v.string(), beforeRevision: v.optional(v.number()) },
   handler: async (ctx, args) => {

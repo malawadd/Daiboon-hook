@@ -61,6 +61,11 @@ describe('V14 commissioning journal', () => {
     expect(summaries.page.every(({ revision, status }) => revision === 2 && status === 'selected')).toBe(true);
     await expect(t.query(journal.readRequest, { ...scope, identifier: first.identifier }))
       .resolves.toEqual({ state: opaque, pending: null });
+    await expect(t.query(journal.readInitialResponse, { ...scope, identifier: first.identifier }))
+      .resolves.toEqual(payload);
+    await expect(t.query(journal.readInitialResponse, { ...scope, identifier: second.identifier }))
+      .resolves.toEqual(opaque);
+    await expect(t.query(journal.readInitialResponse, { ...scope, identifier: 'unknown' })).resolves.toBeNull();
     await expect(t.query(journal.status, { ...scope, key: 'another-service-key'.repeat(3) })).rejects.toThrow('credentials');
   });
 
