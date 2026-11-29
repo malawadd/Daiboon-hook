@@ -1,4 +1,5 @@
 * text=auto eol=lf
+runtime-v14/source.bundle binary
 
 # Preserve upstream license text byte-for-byte.
 **/vendor/THIRD-PARTY-LICENSES.txt -whitespace

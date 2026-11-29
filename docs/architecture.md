@@ -1,17 +1,62 @@
 # Architecture
 
-The browser workspace reads and writes commissioning records through the Python service in `operator-desk`. SQLite stores request revisions, provider offers, invitations, operations cases and the committed workflow journal. The local Node runtime submits EVM operations and records receipts from the isolated Anvil chain. Contract state controls liquidity positions, operator authority and balances. Receipt-backed finance and activity views use the committed commission journal.
+SvelteKit serves the issuer, supplier and customer workspaces. Convex owns V14 business journals, drafts, memberships, command leases and projections. Workers claim eligible commands by market and send them to the V14 execution service. Contract state controls issuer inventory, operator authority, fee rights and recovery.
 
-## Market and authority
+```mermaid
+flowchart LR
+  Issuer[Issuer] --> Web[SvelteKit]
+  Supplier[Invited supplier] --> Web
+  Customer[Customer wallet] --> Web
+  Web --> DB[(Convex)]
+  DB --> Worker[Worker pool]
+  Worker --> Service[V14 execution service]
+  Web -->|Wallet and lab protocols| Service
+  Service -->|Reserve token and commit revision| DB
+  Service --> Checkpoint[(Private-chain checkpoint and signing volume)]
+  Service --> EVM[Private EVM]
+  EVM --> Index[Standard RPC indexer]
+  Index --> DB
+  DB -->|Workspace updates| Web
+```
 
-Each commission binds a pool, issuer vault and service escrow. The issuer separately funds inventory in the vault and provider compensation in the escrow. The curator approves provider eligibility. The primary and standby providers accept their agreements and scoped mandates. The active operator can change allowed positions and fees. Its wallet cannot exercise the issuer-only withdrawal and recovery methods.
+## Release scope
 
-`MandateHook` restricts the pool’s liquidity operations to the issuer vault and accounts for cumulative net quote outflow on swaps. Activating an accepted standby changes the operator and increments the vault’s operator epoch. The same pool and outflow ledger remain in effect. Service escrow reserves earned amounts for the payee of each agreement. Closure removes the issuer’s liquidity and refunds unreserved service funds.
+V12 established the issuer commissioning lifecycle, continuity, service payments and matched policy evaluation. V13 added independently signed supplier operations and a registered two-issuer buyer trial. Those decisions carry through the rebuild. The provider can act through its own signer, standby activation preserves the pool and its budget ledger, and finance separates provider earnings from issuer inventory. The V14 existing-pool integrations preserve the deployed Flaunch or Doppler hook and report the authority an issuer actually holds over its position.
 
-## Execution and persistence
+The tracked baseline contains the commissioning contracts, Python desk and separate wallet protocols. The V14 archive adds standalone Flaunch and Doppler operations, Safe conversion, deployment-specific rights, public observations and downloadable evidence. The application runs a tracked, checksummed selection of 322 V14 files. Its original Base capture records 57 jobs and 74 retained transactions. The fresh private fork run is recorded separately. [Runtime and inventory](../runtime-v14/README.md) · [Fresh fork evidence](../runtime-v14/evidence/base-private-smoke.json)
 
-A client submits an action against a specific commission revision and supplies a retry token. Resubmitting the same command retrieves its stored result. The private chain runtime serializes writes and checkpoints chain state. Local strategy comparisons use snapshots and restore the original chain. The stored report includes the workload, strategy decisions, settlements and restoration checks.
+| Workspace | Capabilities |
+| --- | --- |
+| Issuer | Guided and self-serve requests, durable drafts, named owners, qualification and selection, signature, funding, acceptance, launch, outage, handover, renewal, claims and recovery |
+| Operations and evidence | Coverage, incidents, provider registry, templates, policy comparisons, finance, receipt-backed activity, matched buyer trials and exports |
+| Supplier and trader | Scoped invitation, signed provider offer and operations, customer quotes and orders, offline signing kits, signed transaction relay and receipt verification on separate origins |
+| Existing Base pools | Adopt an issuer-owned position in an exact Flaunch or Doppler pool, fund service, sign and rehearse plans, operate positions, hand over authority, recover both assets and settle escrow |
+| Safe conversion | Customer orders, market quotes, transaction building, settlement comparison, mandates, statements, economics and observations under two-of-three synthetic sponsor authority |
+| External observations | Maple redemption, Curve direct and adjacent routes, Arc dual-provider v4 quote, Uniswap hosted Standard/Guidestar, rights checks and original evidence downloads |
 
-The owner interface, supplier gateway and trader gateway use separate loopback listeners. Supplier invitations scope access to a commission and a wallet. The signer clients inspect and sign prepared transactions locally. The gateway broadcasts the signed bytes. Chain authority comes from the wallet address and the contract state.
+## Persistence and consistency
 
-See [contract security and integration boundaries](../contracts/docs/SECURITY_AND_INTEGRATION.md) for the token assumptions, recovery controls and trust model.
+An issuer command carries a revision and stable token. Convex commits the command and draft transition atomically. The worker records each attempt under an expiring lease. A lost response reuses the original execution identity. The browser can observe the queue, inspect failures and reconcile an uncertain request. Convex reactivity reaches the desk through a same-origin event stream. The browser receives workspace summaries and keeps service keys on the server.
+
+The execution service stores each commission, original command token, prepared action and response in Convex. The journal reserves a market revision before dispatch and commits its result atomically. A retry can reconcile the private-chain receipt using the original request. Other V14 products keep their records in Convex as individually keyed rows. The local execution volume holds the synthetic wallets and Anvil checkpoints needed to resume the same chain. The worker imports each revision and checks saved receipts against the chain. Wallet and lab endpoints keep their own signature and job identities. Safe statement downloads and restores preserve original JSON bytes because their hashes include integers beyond JavaScript's safe numeric range.
+
+Each worker renews its command lease and presents its attempt number when it reports progress or settles. Receipt reconciliation takes a separate lease on the same market. The private-chain acceptance test holds a provision immediately after the first signed broadcast while another worker reviews and selects a provider on a second market. It then funds both pools, compares their receipts with Anvil, and reopens both markets after restart. Run it with `npm run test:concurrency`.
+
+Product workflows that rely on the original SQL joins rebuild temporary in-memory views from Convex records. Conflicting changes recheck the observed results before a write can commit. Large collections touched by those joins can still increase read cost. Benchmark the busiest product queries against projected market and receipt counts before setting a public deployment's capacity targets.
+
+The independent chain indexer reads block headers and address-filtered logs using standard RPC. Each stream pins its chain, deployment anchor and contract runtimes. A mutation commits a block and its logs together. A changed block hash rewinds the orphaned branch before replay. This includes transactions submitted outside the desk. The synthetic signed-packet adapter persists sender, nonce and signed bytes before relay, reconciles repeat deliveries and records nonce conflicts. Public-network profiles support reads. The existing V14 execution path still uses Anvil snapshots for rehearsals.
+
+## Why local Convex
+
+Daiboon needs revision checks, transactional jobs and subscriptions across open desktops. Convex supplies serializable optimistic mutations and reactive queries. The native local backend works without a separate SQL service. Its document and transaction limits matter for this workload, so receipts, chain events and larger command results have separate storage. [Transactions](https://docs.convex.dev/database/advanced/occ) · [Self-hosting](https://docs.convex.dev/self-hosting) · [Limits](https://docs.convex.dev/production/state/limits)
+
+PostgreSQL also supports serializable transactions, and provides SQL joins, relational constraints and logical replication. Applications must handle serialization retries. A PostgreSQL implementation would need an application API and a subscription delivery mechanism for this desk. Both the workspace and its V14 execution journal use Convex. [PostgreSQL isolation](https://www.postgresql.org/docs/current/transaction-iso.html) · [Logical replication](https://www.postgresql.org/docs/current/logical-replication.html)
+
+## Moving toward public networks
+
+1. **Private rehearsal.** Verify issuance, receipt replay, stale revisions, out-of-band events, lost responses, restore, standby activation and issuer recovery with synthetic funds. Keep observation, settlement and realized economics distinct.
+2. **Private cloud staging.** Scale stateless SvelteKit replicas behind an OIDC-aware ingress. Run Convex and the execution service independently. One service owns the signing volume. Different markets can hold worker leases simultaneously. Conflicting commands on one market wait or receive a stale-revision response. Composite private-chain writes and snapshot-based rehearsals still take exclusive access to the shared Anvil checkpoint. Measure reads, write backlog, execution latency and index lag separately. [Staging setup](staging.md)
+3. **Base Sepolia, chain 84532.** Supply a verified deployment manifest to the standard reader. Public execution still requires an independently reviewed signer and nonce policy, transaction simulation, replacement rules, confirmation depth and verified contract addresses. Exercise the complete handover and recovery with test assets once public deployment is authorized.
+4. **Base mainnet, chain 8453.** Use separate contracts, keys, data and incident authority. Verify permissions and token assumptions, review the contracts, rehearse backup and restore, measure load, and authorize a capped initial market. A successful historical fork run establishes behavior at that block. Public deployment and funded operations are separate release decisions.
+
+See [contract security and integration](../contracts/docs/SECURITY_AND_INTEGRATION.md) for custody, token and authority assumptions.

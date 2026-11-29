@@ -1,10 +1,11 @@
 """Pre-register and compare two issuer workflows with one named incumbent."""
+from product_journal import connect as connect_product_journal
+
 from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
 import re
-import sqlite3
 from uuid import uuid4
 
 from commissioning import _number, _text, _token
@@ -238,7 +239,7 @@ def _evaluate(record, evidence):
 class PilotTrials:
     def __init__(self, database, commission_get):
         self.database, self.commission_get = database, commission_get
-        with closing(sqlite3.connect(database)) as db, db:
+        with closing(connect_product_journal(database, tables=('buyer_trials', 'buyer_trial_commands'))) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS buyer_trials(id TEXT PRIMARY KEY, state TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS buyer_trial_commands(token TEXT PRIMARY KEY, payload_sha TEXT, trial_id TEXT)')
 
@@ -250,7 +251,7 @@ class PilotTrials:
         return json.loads(row[0])
 
     def list(self):
-        with closing(sqlite3.connect(self.database)) as db:
+        with closing(connect_product_journal(self.database, tables=('buyer_trials', 'buyer_trial_commands'))) as db:
             records = (json.loads(row[0]) for row in db.execute('SELECT state FROM buyer_trials ORDER BY rowid DESC'))
             trials = [{'id': r['id'], 'revision': r['revision'], 'buyer': r['protocol']['buyer'],
                        'incumbent': r['protocol']['incumbent'], 'registered_at': r['registered_at'],
@@ -282,7 +283,7 @@ class PilotTrials:
         return result
 
     def get(self, identifier):
-        with closing(sqlite3.connect(self.database)) as db:
+        with closing(connect_product_journal(self.database, tables=('buyer_trials', 'buyer_trial_commands'))) as db:
             record = self._read(db, identifier)
         return self._export(record)
 
@@ -290,7 +291,7 @@ class PilotTrials:
         if not isinstance(body, dict):
             raise ValueError('Expected a buyer trial form')
         token, digest = _token(body), _hash([command, body])
-        with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
+        with closing(connect_product_journal(self.database, tables=('buyer_trials', 'buyer_trial_commands'), timeout=10)) as db, db:
             db.execute('BEGIN IMMEDIATE')
             prior = db.execute('SELECT payload_sha,trial_id FROM buyer_trial_commands WHERE token=?', (token,)).fetchone()
             if prior:

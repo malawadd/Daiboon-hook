@@ -1,4 +1,8 @@
 node_modules/
+.svelte-kit/
+/web/build/
+/.convex/
+/test-results/
 __pycache__/
 *.pyc
 contracts/cache/

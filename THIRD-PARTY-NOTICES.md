@@ -1,5 +1,9 @@
 # Third-party notices and provenance
 
+The desktop includes Svelte, SvelteKit, Vite, the Convex client, JOSE, Lucide icons, and locally served Instrument Sans, Instrument Serif and IBM Plex Mono. The npm lockfile identifies the installed versions. The font packages include their SIL Open Font License files. Lucide provides its license in the installed package.
+
+The V14 runtime and evidence bundle retains the release's notices and license files. Its per-file SHA-256 manifest identifies the exact source used. The desktop's Base request tracker is adapted from the archived external-integrations workbench. Its role and API guides preserve the corresponding V14 guide content. See [V14 runtime provenance](runtime-v14/README.md).
+
 The MIT license in this folder applies to the original prototype materials. It does not relicense third-party dependencies, published source material, trademarks, names or externally linked documents.
 
 ## Contract dependencies

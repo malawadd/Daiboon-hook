@@ -1,4 +1,6 @@
 """Immutable versions of repeatable issuer request terms and their resulting draft requests."""
+from product_journal import connect as connect_product_journal, journal_configured
+
 from contextlib import closing
 import hashlib
 import json
@@ -52,7 +54,7 @@ class IssuerTemplates:
             """)
 
     def db(self):
-        conn=sqlite3.connect(self.database,timeout=20)
+        conn=connect_product_journal(self.database, tables=('issuer_template_versions', 'issuer_template_commands', 'issuer_template_requests'),timeout=20)
         conn.row_factory=sqlite3.Row
         return conn
 
@@ -129,12 +131,19 @@ class IssuerTemplates:
     def save(self,body):
         fields(body,('source_id','source_revision','label','token'))
         def save(conn):
-            row=conn.execute('SELECT state FROM commissions WHERE id=?',(body['source_id'],)).fetchone()
-            if not row:
+            if journal_configured():
+                from commission_journal import open_journal
+                raw, _ = open_journal(self.database).read_state(body['source_id'])
+            else:
+                row = conn.execute('SELECT state FROM commissions WHERE id=?',(body['source_id'],)).fetchone()
+                raw = row['state'] if row else None
+            if not raw:
                 raise KeyError('Unknown source request')
-            w=json.loads(row['state'])
+            w=json.loads(raw)
             if number(body['source_revision'])!=w['revision']:
                 raise Conflict('The source request changed. Reload it before saving its terms.')
+            if journal_configured():
+                conn.watch_commission(w['id'], w['revision'])
             source=dict(w['request'])
             source.pop('issuer_wallet',None)
             origin={'kind':'request','request_id':w['id'],'request_revision':w['revision']}

@@ -10,7 +10,7 @@ register('./loader.mjs',import.meta.url);
 const net=await import('../contracts/scripts/network.mjs');
 const publicProvider=await import('./provider.mjs');
 function invariant(ok,message){if(!ok)throw new Error(message);}
-const file=process.argv[2],rpc=process.env.OMO_COMMISSION_RPC;
+const file=process.argv[2],rpc=process.env.OMO_COMMISSION_RPC,readOnly=process.argv[3]==='--read-only';
 let wallet,provider,out,pending,ctx;
 const priorFile=path.join(file,'network.json'), pendingFile=path.join(file,'inflight.json');
 function durableWrite(filename,bytes){
@@ -33,11 +33,12 @@ async function checkpoint(){
 }
 async function rollback(journal){
   let block=await provider.getBlock('latest');
-  if(block.hash!==journal.before){
-    if(await provider.send('evm_revert',[journal.snapshot])!==true)throw new Error('The original rollback snapshot is unavailable. Restore a matching private-node checkpoint before issuing more actions.');
+  if(await provider.send('evm_revert',[journal.snapshot])===true){
     block=await provider.getBlock('latest');
-    invariant(block.hash===journal.before,'Private chain rollback did not restore the original block');
+  }else if(block.hash!==journal.before){
+    throw new Error('The original rollback snapshot is unavailable. Restore a matching private-node checkpoint before issuing more actions.');
   }
+  invariant(block.hash===journal.before,'Private chain rollback did not restore the original block');
   if(journal.network===null)fs.rmSync(priorFile,{force:true});else writeJSON(priorFile,journal.network);
   fs.rmSync(pendingFile,{force:true});
 }
@@ -60,6 +61,10 @@ async function migratePort(){
   if(network.rpc===rpc)return;
   const block=await provider.getBlock(network.identityBlock);
   invariant(block?.hash===network.identityBlockHash,'The restarted node differs from the original deployment');
+  if(readOnly){
+    ctx.rpc=network.rpc;
+    return;
+  }
   const prior=network.rpc;network.rpc=rpc;writeJSON(priorFile,network);
   try{await net.load(ctx);}catch(error){network.rpc=prior;writeJSON(priorFile,network);throw error;}
 }
@@ -196,12 +201,14 @@ async function action(req){
 async function main(){
   let input='';for await(const part of process.stdin)input+=part;
   const req=JSON.parse(input),url=new URL(rpc);
+  invariant(!readOnly||['state','quote'].includes(req.action),'This action requires exclusive chain access');
   invariant(url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&!url.password&&!url.username,'Commissioning requires loopback HTTP');
   provider=new JsonRpcProvider(rpc,31337,{cacheTimeout:-1,staticNetwork:true,pollingInterval:40});
   const [id,client]=await Promise.all([provider.send('eth_chainId',[]),provider.send('web3_clientVersion',[])]);
   invariant(BigInt(id)===31337n&&client.toLowerCase().includes('anvil'),'Private Anvil chain 31337 required');
   fs.mkdirSync(file,{recursive:true,mode:0o700});
   if(fs.existsSync(pendingFile)){
+    if(readOnly){const error=new Error('Reconcile the outstanding private-chain checkpoint first');error.uncertain=true;throw error;}
     const interrupted=JSON.parse(fs.readFileSync(pendingFile,'utf8'));
     try{await recover(interrupted);}catch(error){error.uncertain=true;throw error;}
   }
@@ -224,9 +231,13 @@ async function main(){
   ctx={provider,rpc,roles:wallet.roles,signers:wallet.signers,clientVersion:client,receipts:[],paths:{dir:file,network:priorFile}};
   await migratePort();
   const before=await provider.getBlock('latest');
-  const journal={snapshot:await provider.send('evm_snapshot',[]),before:before.hash,receiptFile,network:fs.existsSync(priorFile)?JSON.parse(fs.readFileSync(priorFile,'utf8')):null};
-  durableWrite(pendingFile,json(journal));pending=journal;
-  if(!journal.network && ['bootstrap','createCommission'].includes(req.action)){
+  const journal={receiptFile,before:before.hash};
+  if(!readOnly){
+    journal.snapshot=await provider.send('evm_snapshot',[]);
+    journal.network=fs.existsSync(priorFile)?JSON.parse(fs.readFileSync(priorFile,'utf8')):null;
+    durableWrite(pendingFile,json(journal));pending=journal;
+  }
+  if(!readOnly&&!journal.network && ['bootstrap','createCommission'].includes(req.action)){
     for(const address of Object.values(ctx.roles)){
       if(await provider.getBalance(address)===0n)await provider.send('anvil_setBalance',[address,'0x21e19e0c9bab2400000']);
     }
@@ -236,6 +247,11 @@ async function main(){
     signing:{software:'ethers 6.16.0 Wallet for desk roles',mode:'Desk roles use a detached signer process. Enrolled provider wallets sign EIP-1559 transactions outside the desk.',chainId:31337,roles:ctx.roles,externalProviders:ctx.network?.externalProviders||{},nodeAccountOverlap:false}};
   const block=await provider.getBlock('latest');
   journal.commit={fingerprint,block:{hash:block.hash,number:block.number},response};
+  if(readOnly){
+    invariant(block.hash===journal.before&&ctx.receipts.length===0,'A read-only action must observe one stable block');
+    saveReceipt(journal);
+    return response;
+  }
   durableWrite(pendingFile,json(journal));
   if(block.hash!==journal.before || !fs.existsSync(path.join(file,'chain.json')))await checkpoint();
   saveReceipt(journal);

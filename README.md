@@ -1,23 +1,60 @@
 # Daiboon
 
-Daiboon is a local platform for commissioning and operating issuer-funded Uniswap v4 markets. The issuer funds inventory and service compensation separately, appoints a liquidity provider, and can activate a standby provider and recover assets. The hook enforces a net quote-outflow limit at the pool.
+Daiboon is a desktop web app for commissioning and operating issuer-funded Uniswap v4 markets. The issuer funds inventory and provider compensation separately. Operators accept scoped authority, the hook limits net quote outflow, and the issuer can transfer the same pool to a standby operator and recover capital.
 
-This release runs on loopback Anvil chain 31337 with synthetic assets. The issuer service trusts the local desktop user. The runtime holds disposable test keys in its data directory.
+## Run the desktop app
 
-## Run the app
+Use Node.js 24 LTS (minimum 22.17) and Python 3.12. The first installation downloads the locked npm dependencies and a checksummed native Convex binary. Linux and macOS need `unzip` for that binary.
 
-Use Python 3.12 and Node.js 22 or later. Run `python operator-desk/server.py` and open the portfolio URL printed by the server. The app can acquire pinned Anvil if it is unavailable. Set `--anvil` to use an installed executable, `--port` to choose a listener port, or `--data-dir` to choose a private workspace. On Windows, use `py -3.12` to select Python 3.12.
+```sh
+npm ci
+npm ci --ignore-scripts --prefix contracts
+npm run dev
+```
 
-## Tests
+Open the issuer URL printed in the terminal. The issuer, supplier and trader each have a separate loopback origin, on ports 5173, 5174 and 5175 by default. On phones, the web app prompts the visitor to open it in a desktop browser. For the optimized build, run `npm run build` followed by `npm start`. Stop the launcher with Ctrl+C.
 
-- App unit tests run with `python -m unittest discover -s operator-desk/tests`.
-- For Solidity, run `npm ci --ignore-scripts --prefix contracts` and `npm --prefix contracts test`. The lockfile includes the platform-specific Foundry binaries as optional dependencies.
-- The separate supplier-wallet lifecycle runs with `python commissioning-runtime/tests/provider.py`. Pass `--anvil` if needed.
-- Install Playwright and use `python operator-desk/product-review/check_product.py --chromium PATH --out browser-result.json` for the browser acceptance suite.
+The launcher starts local Convex, two transaction workers, the block indexer and the V14 execution service with synthetic funds. Commission a market through the guided or self-serve form, or select **Create two example markets** in the portfolio. Open **Integration workspaces** for the Safe lab and existing-pool Base fork. A fresh fork needs historical Base RPC access. **Market observations** includes recorded Maple and Curve evidence that works offline.
+
+### Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `DAIBOON_ISSUER_PORT`, `DAIBOON_SUPPLIER_PORT`, `DAIBOON_TRADER_PORT` | Three distinct desktop ports. Keep them stable for shared links. |
+| `DAIBOON_CONVEX_DATA_DIR` | V14 journals, drafts, queue, chain index and local access credentials. Defaults to `.daiboon/convex` under the checkout. |
+| `DAIBOON_V14_DATA_DIR` | Synthetic wallets, private-chain checkpoints and companion files. Existing V14 SQLite files supply the initial journal import. Defaults to `~/.daiboon/v14`. |
+| `DAIBOON_V14_PYTHON`, `DAIBOON_V14_ANVIL`, `DAIBOON_CONVEX_BINARY` | Optional absolute executable paths. |
+| `DAIBOON_WORKER_COUNT` | Number of independent desktop worker processes. Defaults to two. The command queue shows which worker handled each attempt. |
+| `UNISWAP_API_KEY` | Server-side credential for hosted routing observations with a supported Ethereum profile. |
+
+### Migrate or restore
+
+Stop the existing service. To migrate an earlier SQLite and Anvil workspace into a new directory, run `npm run migrate -- OLD_DATA_DIR NEW_WORKSPACE_DIR`. Resolve any outstanding legacy command using its original token first. The migration copies the source to a new workspace, imports the business journals into Convex, resumes the same wallets and checks indexed receipts against the restored private chain. The output `migration.json` records the market identities and verified counts.
+
+For the new two-store workspace, stop the desktop and run `npm run backup -- create BACKUP_DIR`. Restore with `npm run backup -- restore BACKUP_DIR NEW_WORKSPACE_DIR`. Set `DAIBOON_CONVEX_DATA_DIR` to `NEW_WORKSPACE_DIR/convex` and `DAIBOON_V14_DATA_DIR` to `NEW_WORKSPACE_DIR/v14` before launching a migrated or restored copy. Backups include private test keys and invitations and require private storage.
+
+## Verification
+
+| Command | Exercises |
+| --- | --- |
+| `npm run check` and `npm run build` | Svelte diagnostics and optimized Node build |
+| `npm test` and `npm run test:convex` | Original app regressions, durable drafts, permissions and retries |
+| `npm run test:worker` | Issuance, lost response, mining, trading, backup, standby activation, recovery and provider payouts |
+| `npm run test:concurrency` | Independent worker processes, overlapping market commands and isolation on one synthetic chain |
+| `npm run test:chain` | Direct EVM events, block rewind, signed-byte replay and nonce conflicts |
+| `npm run test:staging` | Two web replicas, OIDC, private TLS, a shared Convex subscription and funding a synthetic market. Build first. Requires OpenSSL. |
+| `npm run test:v14` | Release bundle, wallet origins, companion launch, Safe recovery and byte-exact statement restore |
+| `npm run test:desktop` | Real Chromium through the three desktop origins. Build first. Install Chromium with `npx playwright install chromium` or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. |
+| `npm run test:contracts` | Pinned Solidity unit and fuzz suites |
+| `npm run test:migration` | Legacy issuer and invitation, exact Safe and Base records, WAL import, conflicting writes and replay after restart |
+
+The private-chain acceptance driver is `python commissioning-runtime/tests/lifecycle.py --anvil PATH_TO_ANVIL`. The supplier-wallet driver is `python commissioning-runtime/tests/provider.py`. The earlier Python-only desk is available with `npm run dev:legacy`.
 
 ## Technical documentation
 
-- [Architecture](docs/architecture.md)
+- [Architecture and network promotion](docs/architecture.md)
+- [Private cloud staging](docs/staging.md)
 - [HTTP interfaces](docs/http-api.md)
+- [V14 inventory and verification](runtime-v14/README.md)
 - [Contract security and integration](contracts/docs/SECURITY_AND_INTEGRATION.md)
 - [Dependency notices](THIRD-PARTY-NOTICES.md)

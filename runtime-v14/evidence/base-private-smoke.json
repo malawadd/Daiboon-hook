@@ -1,0 +1,1301 @@
+{
+  "scope": "Fresh Windows reproduction on an owned private Base fork. All receipts use synthetic local actors and state.",
+  "recordedAt": "2026-11-29T09:30:26.145+00:00",
+  "chainId": 8453,
+  "forkBlock": 61216337,
+  "forkHash": "0xf5927af465a8a98eec3201943276a5d3853f75462cd2c6f9b1fef801bfcf8c02",
+  "retainedTransactions": 72,
+  "temporaryRehearsalTransactions": 6,
+  "jobsCompleted": 57,
+  "markets": [
+    {
+      "protocol": "flaunch",
+      "poolId": "0xbf0f716999378af289863d0c7eb961793993a641a0a943ccc6bb45cb5713b3fb",
+      "hook": "0x23321f11a6d44fd1ab790044fdfde5758c902fdc",
+      "authority": "issuer",
+      "vault": "0xd873c321b5157646d2Be558Cb797d736314a3dfc",
+      "escrow": "0x5b9BbdEb0aCF025aBcEc4d7cc7CafeeC70ffC349",
+      "remainingPositions": 0,
+      "remainingVaultToken0": "0",
+      "remainingVaultToken1": "0",
+      "remainingEscrow": "0",
+      "reservedService": "0",
+      "earnedClaims": [
+        {
+          "role": "operator",
+          "earned": "675555555555",
+          "paid": "675555555555",
+          "claimable": "0"
+        },
+        {
+          "role": "standby",
+          "earned": "336666666666",
+          "paid": "336666666666",
+          "claimable": "0"
+        }
+      ]
+    },
+    {
+      "protocol": "doppler",
+      "poolId": "0x66e40ac327ea568482b6d40f8b59adc423ea634cbd1843806bf315d23ae5afdd",
+      "hook": "0xbdf938149ac6a781f94faa0ed45e6a0e984c6544",
+      "authority": "issuer2",
+      "vault": "0x188D4b0A6775136757f210bAF797aF45A4a03802",
+      "escrow": "0xd2bD88567BcF2AfeaC4817F45e48356E658dB519",
+      "remainingPositions": 0,
+      "remainingVaultToken0": "0",
+      "remainingVaultToken1": "0",
+      "remainingEscrow": "0",
+      "reservedService": "0",
+      "earnedClaims": [
+        {
+          "role": "operator",
+          "earned": "675555555555",
+          "paid": "675555555555",
+          "claimable": "0"
+        },
+        {
+          "role": "standby",
+          "earned": "336666666666",
+          "paid": "336666666666",
+          "claimable": "0"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "job_8bc333a2a8d098ed7a5b",
+      "requestId": "v14-readonly-base-prepare",
+      "action": "prepare",
+      "profile": null,
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Deploy OperatorRegistry",
+          "transactionHash": "0xeb0b313f3c2bc78c76aace7d6b4e63e8a0fabd0abe77ca1846e67c3ea807391e",
+          "blockHash": "0xe68977e474e0809750de8a65093f24f693cf21b7a9e69923ec395f6d4a566259",
+          "block": 61216338,
+          "status": 1,
+          "gasUsed": "147250",
+          "ephemeral": false
+        },
+        {
+          "label": "Deploy DemoSwapRouter",
+          "transactionHash": "0xf3cbcb1157fd9d63092947a885ba07032e385af1e30d00d7fac489552a8da470",
+          "blockHash": "0xec06d0b71872d32b3789bca0bbec8efa47f4b1bc52ae51c0df590344808a9a94",
+          "block": 61216339,
+          "status": 1,
+          "gasUsed": "574475",
+          "ephemeral": false
+        },
+        {
+          "label": "Bootstrap curated local reference provider operator",
+          "transactionHash": "0x23ab6611784c096fdfc649b80641c91f23afa5bdad19168d03d3c92fd992d313",
+          "blockHash": "0xc896c4ae8663a336b19587697de0e0ee9eccdd7191cc3d120040acb3695ec3d0",
+          "block": 61216340,
+          "status": 1,
+          "gasUsed": "45478",
+          "ephemeral": false
+        },
+        {
+          "label": "Bootstrap curated local reference provider standby",
+          "transactionHash": "0x498e6033a114868afc5a0766a1ad8bdeafa9df3d214279fb0f1ce94575447469",
+          "blockHash": "0x1b497d3e9b9dd6ce58d6d0466f4e54967a179345c07b9533e02e154a66e340d8",
+          "block": 61216341,
+          "status": 1,
+          "gasUsed": "45490",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_aaa6fa8132cfd3d205a6",
+      "requestId": "smoke-v14-adopt-flaunch",
+      "action": "adopt",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Deploy ExternalPoolVault",
+          "transactionHash": "0x38d6312d078cbbc4f4236839c943d2f30bcc454e4ec292c2df926a58a11731ba",
+          "blockHash": "0xa4ea85b9ea76c1dedfd7925b943d9360055ba3d4e0aba427779379d4946fad22",
+          "block": 61216342,
+          "status": 1,
+          "gasUsed": "4715630",
+          "ephemeral": false
+        },
+        {
+          "label": "Deploy ServiceEscrow",
+          "transactionHash": "0x48a428234f20b21838fc2def25bc2959a8a75c2c4242d47fdc1246a01a922052",
+          "blockHash": "0xda541a9f1bb14952361a62ea7105e285e8a820d4f9afa81a8150fb142902eab1",
+          "block": 61216343,
+          "status": 1,
+          "gasUsed": "1064038",
+          "ephemeral": false
+        },
+        {
+          "label": "Bind service cancellation controller",
+          "transactionHash": "0xd04d3a635d08f51f5ee2b9a3472f8b82851d82be7889ae5de90dedd09416fa62",
+          "blockHash": "0xa2b25914ef012985fb1450e715f1f2ad8c984a1176bd53b76599b13c06b836c5",
+          "block": 61216344,
+          "status": 1,
+          "gasUsed": "50180",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_da918fea1eacb2487cae",
+      "requestId": "smoke-v14-fund-flaunch",
+      "action": "fund",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Wrap synthetic local native ETH into the actual quote token",
+          "transactionHash": "0x4c06b8af27fb4b300bb2b473e3725726e21e767a775ed96ee8ec8b03e6301aac",
+          "blockHash": "0xeb2cdd0f14949cdbad54d2065772fbf358abe79272ebf29e602291bc15549d9a",
+          "block": 61216345,
+          "status": 1,
+          "gasUsed": "60804",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve local inventory router for exact quote input",
+          "transactionHash": "0xb1681a6e999c5e6831faba2840b5b37138161dcc2486681f852cbecd613fd0e8",
+          "blockHash": "0xeb8ad5cbe9e3a106aa562700f97e7016194339d2c5abc11a54d2d91ae41ab027",
+          "block": 61216346,
+          "status": 1,
+          "gasUsed": "46395",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer buys inventory through the existing hook",
+          "transactionHash": "0xce08cfa1e3ca2fc66a2ae7ab5fb37a134f9d165a8fb6561e3267dd11f70d8236",
+          "blockHash": "0x039a68592762d330818607cdb0fc917e1ed865715c4deefc09085c0061a81162",
+          "block": 61216347,
+          "status": 1,
+          "gasUsed": "507977",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve issuer vault quote funding",
+          "transactionHash": "0xef48f771120e06af6a3357e00013020b3a6efebf2e817e839ee132148735e2c4",
+          "blockHash": "0x4ed4021d2af99a632e6e47ab585be0adbf9b8d652a0785f8988056b942f168d4",
+          "block": 61216348,
+          "status": 1,
+          "gasUsed": "46407",
+          "ephemeral": false
+        },
+        {
+          "label": "Fund isolated quote inventory",
+          "transactionHash": "0x26b6d20893f2691526e9dd558317b837711c1139bbc29f2a995c5b56ddf9985c",
+          "blockHash": "0x3795c68f18545196d6a6d58c11f64002c13309ae8f914075ed47134daf2a63b7",
+          "block": 61216349,
+          "status": 1,
+          "gasUsed": "71816",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve issuer vault acquired asset funding",
+          "transactionHash": "0x7d4d0f5266ee266e05e636b3a0d4099fa9099dcbbeffd53dfc6a519091bed344",
+          "blockHash": "0x1ee74b4d7a33401e8a5a9a39df84608f853a1c3c778fb24f6ac19dddf461872a",
+          "block": 61216350,
+          "status": 1,
+          "gasUsed": "49085",
+          "ephemeral": false
+        },
+        {
+          "label": "Fund isolated asset inventory",
+          "transactionHash": "0x9e6a549b4597f4c3a864175068748672ba60c85dcb92ae4b9bce44dd120c1e92",
+          "blockHash": "0x68dd84f54d9c99be671a6552c49b12b4239fc59599b218ca73290e1257b4968e",
+          "block": 61216351,
+          "status": 1,
+          "gasUsed": "175280",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve separate prepaid service budget",
+          "transactionHash": "0x52576ec062c7f02a14a03e7a16163ff818e9a98834f793edb3ec1d260f2a90f2",
+          "blockHash": "0x0e58416ce1d61087be41cbb9da9623a76f506a367b66766754305a9d0e92651b",
+          "block": 61216352,
+          "status": 1,
+          "gasUsed": "46395",
+          "ephemeral": false
+        },
+        {
+          "label": "Fund separate service escrow",
+          "transactionHash": "0xd3f3f32cf1e45bd776991d55381ae8cf6e6192c19dc30956282e029e45aec542",
+          "blockHash": "0x0766b09a49f3d2723a9fb4879747d24be46bad14425f23777858d105bce3b307",
+          "block": 61216353,
+          "status": 1,
+          "gasUsed": "68927",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_783e9c7b917bfb0bce1a",
+      "requestId": "smoke-v14-adopt-doppler",
+      "action": "adopt",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Deploy ExternalPoolVault",
+          "transactionHash": "0xe09390de599bc236c59d3edf0edf056911d470be8c3b37219046861bb0693639",
+          "blockHash": "0xe7387f0c6f1ee0a43947d45ee4378fd434f946396ff573bc82f38c8401489ad5",
+          "block": 61216354,
+          "status": 1,
+          "gasUsed": "4716066",
+          "ephemeral": false
+        },
+        {
+          "label": "Deploy ServiceEscrow",
+          "transactionHash": "0xb1ad2aff7d1c31abee55040cf06729db9c5c65206931d9a60c5c036ff3c165cd",
+          "blockHash": "0x5b54a2d368f95a7916267b3c49d05ec529243dddff8f976df440683992feee14",
+          "block": 61216355,
+          "status": 1,
+          "gasUsed": "1063870",
+          "ephemeral": false
+        },
+        {
+          "label": "Bind service cancellation controller",
+          "transactionHash": "0x4d491977f0ef226d02d1e8c55ae93aed04e38fb92d634d8cc27e2f4bfed24923",
+          "blockHash": "0x83b1928b292d9c5922151206fe6a80e8bf7401cb3dc0ba8af01ebf590b07ab4c",
+          "block": 61216356,
+          "status": 1,
+          "gasUsed": "50180",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_a520e2d9875d16b5c250",
+      "requestId": "smoke-v14-fund-doppler",
+      "action": "fund",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Wrap synthetic local native ETH into the actual quote token",
+          "transactionHash": "0x775830cd83e8c9cf06862a04bb8371105920bb31883200c7b294f3fa4b373638",
+          "blockHash": "0x05ca95c09d4245a7ef26dfd416f52c469caa9a4a8bc15ffe61f7ebc67bdff853",
+          "block": 61216357,
+          "status": 1,
+          "gasUsed": "44866",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve local inventory router for exact quote input",
+          "transactionHash": "0xdc43782669819d1a2c94eacc3d9627991a112548b13691f72995d7ccb2bac2f1",
+          "blockHash": "0x27e6d75815f64cbe7e1e1359f0b229f53af88cb9cbd9d67da20bcd311cae38f0",
+          "block": 61216358,
+          "status": 1,
+          "gasUsed": "46019",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer buys inventory through the existing hook",
+          "transactionHash": "0x8022dea131b366859c8c614c9e03a0ca53948e21c66e2bc0da4e42c3ccd3b96f",
+          "blockHash": "0x1aa7b2719221527011d266bbb7116a45a46a8269d4580834a28367f27dde81d6",
+          "block": 61216359,
+          "status": 1,
+          "gasUsed": "954558",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve issuer vault quote funding",
+          "transactionHash": "0xf1f49eabb3adf282c35e52d1f48a0d8655ab2b176b7167a148183c306e57077b",
+          "blockHash": "0x62c213744c7b46778bc5b1053da831bd2d47e22b31f0a5440572bbd977fe78d2",
+          "block": 61216360,
+          "status": 1,
+          "gasUsed": "46031",
+          "ephemeral": false
+        },
+        {
+          "label": "Fund isolated quote inventory",
+          "transactionHash": "0x3c5a691d163085eebf7f2f964e39e522673e6670f9aba68d3b5396ac8353fbc1",
+          "blockHash": "0x5b22407c9373b0b37d0f3d071fdf9f4605e52435449c7409a524258165088eb5",
+          "block": 61216361,
+          "status": 1,
+          "gasUsed": "72981",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve issuer vault acquired asset funding",
+          "transactionHash": "0x429a739a42414cf5b5d1b760b55ca1c1ca82655e734c20b36bbe360e26d6daaa",
+          "blockHash": "0x6cbe66b9dc5017db98abd6094f2ac2896629bfdf7ba7d6285ecaa96b8a444459",
+          "block": 61216362,
+          "status": 1,
+          "gasUsed": "48689",
+          "ephemeral": false
+        },
+        {
+          "label": "Fund isolated asset inventory",
+          "transactionHash": "0xde011cc01dff34887094f65563c78520536281902e4e8b1d9a8b4433f38bcc55",
+          "blockHash": "0xe22fdbba0655425457b103a318494c94d6e8335b96be0b84404eb255aa40f0cd",
+          "block": 61216363,
+          "status": 1,
+          "gasUsed": "79706",
+          "ephemeral": false
+        },
+        {
+          "label": "Approve separate prepaid service budget",
+          "transactionHash": "0x9c6504ae2dfee398dffee251a2a1c62bf0fbda09522b1f73aabea67e989d02c7",
+          "blockHash": "0xfa247f3d1e8b3ed3f7d11e6d5af3e66a88f849a87cfde525d0ab32a0110990f0",
+          "block": 61216364,
+          "status": 1,
+          "gasUsed": "46019",
+          "ephemeral": false
+        },
+        {
+          "label": "Fund separate service escrow",
+          "transactionHash": "0xf0a8928cbcd7b94c1a99818479d114ac71bdc14e8b0c49d61898381952375d8c",
+          "blockHash": "0xfb9a8c618bde1bf008679017ca5db13f4c85dacf72693984f6cce75f66d9cc07",
+          "block": 61216365,
+          "status": 1,
+          "gasUsed": "68524",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_0f5fa30501285c97f239",
+      "requestId": "smoke-v14-complete-flaunch-0-approve",
+      "action": "approve",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Curator approves exact external vault configuration",
+          "transactionHash": "0x57a58c9fb68fabebec13672f70eafc6bff6ff7996dd6d5faaa927f15107d8946",
+          "blockHash": "0x7191a32d4076e7a47762ee9f06b0e093afd213fff20bd1eff360837a43a078b8",
+          "block": 61216366,
+          "status": 1,
+          "gasUsed": "70276",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_12d04bf10bd0073877c7",
+      "requestId": "smoke-v14-complete-flaunch-1-commission",
+      "action": "commission",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer offers primary elapsed-time service",
+          "transactionHash": "0xb66fad593da8c60bfcc7747db142d232a9398022966733c1b7da72b9d5d2833e",
+          "blockHash": "0x5722213ad9dbea4eed956fbfd9c1f5219cd33c63ae1b1f0fdf6c1a507f07fa8e",
+          "block": 61216367,
+          "status": 1,
+          "gasUsed": "170025",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer offers standby availability service",
+          "transactionHash": "0x20c00048cfcb12db955292b650a74ea0af0b241d8c30c8bca95910c0404994e3",
+          "blockHash": "0x11ee8ac4ca3fb8df4dae4cca8db2fb2bcf40dfc736433519d2fb65f723de39c9",
+          "block": 61216368,
+          "status": 1,
+          "gasUsed": "135837",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer binds the primary funded agreement",
+          "transactionHash": "0x435470d9cbb352e9f750cfed8142b70168a1052070cbe7d69c0d874f67541af6",
+          "blockHash": "0x9d45fae70e9274e3ef95c55543870960cebeab47d350e5df64848b5d420ff359",
+          "block": 61216369,
+          "status": 1,
+          "gasUsed": "78802",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer proposes exact primary operating terms",
+          "transactionHash": "0xb510143523cd7468d3250c9566517888e34ff6af5e1826a729600eb379a9a047",
+          "blockHash": "0x7ea3c9a692221de9abbfb36de441ba958a80f1b113dbd5771e00ccee4e1b29e6",
+          "block": 61216370,
+          "status": 1,
+          "gasUsed": "100887",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer proposes exact standby operating terms",
+          "transactionHash": "0x5aa44289ad88506fc3aad8465c3aab4dc2562a2e6ecbae52fba2969c6b8aea1f",
+          "blockHash": "0xf73f68379bd0c56821ca8426077e7a3e891634d700de40be3d7b29e7fe9e3b49",
+          "block": 61216371,
+          "status": 1,
+          "gasUsed": "127794",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_3f0074c3b8ce5d3e8f60",
+      "requestId": "smoke-v14-complete-flaunch-2-accept",
+      "action": "accept",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Provider accepts its own funded availability agreement",
+          "transactionHash": "0xd7d447c584375dd04ec2d064bef4de4989b817804a93c7e93be989e2f3359d2a",
+          "blockHash": "0x884f3f8207739132cdc60b4beec89b8202889af9c8504987479823b894dd77f0",
+          "block": 61216372,
+          "status": 1,
+          "gasUsed": "41811",
+          "ephemeral": false
+        },
+        {
+          "label": "Provider accepts its exact vault mandate",
+          "transactionHash": "0x0c8fa6d5086b645f13d38ddcf191f0bfe76b09756c1d9da171b6fb6c1b1e2cdd",
+          "blockHash": "0x65f35f5e2fdf3971337670d8abc6662cfe5e38988d02f2010b9c5f497b8fdb94",
+          "block": 61216373,
+          "status": 1,
+          "gasUsed": "111045",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_9ed118706d7034cba962",
+      "requestId": "smoke-v14-complete-flaunch-3-accept",
+      "action": "accept",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Provider accepts its own funded availability agreement",
+          "transactionHash": "0x97d2f69154bc2ddb42233fba4bac10f3ee04ac34a9eb901e35b6176fadc351b8",
+          "blockHash": "0x922116a64fe76f0d5d827b75aeab584c7605042eb131c4188793cb724e874d08",
+          "block": 61216374,
+          "status": 1,
+          "gasUsed": "41820",
+          "ephemeral": false
+        },
+        {
+          "label": "Provider accepts its exact vault mandate",
+          "transactionHash": "0x9c98960d2ff3335826453df890691ee6040757950d30f197d6c2a9fac2246e4b",
+          "blockHash": "0x01b0b9ed9ccddd00b47db07cacf25430b90613025955c1ce4960b30b37e9db2d",
+          "block": 61216375,
+          "status": 1,
+          "gasUsed": "86410",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_accfe4e4f2d8db027b2a",
+      "requestId": "smoke-v14-complete-flaunch-4-activate",
+      "action": "activate",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer starts accepted service on the existing pool",
+          "transactionHash": "0xec20fe688f58250b6e6341a74558b09b5294160d56f4c32fe9ac1e998b4c2f57",
+          "blockHash": "0xcedf3fde5619165f818d5539588dd1cc4a6f79e79080ef47bc15c30227dfbe7c",
+          "block": 61216377,
+          "status": 1,
+          "gasUsed": "80766",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_aee15df898972730df64",
+      "requestId": "smoke-v14-complete-flaunch-5-plan",
+      "action": "plan",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_54017e3a022fdc20c84b",
+      "requestId": "smoke-v14-complete-flaunch-6-sign",
+      "action": "sign",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_96a97caeed2b816d5e01",
+      "requestId": "smoke-v14-complete-flaunch-7-rehearse",
+      "action": "rehearse",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "valid": true,
+      "restoration": true,
+      "receipts": [
+        {
+          "label": "Rehearse exact accepted operator position plan",
+          "transactionHash": "0xfe636c9a7b5c81d6e7b4f4879724b27d03486c497883b377e3b3aa7866f542c6",
+          "blockHash": "0x90cf04242a3e9ac96f5c3033483e3ddcde40cb8c1244f978453ddbcce3c17c10",
+          "block": 61216378,
+          "status": 1,
+          "gasUsed": "565585",
+          "ephemeral": true
+        }
+      ]
+    },
+    {
+      "id": "job_3ae893f66ad3fdc374ea",
+      "requestId": "smoke-v14-complete-flaunch-8-execute",
+      "action": "execute",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "actualSettlementComplete": true,
+      "proposalId": "0xa86acea5f1785aa1d79e596a541074f89e7a3442b37d0597fee8528d3affc176",
+      "receipts": [
+        {
+          "label": "Execute signed bounded external-pool operator plan",
+          "transactionHash": "0x1c707724fccb7e43434212df2beaea4c8c4e4fb078127048037fbcccf021d78e",
+          "blockHash": "0x205df1dea03b54324f354796d0a7a849c21623cacdfedf3ffccfaf92bc94df45",
+          "block": 61216378,
+          "status": 1,
+          "gasUsed": "565585",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_3cf7eccb01c2bc434bcd",
+      "requestId": "smoke-v14-complete-flaunch-9-plan",
+      "action": "plan",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_af60ecfa51fc61e1fac3",
+      "requestId": "smoke-v14-complete-flaunch-10-sign",
+      "action": "sign",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_1ab688c717cb5b6820b0",
+      "requestId": "smoke-v14-complete-flaunch-11-rehearse",
+      "action": "rehearse",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "valid": true,
+      "restoration": true,
+      "receipts": [
+        {
+          "label": "Rehearse exact accepted operator position plan",
+          "transactionHash": "0xd3761ebd49c7bc73833ae268b2aeff5dfe8e1ff53363748769221e4fde03cc10",
+          "blockHash": "0x4ca41a16c75ba119dcf4d8cd250f15b1c312fedf055d4e46bf2e8e2101eac429",
+          "block": 61216379,
+          "status": 1,
+          "gasUsed": "212974",
+          "ephemeral": true
+        }
+      ]
+    },
+    {
+      "id": "job_f98e6abcef7882db9e34",
+      "requestId": "smoke-v14-complete-flaunch-12-execute",
+      "action": "execute",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "actualSettlementComplete": true,
+      "proposalId": "0x6fbfce2314a24b3872e482d91bc9920266a7b80a5ea650fe2e747f751ec87b40",
+      "receipts": [
+        {
+          "label": "Execute signed bounded external-pool operator plan",
+          "transactionHash": "0x3ef534d8571a4ccbd10e9fb9d38ec1146848e9c484c7d460b960b3a405e68150",
+          "blockHash": "0x9af17e3437a24450cb11e89de8adf5c145d330abe7ffeb066661670ec58a6870",
+          "block": 61216379,
+          "status": 1,
+          "gasUsed": "212974",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_860bf2926767ffb698eb",
+      "requestId": "smoke-v14-complete-flaunch-13-advanceTime",
+      "action": "advanceTime",
+      "profile": null,
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_13bcf8bd39e404933d24",
+      "requestId": "smoke-v14-complete-flaunch-14-replace",
+      "action": "replace",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "positionsPreserved": true,
+      "oldEarnedClaimsPreserved": true,
+      "receipts": [
+        {
+          "label": "Issuer activates previously accepted standby",
+          "transactionHash": "0x42ecef059fafe15632e8fb76e19d8b481c0d04e5268bbc139016a32a3e8d732a",
+          "blockHash": "0xfbb7b53e739b0eb7ed4c20ac43d525a857f1b93ec24c6c21e164e9680d0d558d",
+          "block": 61216381,
+          "status": 1,
+          "gasUsed": "149910",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_2ba23f014e6cc90ea71d",
+      "requestId": "smoke-v14-complete-flaunch-15-plan",
+      "action": "plan",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_716b250a1ce3ec56f278",
+      "requestId": "smoke-v14-complete-flaunch-16-sign",
+      "action": "sign",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_e844bf3dd5dc5efcb831",
+      "requestId": "smoke-v14-complete-flaunch-17-rehearse",
+      "action": "rehearse",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "valid": true,
+      "restoration": true,
+      "receipts": [
+        {
+          "label": "Rehearse exact accepted operator position plan",
+          "transactionHash": "0xefc39f2e4535fc0d3865908394be804060a51f38199d2322b8f3ba35a5ae9e25",
+          "blockHash": "0xc362c219772bf41e7cbb94e865b8febecfe4995b0e900ffe726f52dbee4264e6",
+          "block": 61216382,
+          "status": 1,
+          "gasUsed": "601311",
+          "ephemeral": true
+        }
+      ]
+    },
+    {
+      "id": "job_11aec4f9fdac06627c54",
+      "requestId": "smoke-v14-complete-flaunch-18-execute",
+      "action": "execute",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "actualSettlementComplete": true,
+      "proposalId": "0x2508492e8281b6942d2dfa60350b8c246e61a422207f3929aad6a09517bc1b8d",
+      "receipts": [
+        {
+          "label": "Execute signed bounded external-pool operator plan",
+          "transactionHash": "0x66343ffe2b1888d5f727cf87e902b5a5c7184885c3c11b0c1956198eb4978be5",
+          "blockHash": "0x808c53e9d5aa596f02858672362c27cc2ba47129cc85c47c91dfe286695f490f",
+          "block": 61216382,
+          "status": 1,
+          "gasUsed": "601311",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_f1848605ddcf9e24573a",
+      "requestId": "smoke-v14-complete-flaunch-19-advanceTime",
+      "action": "advanceTime",
+      "profile": null,
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_ac301362655212cae907",
+      "requestId": "smoke-v14-complete-flaunch-20-endService",
+      "action": "endService",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer ends primary and standby service, preserving earned claims",
+          "transactionHash": "0x3a7042c993e64d87304d9d5f994b30ff20af2a6183c5966b7bb2f3e5a9b6a893",
+          "blockHash": "0x1305e1fdbc32a6aae8ac8fa8b84455be0ce89b2e51af39c9ea1ebb56ebbb38b4",
+          "block": 61216384,
+          "status": 1,
+          "gasUsed": "102995",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_0f3357deb3937936dbaf",
+      "requestId": "smoke-v14-complete-flaunch-21-recover",
+      "action": "recover",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer removes all vault-owned positions",
+          "transactionHash": "0xf59bee3d13a6dab3d45957538e74db4c7ee927ad1bf6243ee3fb904dddceb183",
+          "blockHash": "0x3079b2521a7f09a180339af72404274fbbb5888beb43633dccb1996e97fec943",
+          "block": 61216385,
+          "status": 1,
+          "gasUsed": "299880",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_ebdd8ae5978c137a3a74",
+      "requestId": "smoke-v14-complete-flaunch-22-withdraw",
+      "action": "withdraw",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer withdraws available token0 inventory",
+          "transactionHash": "0x5dea88b9cb0f2232aba08b21733de4f18860d3413793a2d146906f45cd527ed5",
+          "blockHash": "0x73771193004e3502f7917156d9dd47cbc61f111df048f6862f055a59184d93d3",
+          "block": 61216386,
+          "status": 1,
+          "gasUsed": "66178",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer withdraws available token1 inventory",
+          "transactionHash": "0x98574b636646b251078c3a8417763d91364f1b16af2a0dd4981a31cfdd9201a5",
+          "blockHash": "0xea3dce24b36100c7c11ae62060f8726620c8eb7516bc920ef63d3137c590b0cf",
+          "block": 61216387,
+          "status": 1,
+          "gasUsed": "132921",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_4013900512e0e7961d63",
+      "requestId": "smoke-v14-complete-flaunch-23-claim",
+      "action": "claim",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "quotePaid": "675555555555",
+      "receipts": [
+        {
+          "label": "Provider claims only earned service payment",
+          "transactionHash": "0x0b55ccb24bd921762fc957ba182d394246fa8754b443194327a1c24b0d9cec88",
+          "blockHash": "0xd9d76c89d1ac29e34a02a220db22a3076503294aa9b7a62f49071c32373704c7",
+          "block": 61216388,
+          "status": 1,
+          "gasUsed": "93589",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_79021e11898a092c8762",
+      "requestId": "smoke-v14-complete-flaunch-24-claim",
+      "action": "claim",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "quotePaid": "336666666666",
+      "receipts": [
+        {
+          "label": "Provider claims only earned service payment",
+          "transactionHash": "0xfd2f11202640651d7882c19829121a1298a77230033c2a0e2219d1c72e407126",
+          "blockHash": "0x8ead55a9d5c7619db133873c824d50384af21d6cb3051eef0d465781e847d50e",
+          "block": 61216389,
+          "status": 1,
+          "gasUsed": "90801",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_fd849d3027f0d78b3c45",
+      "requestId": "smoke-v14-complete-flaunch-25-refund",
+      "action": "refund",
+      "profile": "flaunch",
+      "status": "succeeded",
+      "quotePaid": "8987777777779",
+      "receipts": [
+        {
+          "label": "Issuer refunds unreserved service funds only",
+          "transactionHash": "0xbaef9ea4187946993efdc72392098a4f9034e66ed6ba7a0f242dfe03be702f6f",
+          "blockHash": "0xaacff79ffbe3da3fc56ab42a632aea73c7c017564fcba2769007e67b8a58319c",
+          "block": 61216390,
+          "status": 1,
+          "gasUsed": "51508",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_7ee6922861bd8fbc00ce",
+      "requestId": "smoke-v14-complete-doppler-26-approve",
+      "action": "approve",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Curator approves exact external vault configuration",
+          "transactionHash": "0x2aa21d8c511af7c00a48f94b92b117d5ab4d7da2a8cb280a3dca306991d26304",
+          "blockHash": "0x94cbe42cc11ff864d70e0d1d9dd66cc5eb2cf3b14547bd6eaa569fe2412928ff",
+          "block": 61216391,
+          "status": 1,
+          "gasUsed": "70276",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_ed182049aa85889aaa31",
+      "requestId": "smoke-v14-complete-doppler-27-commission",
+      "action": "commission",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer offers primary elapsed-time service",
+          "transactionHash": "0xc8ca512cec14871951dd64658e39fd069515aa0f3295513b482782876c6328b1",
+          "blockHash": "0xdfb849a5753a9a128c8a4a6e4a3ba797dd0ab8ae3857d653b6c4a8d62b254312",
+          "block": 61216392,
+          "status": 1,
+          "gasUsed": "169884",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer offers standby availability service",
+          "transactionHash": "0x7b8b2841dfb41fff45b11b3e1ea850d83b3b3271fcb897866f57cb2f6b3592d0",
+          "blockHash": "0x8eb370cd58225e14efbdf75b3455f9c8a17efe390697dd40db83b33f55bbab49",
+          "block": 61216393,
+          "status": 1,
+          "gasUsed": "135696",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer binds the primary funded agreement",
+          "transactionHash": "0x5ccb3e45aebbe2fd248673dce856dca63035fe28ff35661f233793d205abea13",
+          "blockHash": "0x5c6d3305ef853cca6ceb9133c8a63570123ee89daf706a4f39c83750be4407f1",
+          "block": 61216394,
+          "status": 1,
+          "gasUsed": "78802",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer proposes exact primary operating terms",
+          "transactionHash": "0x1db63c9b14f13f4e81e527a8f2a06fe3080ac93136cfdf79d365f51385e4ce0f",
+          "blockHash": "0xb275c4e2e69acc55e6f9f51ce78e53554f0381f4f1504b925fe5385ab81c3c44",
+          "block": 61216395,
+          "status": 1,
+          "gasUsed": "100887",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer proposes exact standby operating terms",
+          "transactionHash": "0x57339f2cf4e00e54d15027102718371c2fd4a74f3681514f4ea4e57949333a84",
+          "blockHash": "0xc28d028cb325412a16235935e4df57fc024e9ee06c9306e6cd8bac4e7fc00ad7",
+          "block": 61216396,
+          "status": 1,
+          "gasUsed": "127794",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_218765978660721752ad",
+      "requestId": "smoke-v14-complete-doppler-28-accept",
+      "action": "accept",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Provider accepts its own funded availability agreement",
+          "transactionHash": "0x74e6a20dcf4d6a5833e0ef367aa75a5cc9a859dc578ad4e0cdab3c03db196c67",
+          "blockHash": "0x36a663c98cec26929adcf8eacde92bc360bf8b72b2e6fc49ed20694ac3a133d2",
+          "block": 61216397,
+          "status": 1,
+          "gasUsed": "41811",
+          "ephemeral": false
+        },
+        {
+          "label": "Provider accepts its exact vault mandate",
+          "transactionHash": "0x833890068cb7ddaffb53d6ea6fe220e882bd45aacf021378bc8984e70e9df3b5",
+          "blockHash": "0xd6d89b301408e5618bc09b3818dddfaab1c057090cc0f068c9b69fa88209b96d",
+          "block": 61216398,
+          "status": 1,
+          "gasUsed": "110932",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_379d98126286902dbc61",
+      "requestId": "smoke-v14-complete-doppler-29-accept",
+      "action": "accept",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Provider accepts its own funded availability agreement",
+          "transactionHash": "0x04773722bce05bd9b2580e3728d4edd04c132ddbb36540e5889b2604e2aaea95",
+          "blockHash": "0xb428e75700b921961d09e91778bb5945fed01bc30e45524041e0aa5ee35f3059",
+          "block": 61216399,
+          "status": 1,
+          "gasUsed": "41820",
+          "ephemeral": false
+        },
+        {
+          "label": "Provider accepts its exact vault mandate",
+          "transactionHash": "0x2d470592df5c0bcfda053d0e653910f57ecbbf8b7f790f159a8882c99e85d120",
+          "blockHash": "0xdea8427178fb3155ad66598038aa7831079b713dfbec693fef0e10e7bcdaec44",
+          "block": 61216400,
+          "status": 1,
+          "gasUsed": "86297",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_05624f8cfb02de67e7cb",
+      "requestId": "smoke-v14-complete-doppler-30-activate",
+      "action": "activate",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer starts accepted service on the existing pool",
+          "transactionHash": "0xdf585d0567ff86874771110a174448af59560304434089e69a6e7a9d155900f1",
+          "blockHash": "0xeb29672b816de4f597e732a779b55757ee13027e441d3960e0c2d36514263ebf",
+          "block": 61216402,
+          "status": 1,
+          "gasUsed": "80625",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_cf5833fadf1ffe179192",
+      "requestId": "smoke-v14-complete-doppler-31-plan",
+      "action": "plan",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_c82e475479be9e13f32d",
+      "requestId": "smoke-v14-complete-doppler-32-sign",
+      "action": "sign",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_b20b8a5f20ebbdece76d",
+      "requestId": "smoke-v14-complete-doppler-33-rehearse",
+      "action": "rehearse",
+      "profile": "doppler",
+      "status": "succeeded",
+      "valid": true,
+      "restoration": true,
+      "receipts": [
+        {
+          "label": "Rehearse exact accepted operator position plan",
+          "transactionHash": "0x459c94bae0af9237458afc6b0a4bb74364cea736bf49263e0defa9c4ff47201f",
+          "blockHash": "0x2c0398b4c3b5fc0ae3b8cd3ff44cf2eda1e5e618ab5ee5860d64b52b5a1acd60",
+          "block": 61216403,
+          "status": 1,
+          "gasUsed": "499374",
+          "ephemeral": true
+        }
+      ]
+    },
+    {
+      "id": "job_f4b53fccc40e9ad2fb4e",
+      "requestId": "smoke-v14-complete-doppler-34-execute",
+      "action": "execute",
+      "profile": "doppler",
+      "status": "succeeded",
+      "actualSettlementComplete": true,
+      "proposalId": "0x02f7e71b4fd9d76bb412b39edc8689446e906b880b347ea220debb45c7e72bfd",
+      "receipts": [
+        {
+          "label": "Execute signed bounded external-pool operator plan",
+          "transactionHash": "0x4dbe846f9f71b75391440c510b2020f18eafc33962931fa1523d413e48083656",
+          "blockHash": "0x6e319bd50d1d3a79f91879d4c615781ed3751f21ab172fab640e14786646984e",
+          "block": 61216403,
+          "status": 1,
+          "gasUsed": "499374",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_9010f9f823fac585fa8b",
+      "requestId": "smoke-v14-complete-doppler-35-plan",
+      "action": "plan",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_2d23d31b7aaf01e1809d",
+      "requestId": "smoke-v14-complete-doppler-36-sign",
+      "action": "sign",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_8bfa9f1fe4a627e2d825",
+      "requestId": "smoke-v14-complete-doppler-37-rehearse",
+      "action": "rehearse",
+      "profile": "doppler",
+      "status": "succeeded",
+      "valid": true,
+      "restoration": true,
+      "receipts": [
+        {
+          "label": "Rehearse exact accepted operator position plan",
+          "transactionHash": "0x3f66e0e1afca69fa256803d6d6a876ea14ef01fea2b9b5b5e1f3cf338beb6f66",
+          "blockHash": "0xe34182abda56143e00001970617f5245fa7a5894c78a33b669cca7a1dd58d042",
+          "block": 61216404,
+          "status": 1,
+          "gasUsed": "151535",
+          "ephemeral": true
+        }
+      ]
+    },
+    {
+      "id": "job_f55e3e08d771161d062d",
+      "requestId": "smoke-v14-complete-doppler-38-execute",
+      "action": "execute",
+      "profile": "doppler",
+      "status": "succeeded",
+      "actualSettlementComplete": true,
+      "proposalId": "0xe0cbc9d16e1c316e7f7176f32c672bdc2607aaf933436a11a91b94cbcbb0f2b3",
+      "receipts": [
+        {
+          "label": "Execute signed bounded external-pool operator plan",
+          "transactionHash": "0x2670d0fb27f8f94af6d59ee9b323eb268ea370127fc9e72b9f018f4e6f09f26a",
+          "blockHash": "0x8eacc896d17475a9bd8b54185acfa92bfa89800203d69263506d44fceb32c21e",
+          "block": 61216404,
+          "status": 1,
+          "gasUsed": "151535",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_924ad92accc0e7dc3d4d",
+      "requestId": "smoke-v14-complete-doppler-39-advanceTime",
+      "action": "advanceTime",
+      "profile": null,
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_0a722529660b24a2c2c9",
+      "requestId": "smoke-v14-complete-doppler-40-replace",
+      "action": "replace",
+      "profile": "doppler",
+      "status": "succeeded",
+      "positionsPreserved": true,
+      "oldEarnedClaimsPreserved": true,
+      "receipts": [
+        {
+          "label": "Issuer activates previously accepted standby",
+          "transactionHash": "0x17924132f145fe9196ebd31f4181f1f82443a2a18dec3b689724a32cae9b7616",
+          "blockHash": "0x2690d6c86b101913b0390653eb3ef82e5f0a7c884c06e4dae30a27b7a0b4d7e8",
+          "block": 61216406,
+          "status": 1,
+          "gasUsed": "149797",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_0bea0c0482048c03525d",
+      "requestId": "smoke-v14-complete-doppler-41-plan",
+      "action": "plan",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_034a118d1f45fef2e34d",
+      "requestId": "smoke-v14-complete-doppler-42-sign",
+      "action": "sign",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_feb92631ee3b3c4d0ee3",
+      "requestId": "smoke-v14-complete-doppler-43-rehearse",
+      "action": "rehearse",
+      "profile": "doppler",
+      "status": "succeeded",
+      "valid": true,
+      "restoration": true,
+      "receipts": [
+        {
+          "label": "Rehearse exact accepted operator position plan",
+          "transactionHash": "0x576f672179aec296f52573ad5b23e39c0a2aacb0be7c1fae5f52589bc3e5a0da",
+          "blockHash": "0x5e8f37967b328a1eac506a4af1bdf1f289b26b12f1ae1fec92005966e1b15031",
+          "block": 61216407,
+          "status": 1,
+          "gasUsed": "487450",
+          "ephemeral": true
+        }
+      ]
+    },
+    {
+      "id": "job_390577942f781ce4c7f1",
+      "requestId": "smoke-v14-complete-doppler-44-execute",
+      "action": "execute",
+      "profile": "doppler",
+      "status": "succeeded",
+      "actualSettlementComplete": true,
+      "proposalId": "0x684fc893fb0bdd16a9b0de06f931e794619b7d6c933b5f4972748244dfa38415",
+      "receipts": [
+        {
+          "label": "Execute signed bounded external-pool operator plan",
+          "transactionHash": "0x419927a694058dee19722dd92fe5add97d178b077db6026c954e93289820d178",
+          "blockHash": "0x5c11fd6a552d3b466d69427a66336333373c36f03f7a1c69deee483cc2e7a06d",
+          "block": 61216407,
+          "status": 1,
+          "gasUsed": "487450",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_729d0c6dd1712eb166f7",
+      "requestId": "smoke-v14-complete-doppler-45-advanceTime",
+      "action": "advanceTime",
+      "profile": null,
+      "status": "succeeded",
+      "receipts": []
+    },
+    {
+      "id": "job_f91e4e4a6052de499275",
+      "requestId": "smoke-v14-complete-doppler-46-endService",
+      "action": "endService",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer ends primary and standby service, preserving earned claims",
+          "transactionHash": "0x42c483e3c657b263f2f7ce13a2b0e4ddf333b3d7a7ab9c880b63dbcae2ef2c7d",
+          "blockHash": "0x84653e3fb61e6ebf3141fb7f82f9c6c815ac32674a54e51b90c012b1449fd912",
+          "block": 61216409,
+          "status": 1,
+          "gasUsed": "102995",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_ef46187b144e0c0fde17",
+      "requestId": "smoke-v14-complete-doppler-47-recover",
+      "action": "recover",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer removes all vault-owned positions",
+          "transactionHash": "0x95c36206e80c2e6727ffacc369d740fa8dc0fae725ba5348c9bf3d342f7dc57f",
+          "blockHash": "0x666cd8ad34a6074b52693361612f57f607a803c663344df67498362748ee2aa6",
+          "block": 61216410,
+          "status": 1,
+          "gasUsed": "187752",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_ae7c9f9623ad8b8e125a",
+      "requestId": "smoke-v14-complete-doppler-48-withdraw",
+      "action": "withdraw",
+      "profile": "doppler",
+      "status": "succeeded",
+      "receipts": [
+        {
+          "label": "Issuer withdraws available token0 inventory",
+          "transactionHash": "0x5496caf47ad84593657bca6bf2d5febb1f3eef2b67eb8ea57f8c14c9f4b72cd7",
+          "blockHash": "0x4467c77f2f4df745fced8e4437fa2828b5642dbf690d7fb5151ad54cdbe88691",
+          "block": 61216411,
+          "status": 1,
+          "gasUsed": "73997",
+          "ephemeral": false
+        },
+        {
+          "label": "Issuer withdraws available token1 inventory",
+          "transactionHash": "0xe0a72f3b164ffa08b0a62476d250882bb27370183970305ea41ff344948cff31",
+          "blockHash": "0x8db612d53d4279109346c9dd38051e940ac4b86d1c8b62311f194eb2a159ec2a",
+          "block": 61216412,
+          "status": 1,
+          "gasUsed": "67490",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_100564c340f8cf183511",
+      "requestId": "smoke-v14-complete-doppler-49-claim",
+      "action": "claim",
+      "profile": "doppler",
+      "status": "succeeded",
+      "quotePaid": "675555555555",
+      "receipts": [
+        {
+          "label": "Provider claims only earned service payment",
+          "transactionHash": "0xd7791a5defcebf9b3d8b4a541cd100ddf0d086b61e00bc29c7b42a86d5345bd5",
+          "blockHash": "0x228b4e81a1ace67b15c13a10b802995d571e17041d7aa21958109270a78ce395",
+          "block": 61216413,
+          "status": 1,
+          "gasUsed": "93269",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_719f47766b09b0f81df0",
+      "requestId": "smoke-v14-complete-doppler-50-claim",
+      "action": "claim",
+      "profile": "doppler",
+      "status": "succeeded",
+      "quotePaid": "336666666666",
+      "receipts": [
+        {
+          "label": "Provider claims only earned service payment",
+          "transactionHash": "0x828a15e1ad6e431a752beac57296b3547f38c888e7eeb6f5b0b80b1631fa763c",
+          "blockHash": "0xffe8ca335aa72551ec04d24cc6cf2fb62cf3bcd4d2948d4ecc93ddddc761a062",
+          "block": 61216414,
+          "status": 1,
+          "gasUsed": "90545",
+          "ephemeral": false
+        }
+      ]
+    },
+    {
+      "id": "job_69a81c57249b5b5ac4d9",
+      "requestId": "smoke-v14-complete-doppler-51-refund",
+      "action": "refund",
+      "profile": "doppler",
+      "status": "succeeded",
+      "quotePaid": "8987777777779",
+      "receipts": [
+        {
+          "label": "Issuer refunds unreserved service funds only",
+          "transactionHash": "0xd9ce38c782303fcb3cad59e7a7e85e23f849051ee488cccfc9e97c0362bb3448",
+          "blockHash": "0x38963b7bfc672222b6ac9f3358ca622f4e4702d53516fd5bbdcaa6c2ccc98fc1",
+          "block": 61216415,
+          "status": 1,
+          "gasUsed": "51140",
+          "ephemeral": false
+        }
+      ]
+    }
+  ]
+}

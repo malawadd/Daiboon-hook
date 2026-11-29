@@ -1,8 +1,9 @@
 """Curator decisions, cross-market coverage and durable operator incident cases."""
+from product_journal import connect as connect_product_journal, journal_configured
+
 from contextlib import closing
 from hashlib import sha256
 import json
-import sqlite3
 from uuid import uuid4
 
 from commissioning import _now, _text, _token
@@ -115,13 +116,17 @@ class Operations:
             """)
 
     def db(self):
-        return sqlite3.connect(self.path,timeout=20)
+        return connect_product_journal(self.path, tables=('operator_cases', 'operator_case_commands'),timeout=20)
 
     def overview(self):
         with closing(self.db()) as db:
             db.execute("BEGIN")
-            rows=db.execute("""SELECT state,EXISTS(SELECT 1 FROM commission_commands q WHERE
-                               q.commission_id=c.id AND q.status='pending') FROM commissions c ORDER BY c.rowid DESC""")
+            if journal_configured():
+                from commission_journal import open_journal
+                rows = open_journal(self.path).states()
+            else:
+                rows=db.execute("""SELECT state,EXISTS(SELECT 1 FROM commission_commands q WHERE
+                                   q.commission_id=c.id AND q.status='pending') FROM commissions c ORDER BY c.rowid DESC""")
             workspaces=[dict(json.loads(state),pending=bool(pending)) for state,pending in rows]
             cases=[case_summary(json.loads(state)) for (state,) in db.execute("SELECT state FROM operator_cases ORDER BY rowid DESC")]
         newest={}
@@ -156,9 +161,8 @@ class Operations:
         _token(body)
         cmd={k:v for k,v in body.items() if k!="offer_sha256"}
         cmd.update(action="review",role="curator")
-        with closing(self.db()) as db:
-            prior=db.execute("SELECT status,response FROM commission_commands WHERE token=?",(cmd["token"],)).fetchone()
-        state=json.loads(prior[1]) if prior and prior[0]=="done" else self.commissions.get(body["id"])
+        prior = self._command(cmd['token'])
+        state=json.loads(prior['response']) if prior and prior['status']=="done" else self.commissions.get(body["id"])
         offer=next((o for o in state["offers"] if o["id"]==body["offer_id"]),None)
         if not offer or offer["sha256"]!=body["offer_sha256"]:
             raise Conflict("The offer changed. Read its current price and rights before deciding.")
@@ -177,8 +181,8 @@ class Operations:
         state=self.commissions.get(body["id"])
         command={"id":body["id"],"token":_token(body),"revision":body["revision"],"role":state["request"]["issuer"],
                  "action":"outage","rationale":"Case "+case["id"]+" · "+rationale}
-        with closing(self.db()) as db:
-            done=db.execute("SELECT 1 FROM commission_commands WHERE token=? AND status='done'",(body["token"],)).fetchone()
+        prior = self._command(body['token'])
+        done = prior and prior['status'] == 'done'
         if not done and case["status"]=="resolved":
             raise Conflict("Reopen the incident before reporting an outage")
         updated=self.commissions.act(body["id"],command)
@@ -189,6 +193,14 @@ class Operations:
         state=self.commissions.get(body["id"])
         updated=self.commissions.act(body["id"],dict(body,action="refresh",role=state["request"]["issuer"]))
         return {"id":updated["id"],"revision":updated["revision"],"block":updated["market"]["blockNumber"]}
+
+    def _command(self, token):
+        if journal_configured():
+            from commission_journal import open_journal
+            return open_journal(self.path).command(token)
+        with closing(self.db()) as db:
+            row = db.execute('SELECT status,response FROM commission_commands WHERE token=?', (token,)).fetchone()
+        return dict(zip(('status', 'response'), row)) if row else None
 
     def change(self,body):
         token=_token(body)
@@ -211,10 +223,17 @@ class Operations:
                 return json.loads(prior[1])
             if action=="create":
                 identifier=body["commission_id"]
-                observed=db.execute("SELECT state FROM commissions WHERE id=?",(identifier,)).fetchone()
-                if not observed:
+                if journal_configured():
+                    from commission_journal import open_journal
+                    raw, _ = open_journal(self.path).read_state(identifier)
+                else:
+                    observed = db.execute('SELECT state FROM commissions WHERE id=?', (identifier,)).fetchone()
+                    raw = observed[0] if observed else None
+                if not raw:
                     raise KeyError("Unknown commission")
-                w=json.loads(observed[0])
+                w=json.loads(raw)
+                if journal_configured():
+                    db.watch_commission(w['id'], w['revision'])
                 severity=body["severity"]
                 if severity not in ("routine","urgent","critical"):
                     raise ValueError("Choose a case priority")

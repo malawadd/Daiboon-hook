@@ -1,0 +1,169 @@
+{
+  "scope": "Fresh public read-only observations through the Windows V14 commissioning workspace. No transaction was submitted.",
+  "hostedConfigured": false,
+  "observations": [
+    {
+      "id": "7a1939436b424a0f973e093ac5254535",
+      "saved": "2026-11-29T09:32:53+00:00",
+      "kind": "primary_redemption_reference",
+      "payload": {
+        "block": {
+          "hash": "0xcfd2ce3f0d97bff4495715ddf48a60155e128f9776b803ef6a052d7189970fe5",
+          "number": 26519975,
+          "timestamp": 1795944023
+        },
+        "cash_decimals": 6,
+        "cash_token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "chain_id": 1,
+        "evidence": "ethereum_primary_contract_reads",
+        "holder": null,
+        "manager": "0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f",
+        "observed_at_utc": "2026-11-29T09:32:53.170593+00:00",
+        "permission_manager": "0xbe10adce8b6e3e02db384e7fada5395dd113d8b3",
+        "pool_runtime_keccak256": "0x366717596a09ffb95660d58e3189ecf436058c941c7aa23704fe0a57cb7e5ff5",
+        "queue": {
+          "last_created_request_id": "20237",
+          "manager": "0x1bc47a0dd0fdab96e9ef982fdf1f34dc6207cfe3",
+          "next_request_id": "20238",
+          "settlement": "asynchronous_redemption_request",
+          "time_to_cash_seconds": null,
+          "total_shares": "0"
+        },
+        "requested_block": "finalized",
+        "share_decimals": 6,
+        "share_token": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+        "shares": "1000000000",
+        "sources": [
+          "https://docs.maple.finance/integrate/ethereum-mainnet/asset-integration.md",
+          "https://docs.maple.finance/integrate/ethereum-mainnet/smart-contract-integration.md",
+          "https://docs.maple.finance/technical-resources/interfaces/pool",
+          "https://docs.maple.finance/technical-resources/interfaces/withdrawal-manager-queue",
+          "https://maple.finance/insights/upgraded-withdrawal-manager-contract"
+        ],
+        "valuation": {
+          "book_assets": "1195531011",
+          "book_minus_exit_assets": "0",
+          "cash_received": null,
+          "exit_assets": "1195531011",
+          "exit_method_status": "available",
+          "pool_total_assets": "619353355663462",
+          "pool_total_shares": "518057122680590",
+          "pool_unrealized_losses": "0"
+        }
+      },
+      "sha256": "01c0050c3c5a7a3f8f4202fa60bf978d016a6eee63859fbb08999003c1146174"
+    },
+    {
+      "id": "789613ab25d044ab8609570e0fb9ea55",
+      "saved": "2026-11-29T09:33:02+00:00",
+      "kind": "direct_curve_comparison",
+      "payload": {
+        "block": {
+          "hash": "0xcfd2ce3f0d97bff4495715ddf48a60155e128f9776b803ef6a052d7189970fe5",
+          "number": 26519975,
+          "timestamp": 1795944023
+        },
+        "block_selection": "finalized",
+        "candidates": [],
+        "chain_id": 1,
+        "code_hashes": {
+          "cash": "0xd80d4b7c890cb9d6a4893e6b52bc34b56b25335cb13716e0d1d31383e6b41505",
+          "meta_registry": "0x6110f2aba179ac22c384acd7e02165ee753655d5b07aa096a63332257a27c413",
+          "share": "0x366717596a09ffb95660d58e3189ecf436058c941c7aa23704fe0a57cb7e5ff5",
+          "stableswap_ng_factory": "0xb78c1b32cd364260f3fa497ccc7e98c73cdc26bdae2d3635e763ee8b59a1d6fd"
+        },
+        "coverage": {
+          "all_indices_scanned": true,
+          "max_indices_per_registry": 8,
+          "mode": "Direct spot-pool membership in the Ethereum MetaRegistry and StableSwap-NG factory.",
+          "quote_basis": "Direct pool get_dy view for each exact input. Output follows the pool quote after its own pricing and fees.",
+          "unknown": [
+            "Multi-hop and underlying-coin routes",
+            "Other registries and venues",
+            "Wallet eligibility and settlement",
+            "Router fees, gas and delivered cash",
+            "Availability at another block or after another trade"
+          ]
+        },
+        "observed_utc": "2026-11-29T09:33:02+00:00",
+        "pair": {
+          "cash": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "decimals": 6,
+          "share": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"
+        },
+        "registries": {
+          "meta_registry": {
+            "address": "0xf98b45fa17de75fb1ad0e7afd971b0ca00e379fc",
+            "complete": true,
+            "pools": []
+          },
+          "stableswap_ng_factory": {
+            "address": "0x6a8cbed756804b16e05e741edabd5cb544ae21bf",
+            "complete": true,
+            "pools": []
+          }
+        },
+        "request": {
+          "cash_amount_in": "1000000000",
+          "share_amount_in": "1000000000"
+        },
+        "source": "Curve Ethereum onchain registry and pool reads",
+        "status": "no_indexed_candidate"
+      },
+      "sha256": "42c33faa5e2d8ed0c0113b00c5cd75661580429d3e15c901be621e0e02bafa88"
+    },
+    {
+      "id": "0687c3bc684949d88833ed04a56a256a",
+      "saved": "2026-11-29T09:33:06+00:00",
+      "kind": "arc_incumbent_quote",
+      "payload": {
+        "amount_in": "1000000000",
+        "amount_out": "1191075430",
+        "block": {
+          "hash": "0xb9169ff148e2fed4ef7c67462300868e1effb148449fc0c181aae7f58a141097",
+          "number": 33736030,
+          "timestamp": 1795944805
+        },
+        "cash": "0x3600000000000000000000000000000000000000",
+        "chain_id": 5042,
+        "deployment_source": "https://developers.uniswap.org/deployments?chain=Arc",
+        "direction": "share_to_cash",
+        "fee": 500,
+        "hook": "0x0000000000000000000000000000000000000000",
+        "manager": "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+        "observed_at_utc": "2026-11-29T09:33:06.016351+00:00",
+        "pool_id": "0x6bfa4b94d586c160abe60c9d344421a7f6efe8452b34af284f19fb92f83d0cb1",
+        "quote_gas_estimate": "41729",
+        "quoter": "0x8Dc178eFB8111BB0973Dd9d722ebeFF267c98F94",
+        "reason": null,
+        "revert_data": null,
+        "rpc_endpoints": [
+          "https://rpc.mainnet.arc.io",
+          "https://arc.nodely.dev"
+        ],
+        "runtime_keccak": {
+          "0x0dC6b79F3c3854E4d74514fD4d29BE6c96Beee39": "0xc91c79f8c922a0c3a31f130aa8199c2f9ae03027ac49f2ad759dde9cb8b1dd61",
+          "0x3600000000000000000000000000000000000000": "0xc9987bd3af6b26a030951faa7eacc017b68343aeedf3ce5fe68f821c4b93939d",
+          "0x8366a39CC670B4001A1121B8F6A443A643e40951": "0xbd3881180b547f5fe817545743cfb4343e96b1bc6640dcd70c106b0066e95626",
+          "0x8Dc178eFB8111BB0973Dd9d722ebeFF267c98F94": "0xd707b1da8cb165e5ea35a3b4450d971eb562ec171e23492aa117036b78a868f6",
+          "0xF3334192D15450CdD385c8B70e03f9A6bD9E673b": "0x7d9c591e0956fd89d98feb4ffcfe8bf1f7a62bd485edd979fa21d104b49878a6"
+        },
+        "scope": "Read-only Arc known-pool exact-input quote before transaction cost. No wallet, transfer, bridge, hosted listing or execution.",
+        "share": "0x0dC6b79F3c3854E4d74514fD4d29BE6c96Beee39",
+        "state": {
+          "lp_fee": 500,
+          "protocol_fee": 512125,
+          "sqrt_price_x96": "86494199579990707050525362283",
+          "tick": 1754
+        },
+        "state_view": "0xF3334192D15450CdD385c8B70e03f9A6bD9E673b",
+        "status": "quoted",
+        "tick_spacing": 5,
+        "token_decimals": 6,
+        "token_in": "0x0dC6b79F3c3854E4d74514fD4d29BE6c96Beee39",
+        "token_out": "0x3600000000000000000000000000000000000000"
+      },
+      "sha256": "5984a0c8e272e0d3173aeaad0492ae3a14c11cfe0a3fbbea644365ba2d6f0eb1"
+    }
+  ]
+}

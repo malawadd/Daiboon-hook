@@ -1,4 +1,6 @@
 """Draft mandate records, optimistic edits and a reproducible operating-cost scenario."""
+from product_journal import connect as connect_product_journal
+
 from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
@@ -90,7 +92,7 @@ class Mandates:
             CREATE INDEX IF NOT EXISTS review_mandate ON sponsor_reviews(mandate_id,revision);
             """)
     def connect(self):
-        db = sqlite3.connect(self.path,timeout=10)
+        db = connect_product_journal(self.path, tables=('revisions', 'operations', 'observations', 'journey_records', 'operating_statements', 'sponsor_reviews'),timeout=10)
         db.row_factory = sqlite3.Row
         return db
     @staticmethod

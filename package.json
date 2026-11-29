@@ -1,11 +1,49 @@
 {
   "name": "daiboon",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "Issuer-funded Uniswap v4 market commissioning",
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "description": "Daiboon desktop workspace for issuer-funded Uniswap v4 markets",
   "scripts": {
-    "dev": "python operator-desk/server.py",
+    "dev": "node scripts/desktop.mjs",
+    "start": "node scripts/desktop.mjs --production",
+    "dev:legacy": "python operator-desk/server.py",
+    "build": "npm run build --workspace web",
+    "check": "npm run check --workspace web",
+    "test:convex": "vitest run convex",
     "test": "python -m unittest discover -s operator-desk/tests",
-    "test:contracts": "npm --prefix contracts test"
+    "test:contracts": "npm --prefix contracts test",
+    "test:desktop": "node --test web/test/desktop.test.mjs",
+    "test:chain": "node --test chain-adapter/standard.test.mjs",
+    "test:staging": "node scripts/staging.test.mjs",
+    "test:worker": "node worker/lifecycle.test.mjs",
+    "test:concurrency": "node worker/concurrency.test.mjs",
+    "test:migration": "node worker/migration.test.mjs && node worker/product-journal.test.mjs",
+    "test:v14": "node runtime-v14/check.mjs",
+    "start:staging": "node scripts/staging.mjs",
+    "start:execution": "node scripts/execution-service.mjs",
+    "start:worker": "node worker/main.ts",
+    "index:chain": "node chain-adapter/read.mjs",
+    "preflight:chain": "node chain-adapter/preflight.mjs",
+    "relay:private": "node chain-adapter/relay.mjs",
+    "backup": "node worker/backup.mjs",
+    "migrate": "node worker/migrate.mjs"
+  },
+  "dependencies": {
+    "convex": "1.51.0",
+    "jose": "6.2.18"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "convex-test": "0.0.75",
+    "typescript": "~5.9.3",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.17"
   }
 }

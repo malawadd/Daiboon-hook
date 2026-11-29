@@ -1,4 +1,6 @@
 """Manage registered local capital owners and their separately held test wallets."""
+from product_journal import connect as connect_product_journal, journal_configured
+
 from contextlib import closing
 import hashlib
 import re
@@ -24,13 +26,23 @@ def check_registered(db,role):
         raise ValueError('Select a registered issuer capital owner')
 
 
+def registered_issuer(database, role):
+    if not named_role(role):
+        raise ValueError('Select a registered issuer capital owner')
+    with closing(connect_product_journal(database, tables=('issuer_accounts',))) as db:
+        owner = db.execute('SELECT name,address FROM issuer_accounts WHERE role=?', (role,)).fetchone()
+    if not owner:
+        raise ValueError('Select a registered issuer capital owner')
+    return {'role': role, 'name': owner[0], 'address': owner[1]}
+
+
 class IssuerAccounts:
     def __init__(self,database,node):
         self.database,self.node=database,node
-        with closing(sqlite3.connect(database)) as db,db:prepare_tables(db)
+        with closing(connect_product_journal(database, tables=('issuer_accounts',))) as db,db:prepare_tables(db)
 
     def _connect(self):
-        db=sqlite3.connect(self.database,timeout=30);db.row_factory=sqlite3.Row
+        db=connect_product_journal(self.database, tables=('issuer_accounts',),timeout=30);db.row_factory=sqlite3.Row
         return db
 
     def list(self):
@@ -40,8 +52,15 @@ class IssuerAccounts:
                 path=self.node.directory/'network.json'
                 if path.exists():builtin=json.loads(path.read_bytes()).get('roles',{})
         with closing(self._connect()) as db:
-            if not builtin and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commissions'").fetchone():
-                for record, in db.execute('SELECT state FROM commissions ORDER BY rowid DESC'):
+            if not builtin:
+                if journal_configured():
+                    from commission_journal import open_journal
+                    states = (state for state, _ in open_journal(self.database).states())
+                elif db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commissions'").fetchone():
+                    states = (record for record, in db.execute('SELECT state FROM commissions ORDER BY rowid DESC'))
+                else:
+                    states = ()
+                for record in states:
                     market=json.loads(record).get('market')
                     if market:
                         builtin=market['roles']

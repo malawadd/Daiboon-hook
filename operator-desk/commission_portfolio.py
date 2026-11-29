@@ -1,16 +1,10 @@
 """Portfolio view of issuer terms, verified service payables and outstanding decisions."""
 import json
-import sqlite3
-from contextlib import closing
+from commission_journal import open_journal
 
 def portfolio(database):
-    with closing(sqlite3.connect(database)) as db:
-        db.execute("BEGIN")
-        rows = db.execute("""SELECT c.state, EXISTS(SELECT 1 FROM commission_commands o
-                            WHERE o.commission_id=c.id AND o.status='pending')
-                            FROM commissions c ORDER BY c.rowid DESC""").fetchall()
     cards, obligations = [], {}
-    for state, pending in rows:
+    for state, pending in open_journal(database).states():
         w = json.loads(state)
         r, market, service = w['request'], w['market'], w['service']
         item = {'id':w['id'], 'revision':w['revision'], 'status':w['status'], 'title':r['title'],

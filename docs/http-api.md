@@ -2,6 +2,22 @@
 
 The issuer desk binds to loopback. It serves JSON and requires same-origin writes. The trader and invited supplier have separate listeners. All amounts in the commissioned test markets are decimal strings in six-decimal base units.
 
+## Desktop workspace
+
+The issuer listener exposes the following Convex-backed routes. The default development listener is `http://127.0.0.1:5173`. The private staging ingress also requires a verified portal identity. Credentials stay on the server.
+
+- `GET /api/workspace/drafts` lists drafts. Save the mode, current step and form values with `POST /api/workspace/drafts`. Use the returned ID and revision for subsequent edits.
+- `POST /api/workspace/drafts/submit` uses a stable token and expected revision to enqueue the final normalized terms. A completed draft retains a link to its market.
+- `GET /api/workspace/commands` lists recent command attempts and outcomes. The optional `worker` field identifies the process that handled the latest attempt. `POST /api/workspace/commands` with the command ID requests reconciliation of an uncertain result.
+- `GET /api/workspace/live` streams updates to draft revisions, market revisions and command status using server-sent events.
+- `GET /api/workspace/chain` lists indexed deployments. Add `?stream=ID` for the latest 100 canonical events from that stream.
+
+## V14 integrations
+
+Read `GET /api/integrations` for the original Base capture, steps and live lab status. Launch with `POST /api/integration-launch` and `{"workspace":"base"}` or `{"workspace":"safe"}`. Use `/api/lab/base/` and `/api/lab/safe/` for the corresponding private API after readiness. Base mutations retain the workbench CSRF token and original job identity. For Safe statements, retain the exact original response bytes for export and restore. Converting large EVM integers through JavaScript numbers can invalidate the statement digest.
+
+Use `/api/commission-adapters` and `/api/commission-adapter-check` for deployment-specific rights. `/api/primary`, `/api/incumbent`, `/api/arc-quote` and `/api/hosted` request public observations. Hosted Standard and Guidestar require server-side `HOOK_RPC_URL`, `HOOK_CHAIN_PROFILE` and `UNISWAP_API_KEY`. The profile must identify the supported public Ethereum deployment. Recorded Maple and Curve results are available through `/api/primary-sample`, `/api/incumbent-sample` and `/api/incumbent-adjacent`.
+
 ## Issuer desk
 
 - `GET /api/commission-portfolio` lists commissioned markets, coverage and provider obligations.

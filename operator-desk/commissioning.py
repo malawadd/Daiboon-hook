@@ -10,13 +10,16 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from threading import Lock
 import time
 import zlib
 from uuid import uuid4
+from weakref import WeakValueDictionary
 
 from evm_hash import keccak256
 from mandates import Conflict, canonical
 from provider_offers import bind_identity, build_challenge, recover, wallet_address
+from commission_journal import ConvexCommissionJournal, use_convex
 
 
 def _now():
@@ -240,7 +243,51 @@ def _config(w):
                 minFee=500,maxFee=10000,initialFee=3000,minTick=-12000,maxTick=12000)
 
 
+def _new_commission(request):
+    term={key:request[key] for key in ('term_seconds','service_budget')}
+    return dict(id=uuid4().hex,revision=1,epoch=0,status='requested',request=request,term=term,market=None,qualifications={},
+                selection=None,pending_roles=[],service=_project(None),consents=[],outage=None,last_quote=None,comparison=None,
+                offers=[_offer(request,term,key) for key in POLICIES],
+                history=[{'revision':1,'action':'create','role':request['issuer'],'recorded_at':_now(),'receipts':[],
+                          'result':{'evidence':'Local request only. Reference suppliers, capital and buyer are synthetic.'}}])
+
+
+def _bind_signed_offer(w,ch,sig):
+    offer=_import_offer(w['request'],w['term'],ch['role'],ch['offer'])
+    if any(o['id']==offer['id'] for o in w['offers']):raise Conflict('Offer identifier already in use')
+    identity={k:ch[k] for k in ('provider_wallet','execution_mode','execution_wallet','challenge_id','message','request_sha256')}
+    identity.update(signature=sig.lower(),signed_revision=ch['revision'],signed_offer_sha256=ch['offer_sha256'])
+    bind_identity(offer,identity)
+    w['offers'].append(offer)
+    body=dict(action='submit_provider_offer',role=ch['role'],revision=ch['revision'],token='signed-offer:'+ch['challenge_id'])
+    result=dict(offer_id=offer['id'],provider_wallet=ch['provider_wallet'],offer_sha256=offer['sha256'],reasons=offer['reasons'])
+    return body,result
+
+
+def _advance(w,b,result,receipts):
+    proof=None
+    if b['action']=='compare':
+        raw=canonical(result).encode()
+        fingerprint=hashlib.sha256(raw).hexdigest()
+        proof=dict(digest=fingerprint,report=zlib.compress(raw))
+        w['comparison']['sha256']=fingerprint
+        result=w['comparison']
+    w['revision']+=1
+    row=dict(revision=w['revision'],action=b['action'],role=b['role'],recorded_at=_now(),requestId=w['id']+':'+b['token'],
+             body={k:v for k,v in b.items() if k not in ('token','consent_id','id','raw_transaction')},receipts=receipts,result=result)
+    if w['market']:
+        row.update(block=w['market']['blockNumber'],block_hash=w['market']['blockHash'],
+                   network_identity=w['market']['networkIdentity'],market_id=w['market']['id'])
+    w['history'].append(row)
+    return dict(state=canonical(w),response=canonical(_public(w)),proof=proof,status=w['status'])
+
+
 class Commissioning:
+    def __new__(cls,*args,**kwargs):
+        if cls is Commissioning and use_convex():
+            return object.__new__(_ConvexCommissioning)
+        return object.__new__(cls)
+
     def __init__(self,path,run=None,consent_check=None):
         self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True)
         self.run=run;self.consent_check=consent_check
@@ -304,12 +351,7 @@ class Commissioning:
             prior=self._prior(db,token,digest)
             if prior:return json.loads(prior[1])
             check_registered(db,r['issuer'])
-            term={k:r[k] for k in ('term_seconds','service_budget')}
-            w=dict(id=uuid4().hex,revision=1,epoch=0,status='requested',request=r,term=term,market=None,qualifications={},
-                   selection=None,pending_roles=[],service=_project(None),consents=[],outage=None,last_quote=None,comparison=None,
-                   offers=[_offer(r,term,k) for k in POLICIES],
-                   history=[{'revision':1,'action':'create','role':r['issuer'],'recorded_at':_now(),'receipts':[],
-                             'result':{'evidence':'Local request only. Reference suppliers, capital and buyer are synthetic.'}}])
+            w=_new_commission(r)
             if named_role(r['issuer']):
                 owner=db.execute('SELECT name,address FROM issuer_accounts WHERE role=?',(r['issuer'],)).fetchone()
                 w['capital_owner']={'role':r['issuer'],'name':owner[0],'address':owner[1]}
@@ -362,17 +404,10 @@ class Commissioning:
             pending=db.execute("SELECT 1 FROM commission_commands WHERE commission_id=? AND status='pending'",(w['id'],)).fetchone()
             if pending or w['status']!='requested' or w['revision']!=ch['revision'] or _hash(w['request'])!=ch['request_sha256']:
                 raise Conflict('Issuer request changed or has a pending operation; request a fresh challenge')
-            offer=_import_offer(w['request'],w['term'],ch['role'],ch['offer'])
-            if any(o['id']==offer['id'] for o in w['offers']):raise Conflict('Offer identifier already in use')
-            identity={k:ch[k] for k in ('provider_wallet','execution_mode','execution_wallet','challenge_id','message','request_sha256')}
-            identity.update(signature=sig.lower(),signed_revision=ch['revision'],signed_offer_sha256=ch['offer_sha256'])
-            bind_identity(offer,identity)
-            w['offers'].append(offer)
-            b=dict(action='submit_provider_offer',role=ch['role'],revision=ch['revision'],token='signed-offer:'+ch['challenge_id'])
+            b,offer_result=_bind_signed_offer(w,ch,sig)
             digest=_hash(ch)
             db.execute('INSERT INTO commission_commands VALUES (?,?,?,NULL,?)',(b['token'],w['id'],digest,'pending'))
-            result=self._commit(db,w,b,digest,dict(offer_id=offer['id'],provider_wallet=ch['provider_wallet'],
-                                                  offer_sha256=offer['sha256'],reasons=offer['reasons']),[])
+            result=self._commit(db,w,b,digest,offer_result,[])
             db.execute('UPDATE provider_challenges SET signature=?,response=? WHERE id=?',(sig.lower(),canonical(result),ch['challenge_id']))
             return result
 
@@ -397,7 +432,8 @@ class Commissioning:
     def settle_wallet_order(self,identifier,body):
         return self._act(identifier,body,provider=False,wallet_order=True)
 
-    def _act(self,identifier,body,*,provider,customer=False,wallet_order=False):
+    @staticmethod
+    def _action_identity(identifier,body,provider,customer,wallet_order):
         if not isinstance(body,dict):raise ValueError('Expected a commission action')
         if body.get('id',identifier)!=identifier:raise ValueError('Conflicting commission identity')
         if (body.get('action') in ('provider_prepare','provider_submit'))!=provider:
@@ -406,7 +442,10 @@ class Commissioning:
             raise ValueError('Submit externally signed orders via the customer portal')
         if ('customer_ticket' in body) != customer or customer and (body.get('role'),body.get('action')) != ('trader','trade'):
             raise ValueError('Use a saved trader quote for a customer order')
-        token=_token(body);digest=_hash(['act',identifier,body])
+        return _token(body),_hash(['act',identifier,body])
+
+    def _act(self,identifier,body,*,provider,customer=False,wallet_order=False):
+        token,digest=self._action_identity(identifier,body,provider,customer,wallet_order)
         with closing(self._db()) as db,db:
             db.execute('BEGIN IMMEDIATE')
             prior=self._prior(db,token,digest)
@@ -424,19 +463,32 @@ class Commissioning:
                 native,w=map(json.loads,prepared)
             else:
                 native,local_result=self._prepare(w,body)
-                if native is not None and self.run is None:raise ValueError('A private commissioning runtime is required')
                 if prior:
                     db.execute("UPDATE commission_commands SET status='pending' WHERE token=?",(token,))
                 else:
                     db.execute('INSERT INTO commission_commands VALUES (?,?,?,NULL,?)',(token,identifier,digest,'pending'))
                 if native is None:
                     return self._commit(db,w,body,digest,local_result,[])
-                if w['consents'] and w['consents'][-1]['revision']==w['revision']:
-                    expires=w['consents'][-1]['evidence'].get('expires')
-                    if type(expires) is not int:raise ValueError('Verified issuer consent expiry is missing')
-                    native['issuerConsentExpires']=expires
+                self._attach_consent(w,native)
                 db.execute('INSERT OR REPLACE INTO commission_preparations VALUES (?,?,?)',
                            (token,canonical(native),canonical(w)))
+        result=self._run_native(identifier,token,native,lambda: self._clear(token))
+        with closing(self._db()) as db,db:
+            db.execute('BEGIN IMMEDIATE')
+            prior=self._prior(db,token,digest)
+            if prior and prior[2]=='done':return json.loads(prior[1])
+            self._apply(w,body,result)
+            return self._commit(db,w,body,digest,result.get('result',{}),result.get('receipts',[]))
+
+    def _attach_consent(self,w,native):
+        if self.run is None:raise ValueError('A private commissioning runtime is required')
+        if w['consents'] and w['consents'][-1]['revision']==w['revision']:
+            expires=w['consents'][-1]['evidence'].get('expires')
+            if type(expires) is not int:raise ValueError('Verified issuer consent expiry is missing')
+            native['issuerConsentExpires']=expires
+
+    def _run_native(self,identifier,token,native,rollback):
+        if self.run is None:raise ValueError('A private commissioning runtime is required')
         native['requestId']=identifier+':'+token
         # Persist the operation identity before touching the private chain. If the process
         # goes away, the same token retrieves the runtime's original verified result.
@@ -444,21 +496,16 @@ class Commissioning:
             result=self.run(native)
         except Exception as exc:
             if getattr(exc,'rolled_back',False):
-                self._clear(token)
+                rollback()
             raise
         if not isinstance(result,dict) or not result.get('ok'):
             detail=result.get('error','') if isinstance(result,dict) else ''
             message=str(detail.get('message','') if isinstance(detail,dict) else detail)[:400]
             if isinstance(result,dict) and result.get('outcome')=='rolled_back':
-                self._clear(token)
+                rollback()
                 raise ValueError('Private runtime refused the action and restored the prior state. '+message)
             raise ValueError('The operation outcome is uncertain. Reconcile using its original token. '+message)
-        with closing(self._db()) as db,db:
-            db.execute('BEGIN IMMEDIATE')
-            prior=self._prior(db,token,digest)
-            if prior and prior[2]=='done':return json.loads(prior[1])
-            self._apply(w,body,result)
-            return self._commit(db,w,body,digest,result.get('result',{}),result.get('receipts',[]))
+        return result
 
     def _clear(self,token):
         with closing(self._db()) as db,db:
@@ -467,26 +514,16 @@ class Commissioning:
                        "(SELECT 1 FROM commission_commands WHERE token=? AND status='rolled_back')",(token,token))
 
     def _commit(self,db,w,b,digest,result,receipts):
-        if b['action']=='compare':
-            raw=canonical(result).encode()
-            fingerprint=hashlib.sha256(raw).hexdigest()
+        completed=_advance(w,b,result,receipts)
+        if completed['proof']:
+            proof=completed['proof']
             db.execute('INSERT OR IGNORE INTO commission_comparisons VALUES (?,?,?)',
-                       (w['id'],fingerprint,zlib.compress(raw)))
-            w['comparison']['sha256']=fingerprint
-            result=w['comparison']
-        w['revision']+=1
-        row=dict(revision=w['revision'],action=b['action'],role=b['role'],recorded_at=_now(),requestId=w['id']+':'+b['token'],
-                 body={k:v for k,v in b.items() if k not in ('token','consent_id','id','raw_transaction')},receipts=receipts,result=result)
-        if w['market']:
-            row.update(block=w['market']['blockNumber'],block_hash=w['market']['blockHash'],
-                       network_identity=w['market']['networkIdentity'],market_id=w['market']['id'])
-        w['history'].append(row)
-        db.execute('UPDATE commissions SET state=? WHERE id=?',(canonical(w),w['id']))
-        payload=_public(w)
+                       (w['id'],proof['digest'],proof['report']))
+        db.execute('UPDATE commissions SET state=? WHERE id=?',(completed['state'],w['id']))
         db.execute('DELETE FROM commission_preparations WHERE token=?',(b['token'],))
         db.execute("UPDATE commission_commands SET response=?,status='done' WHERE token=? AND digest=?",
-                   (canonical(payload),b['token'],digest))
-        return payload
+                   (completed['response'],b['token'],digest))
+        return json.loads(completed['response'])
 
     def _prepare(self,w,b):
         a=b.get('action');role=b.get('role');r=w['request'];m=w['market']
@@ -733,6 +770,143 @@ class Commissioning:
             w['status']='recovered'
         if w['status']=='recovered' and int(w['service']['escrow_balance'])==0 and int(w['service']['unpaid'])==0:
             w['status']='closed'
+
+
+class _ConvexCommissioning(Commissioning):
+    """Run the native workflow with durable, revision-checked Convex transitions."""
+
+    def __init__(self,path,run=None,consent_check=None):
+        self.path=Path(path)
+        self.run,self.consent_check=run,consent_check
+        self.journal=ConvexCommissionJournal(self.path)
+        self.journal.import_legacy()
+        self._request_locks=WeakValueDictionary()
+        self._request_locks_guard=Lock()
+
+    def list(self):
+        return {'requests':list(self.journal.summaries())}
+
+    def get(self,identifier):
+        raw,pending=self.journal.read_state(identifier)
+        if raw is None:raise KeyError('Unknown commission')
+        return dict(_public(json.loads(raw)),pending_token=pending)
+
+    def comparison(self,identifier,digest):
+        if not isinstance(digest,str) or not re.fullmatch(r'[0-9a-f]{64}',digest):
+            raise ValueError('Provide the comparison SHA-256')
+        report=self.journal.report(identifier,digest)
+        if report is None:raise KeyError('Unknown comparison for this commission')
+        raw=zlib.decompress(report)
+        if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('Saved comparison checksum mismatch')
+        return json.loads(raw)
+
+    @staticmethod
+    def _saved(prior,digest,message='Request token already identifies different inputs'):
+        if prior and prior['digest']!=digest:raise Conflict(message)
+        return prior
+
+    def create(self,body):
+        token=_token(body);request=_request(body);digest=_hash(['create',body])
+        prior=self._saved(self.journal.command(token),digest)
+        if prior:return json.loads(prior['response'])
+        w=_new_commission(request)
+        if named_role(request['issuer']):
+            from issuer_accounts import registered_issuer
+            w['capital_owner']=registered_issuer(self.path,request['issuer'])
+        return json.loads(self.journal.create(token=token,digest=digest,identifier=w['id'],state=canonical(w),
+                          response=canonical(_public(w)),title=request['title'],issuer=request['issuer'],status=w['status']))
+
+    def provider_challenge(self,body):
+        fields={'id','revision','token','role','provider_wallet','execution_mode','offer'}
+        if not isinstance(body,dict) or set(body)!=fields:raise ValueError('Invalid provider challenge fields')
+        token=_token(body);digest=_hash(body)
+
+        def existing():
+            return self._saved(self.journal.challenge(token=token),digest,'Challenge token already identifies different terms')
+
+        prior=existing()
+        if prior:return json.loads(prior['payload'])
+        raw,_=self.journal.read_state(body['id'])
+        if raw is None:raise KeyError('Unknown commission')
+        w=json.loads(raw)
+        if type(body['revision']) is not int or w['revision']!=body['revision'] or w['status']!='requested':
+            prior=existing()
+            if prior:return json.loads(prior['payload'])
+            raise Conflict('Request is closed or its revision has changed')
+        role=_one(body['role'],('operator','operator3'),'commercial role')
+        offer=_import_offer(w['request'],w['term'],role,body['offer'])
+        if any(o['id']==offer['id'] for o in w['offers']):raise Conflict('Offer identifier already in use')
+        ch=build_challenge(w,body,offer,_hash)
+        return json.loads(self.journal.create_challenge(token=token,digest=digest,identifier=body['id'],
+                          revision=w['revision'],challenge=ch['challenge_id'],expires=ch['expires_at'],payload=canonical(ch)))
+
+    def provider_challenge_info(self,challenge_id):
+        row=self.journal.challenge(challenge=challenge_id)
+        if not row:raise KeyError('Unknown provider challenge')
+        return json.loads(row['payload'])
+
+    def submit_provider_offer(self,body):
+        if not isinstance(body,dict) or set(body)!={'challenge_id','signature'}:raise ValueError('Supply challenge_id and signature')
+        challenge_id=body['challenge_id'];sig=body['signature']
+        row=self.journal.challenge(challenge=challenge_id)
+        if not row:raise KeyError('Unknown provider challenge')
+        ch=json.loads(row['payload'])
+        recover(ch,sig)
+        if row['response']:return json.loads(row['response'])
+        raw,pending=self.journal.read_state(ch['id'])
+        if raw is None:raise KeyError('Unknown commission')
+        w=json.loads(raw)
+        if (int(time.time())>=ch['expires_at'] or pending or w['status']!='requested' or
+                w['revision']!=ch['revision'] or _hash(w['request'])!=ch['request_sha256']):
+            prior=self.journal.challenge(challenge=challenge_id)
+            if prior['response']:return json.loads(prior['response'])
+            if int(time.time())>=ch['expires_at']:raise Conflict('Provider challenge expired; request a fresh challenge')
+            raise Conflict('Issuer request changed or has a pending operation; request a fresh challenge')
+        command,result=_bind_signed_offer(w,ch,sig)
+        completed=_advance(w,command,result,[])
+        completed.pop('proof')
+        return json.loads(self.journal.submit_challenge(identifier=ch['id'],revision=ch['revision'],token=command['token'],
+                          digest=_hash(ch),challenge=challenge_id,signature=sig.lower(),**completed))
+
+    def _act(self,identifier,body,*,provider,customer=False,wallet_order=False):
+        token,digest=self._action_identity(identifier,body,provider,customer,wallet_order)
+        # A duplicate HTTP delivery must observe the previous attempt's journal transition
+        # after native execution, including rollback, before it can run the same token again.
+        with self._request_locks_guard:
+            lock=self._request_locks.get((identifier,token))
+            if lock is None:
+                lock=Lock()
+                self._request_locks[identifier,token]=lock
+        with lock:
+            return self._execute(identifier,body,token,digest)
+
+    def _execute(self,identifier,body,token,digest):
+        identity=dict(identifier=identifier,token=token,digest=digest)
+        prior,raw,pending=self.journal.operation(**identity)
+        if prior and prior['status']=='done':return json.loads(prior['response'])
+        if raw is None:raise KeyError('Unknown commission')
+        w=json.loads(raw)
+        if type(body.get('revision')) is not int or body['revision']!=w['revision']:
+            raise Conflict('Commission revision changed. Refresh before proceeding.')
+        if pending and pending!=token:
+            raise Conflict('Reconcile the outstanding command with its original token before another action')
+        identity['revision']=w['revision']
+        if not prior or prior['status']!='pending':
+            native,local_result=self._prepare(w,body)
+            if native is None:
+                prior=self.journal.start(**identity,completed=_advance(w,body,local_result,[]))
+            else:
+                self._attach_consent(w,native)
+                prior=self.journal.start(**identity,prepared=dict(native=canonical(native),working=canonical(w),attempt=uuid4().hex))
+        if prior['status']=='done':return json.loads(prior['response'])
+        if not prior['native'] or not prior['working'] or not prior['attempt']:
+            raise Conflict('Missing persisted command preparation')
+        native,w=json.loads(prior['native']),json.loads(prior['working'])
+        attempt=prior['attempt']
+        result=self._run_native(identifier,token,native,lambda: self.journal.rollback(token=token,digest=digest,attempt=attempt))
+        self._apply(w,body,result)
+        completed=_advance(w,body,result.get('result',{}),result.get('receipts',[]))
+        return json.loads(self.journal.finish(**identity,attempt=attempt,**completed))
 
 
 def _parameters(p,cap):

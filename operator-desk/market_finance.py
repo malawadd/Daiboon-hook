@@ -1,11 +1,10 @@
 """Build each issuer's statement from retained contract observations and mined receipt logs."""
 from collections import defaultdict
-from contextlib import closing
 import hashlib
 import json
 import re
-import sqlite3
 
+from commission_journal import open_journal
 from commissioning import _project
 from evm_hash import keccak256
 from mandates import canonical
@@ -184,46 +183,44 @@ class MarketFinance:
 
     def catalog(self):
         rows = []
-        with closing(sqlite3.connect(self.database)) as db:
-            for raw, in db.execute("SELECT state FROM commissions ORDER BY rowid"):
-                w = json.loads(raw)
-                m = w.get('market')
-                if not m:
-                    continue
-                payees = {a['provider'].lower():a['role'] for a in m['service']['agreements']}
-                rows.append({'id':w['id'],'title':w['request']['title'],'issuer':w['request']['issuer'],'status':w['status'],
-                             'revision':w['revision'],'payees':payees,'symbol':m['symbol'], 'pool_id':m['poolId'],
-                             'periods':[{'revision':h['revision'],'action':h['action'],'recorded_at':h['recorded_at']}
-                                        for h in w['history']]})
+        for raw,_ in open_journal(self.database).states(newest=False):
+            w = json.loads(raw)
+            m = w.get('market')
+            if not m:
+                continue
+            payees = {a['provider'].lower():a['role'] for a in m['service']['agreements']}
+            rows.append({'id':w['id'],'title':w['request']['title'],'issuer':w['request']['issuer'],'status':w['status'],
+                         'revision':w['revision'],'payees':payees,'symbol':m['symbol'], 'pool_id':m['poolId'],
+                         'periods':[{'revision':h['revision'],'action':h['action'],'recorded_at':h['recorded_at']}
+                                    for h in w['history']]})
         return {'markets':rows}
 
     @staticmethod
-    def _historical_market(db, w, number):
+    def _historical_market(journal, w, number):
         if number == w['revision']:
             return w['market']
         if number < 1 or not any(h['action']=='provision' and h['revision']<=number for h in w['history']):
             return None
         event = next(h for h in w['history'] if h['revision']==number)
         token = event['requestId'].removeprefix(w['id']+':')
-        row = db.execute("SELECT json_extract(response,'$.market'),json_extract(response,'$.revision') FROM commission_commands WHERE commission_id=? AND token=? AND status='done'",
-                         (w['id'],token)).fetchone()
-        if row is None or row[1] != number or not row[0]:
+        row = journal.command(token)
+        snapshot = json.loads(row['response']) if row and row['identifier']==w['id'] and row['status']=='done' else {}
+        if snapshot.get('revision') != number or not snapshot.get('market'):
             raise ValueError('The requested historical market snapshot is unavailable')
-        return json.loads(row[0])
+        return snapshot['market']
 
     def statement(self, identifier, first=None, last=None, provider=None):
-        with closing(sqlite3.connect(self.database)) as db:
-            db.execute('BEGIN')
-            row = db.execute('SELECT state FROM commissions WHERE id=?',(identifier,)).fetchone()
-            if not row:
-                raise KeyError('Unknown commission')
-            w = json.loads(row[0])
-            lower = revision(first,1,w['revision'])
-            upper = revision(last,w['revision'],w['revision'])
-            if lower > upper:
-                raise ValueError('The first revision must precede or equal the last')
-            before = self._historical_market(db,w,lower-1)
-            m = self._historical_market(db,w,upper)
+        journal = open_journal(self.database)
+        raw,_ = journal.read_state(identifier)
+        if raw is None:
+            raise KeyError('Unknown commission')
+        w = json.loads(raw)
+        lower = revision(first,1,w['revision'])
+        upper = revision(last,w['revision'],w['revision'])
+        if lower > upper:
+            raise ValueError('The first revision must precede or equal the last')
+        before = self._historical_market(journal,w,lower-1)
+        m = self._historical_market(journal,w,upper)
         if not m:
             raise ValueError('Choose an ending revision after the market was funded')
         if provider:

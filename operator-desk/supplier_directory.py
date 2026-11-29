@@ -1,9 +1,8 @@
 """Read commercial bids, funded agreements and native receipts from the same commission."""
 from collections import defaultdict
-from contextlib import closing
 import json
-import sqlite3
 
+from commission_journal import open_journal
 from market_finance import decoded_movements
 
 
@@ -105,13 +104,11 @@ class SupplierDirectory:
     def catalog(self):
         profiles = {}
         requested = []
-        with closing(sqlite3.connect(self.database)) as db:
-            db.execute('BEGIN')
-            for raw, in db.execute('SELECT state FROM commissions ORDER BY rowid'):
-                w=json.loads(raw)
-                if w['status']=='requested':
-                    requested.append(dict(id=w['id'],title=w['request']['title'],issuer=w['request']['issuer']))
-                add_workspace(profiles,w)
+        for raw,_ in open_journal(self.database).states(newest=False):
+            w=json.loads(raw)
+            if w['status']=='requested':
+                requested.append(dict(id=w['id'],title=w['request']['title'],issuer=w['request']['issuer']))
+            add_workspace(profiles,w)
         for p in profiles.values():
             groups = {}
             for m in p['mandates']:

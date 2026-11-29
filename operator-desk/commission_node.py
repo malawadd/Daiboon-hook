@@ -1,4 +1,4 @@
-"""Owned, loopback-only, persistent Anvil and serialized commissioning runtime."""
+"""Owned, loopback-only, persistent Anvil and guarded commissioning runtime."""
 from contextlib import contextmanager
 import gzip
 import importlib.util
@@ -43,12 +43,57 @@ def workspace_lock(directory):
         lock.close()
 
 
+class ChainAccess:
+    """Allow readers to share a committed head and reserve snapshots for one writer."""
+
+    def __init__(self):
+        self.condition = threading.Condition()
+        self.readers = 0
+        self.writer = None
+        self.depth = 0
+        self.waiting_writers = 0
+
+    def __enter__(self):
+        identity = threading.get_ident()
+        with self.condition:
+            if self.writer != identity:
+                self.waiting_writers += 1
+                try:
+                    self.condition.wait_for(lambda: self.writer is None and self.readers == 0)
+                    self.writer = identity
+                finally:
+                    self.waiting_writers -= 1
+            self.depth += 1
+        return self
+
+    def __exit__(self, *_):
+        with self.condition:
+            self.depth -= 1
+            if self.depth == 0:
+                self.writer = None
+                self.condition.notify_all()
+
+    @contextmanager
+    def read(self):
+        with self.condition:
+            if self.writer != threading.get_ident():
+                self.condition.wait_for(lambda: self.writer is None and not self.waiting_writers)
+            self.readers += 1
+        try:
+            yield
+        finally:
+            with self.condition:
+                self.readers -= 1
+                if not self.readers:
+                    self.condition.notify_all()
+
+
 class CommissionNode:
     def __init__(self, directory, rpc):
         self.directory = directory
         self.rpc = rpc
         self.url = f"http://127.0.0.1:{rpc.port}"
-        self.lock = threading.RLock()
+        self.lock = ChainAccess()
         self.unhealthy = False
 
     def checkpoint(self):
@@ -64,18 +109,17 @@ class CommissionNode:
         os.replace(tmp, self.directory / "chain.json")
 
     def run(self, payload):
+        from chain_runtime import run_action
+        if payload.get("action") in {"state", "quote"}:
+            with self.lock.read():
+                if self.unhealthy:
+                    raise RuntimeError("Chain checkpoint failed. Restart and reconcile the previous action.")
+                if (self.directory / "network.json").is_file() and not (self.directory / "inflight.json").exists():
+                    return run_action(payload, self.directory, self.url, readonly=True)
         with self.lock:
             if self.unhealthy:
                 raise RuntimeError("Chain checkpoint failed. Restart and reconcile the previous action.")
-            from chain_runtime import run_action
-            try:
-                return run_action(payload, self.directory, self.url)
-            finally:
-                try:
-                    self.checkpoint()
-                except Exception:
-                    self.unhealthy = True
-                    raise
+            return run_action(payload, self.directory, self.url)
 
 
 @contextmanager

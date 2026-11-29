@@ -1,9 +1,10 @@
 """The customer surface for the commissioned v4 market and its local test wallet."""
+from product_journal import connect as connect_product_journal, journal_configured
+
 from contextlib import closing
 import json
 import hashlib
 import re
-import sqlite3
 import time
 from uuid import uuid4
 
@@ -73,7 +74,16 @@ class TraderMarket:
             db.execute("CREATE INDEX IF NOT EXISTS trader_quotes_commission ON trader_quotes(commission_id)")
 
     def _db(self):
-        return sqlite3.connect(self.database,timeout=20)
+        return connect_product_journal(self.database, tables=('trader_quotes', 'trader_quote_refusals', 'customer_wallet_intents'),timeout=20)
+
+    def quote_market(self, quote_id):
+        if not isinstance(quote_id, str) or not ID.fullmatch(quote_id):
+            raise ValueError('Invalid quote ID')
+        with closing(self._db()) as db:
+            saved = db.execute('SELECT commission_id FROM trader_quotes WHERE id=?', (quote_id,)).fetchone()
+        if not saved:
+            raise KeyError('Unknown trader quote')
+        return saved[0]
 
     def markets(self):
         result=[]
@@ -177,9 +187,15 @@ class TraderMarket:
         try:
             w=self.commissions.settle_customer_quote(q['commission_id'],action)
         except (ValueError,Conflict) as exc:
-            with closing(self._db()) as db:
-                saved=db.execute('SELECT status FROM commission_commands WHERE token=?',(token,)).fetchone()
-            if saved and saved[0] in ('pending','done'):
+            if journal_configured():
+                from commission_journal import open_journal
+                saved = open_journal(self.database).command(token)
+                status = saved['status'] if saved else None
+            else:
+                with closing(self._db()) as db:
+                    saved=db.execute('SELECT status FROM commission_commands WHERE token=?',(token,)).fetchone()
+                status = saved[0] if saved else None
+            if status in ('pending','done'):
                 raise Conflict('Order needs reconciliation. Retry the same quote and minimum.') from exc
             message=str(exc)
             # Another action may already be in flight on this commission. Retrying this order can still succeed.

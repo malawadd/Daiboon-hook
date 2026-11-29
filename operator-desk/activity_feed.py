@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 
+from commission_journal import open_journal, use_convex
 from mandates import Conflict, canonical
 from market_finance import decoded_movements
 from trader_market import _trade, _transferred
@@ -94,12 +95,26 @@ class ActivityFeed:
     def catalog(self):
         return self.service.list()
 
+    @staticmethod
+    def _commission(journal,identifier):
+        saved,_=journal.read_state(identifier)
+        if saved is None:raise KeyError('Unknown commission')
+        w=json.loads(saved)
+        info={'id':w['id'],'title':w['request']['title'],'revision':w['revision'],'status':w['status'],
+              'pool_id':(w['market'] or {}).get('poolId'),'network':(w['market'] or {}).get('networkIdentity')}
+        return w,info
+
     def _read(self,identifier):
-        with closing(sqlite3.connect(self.database,timeout=20)) as db:
+        journal=open_journal(self.database)
+        w,info=self._commission(journal,identifier)
+        if use_convex():
+            from product_journal import connect
+            connection=connect(self.database, tables=('operator_cases','trader_quotes','trader_quote_refusals',
+                                                      'customer_wallet_intents','evaluation_reports'), timeout=20)
+        else:
+            connection=sqlite3.connect(self.database,timeout=20)
+        with closing(connection) as db:
             db.execute('BEGIN')
-            saved=db.execute('SELECT state FROM commissions WHERE id=?',(identifier,)).fetchone()
-            if not saved:raise KeyError('Unknown commission')
-            w=json.loads(saved[0])
             tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             events,receipts=tx_rows(w,w['history'])
             if 'operator_cases' in tables:
@@ -110,12 +125,11 @@ class ActivityFeed:
                                           'incident',change['status'],'desk_staff',case['title'],
                                           details=dict(case_id=case['id'],case_revision=change['revision'],staff_label=change['actor'],
                                                        assignee=change.get('assignee'),note=change['note'])))
-            attempts=db.execute("""SELECT c.digest,c.status,p.native FROM commission_commands c
-                  LEFT JOIN commission_preparations p ON p.token=c.token
-                  WHERE c.commission_id=? AND c.status IN ('pending','rolled_back')""",(identifier,))
-            for digest,status,native in attempts:
-                invocation=json.loads(native) if native else {}
-                events.append(row('command:'+digest,None,invocation.get('action','runtime_attempt'),'command',status,
+            for attempt in journal.attempts(identifier):
+                if attempt['status'] not in ('pending','rolled_back'):continue
+                digest=attempt['digest']
+                invocation=json.loads(attempt['native']) if attempt['native'] else {}
+                events.append(row('command:'+digest,None,invocation.get('action','runtime_attempt'),'command',attempt['status'],
                                   invocation.get('role','unrecorded'),
                                   'Private runtime command outcome',details={'command_digest':digest,'market_id':invocation.get('marketId')}))
             settled_orders={e['details']['order']['order_id'] for e in events if 'order' in e['details']}
@@ -154,8 +168,6 @@ class ActivityFeed:
                     events.append(row('report:'+report['id'],report['recorded_at'],'evaluate','rehearsal','evaluated',w['request']['issuer'],
                                       report['workload'],details=dict(candidate=report['candidate'],report_id=report['id'])))
         events.sort(key=lambda e:(e['at'] or '',e['revision'] or 0,e['block'] or 0,e['key']),reverse=True)
-        info={'id':w['id'],'title':w['request']['title'],'revision':w['revision'],'status':w['status'],
-              'pool_id':(w['market'] or {}).get('poolId'),'network':(w['market'] or {}).get('networkIdentity')}
         return info,events,receipts
 
     def feed(self,identifier,role=None,action=None,kind=None,cursor=None,status=None):
@@ -173,13 +185,14 @@ class ActivityFeed:
 
     def receipt(self,identifier,tx_hash):
         if not isinstance(tx_hash,str) or not TX.fullmatch(tx_hash):raise ValueError('Enter a 32-byte transaction hash')
-        info,_,receipts=self._read(identifier)
+        w,info=self._commission(open_journal(self.database),identifier)
+        _,receipts=tx_rows(w,w['history'])
         match=receipts.get(tx_hash.lower())
         if not match:raise KeyError('The selected market has no retained receipt for this hash')
         event,stored=match
         verification={'status':'stored','source':'commission_journal'}
         if self.node:
-            with self.node.lock:
+            with self.node.lock.read():
                 tx=self.node.rpc('eth_getTransactionReceipt',tx_hash)
                 block=self.node.rpc('eth_getBlockByNumber',hex(stored['blockNumber']),False)
             def logs_match(a,b):
