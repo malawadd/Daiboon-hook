@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance · Open Market Operators</title>
+<link rel="stylesheet" href="/nav.css"><link rel="stylesheet" href="/finance.css">
+<script src="/nav.js" defer></script><script src="/finance.js" defer></script></head>
+<body><div data-omo-nav></div><main class="finance-page">
+<header class="mast"><div><h1>Finance</h1><p>Trace issuer capital and operator payments for each commissioned market.</p></div>
+<div class="exports"><a id="handoff" download hidden>Download complete market dossier</a><button type="button" id="json" disabled>Export statement</button><button type="button" id="csv" disabled>Export CSV</button></div></header>
+<form id="filters"><label>Issuer<select id="issuer"></select></label><label>Market<select id="market" required></select></label>
+<label>Payee<select id="provider"></select></label><button type="button" id="reload">Refresh records</button>
+<details><summary>Statement period</summary><div class="period"><label>From revision<select id="first"></select></label>
+<label>Through revision<select id="last"></select></label><button type="submit">Apply period</button></div></details></form>
+<div id="feedback" role="status" aria-live="polite"></div>
+<div id="empty" hidden><h2>No funded markets</h2><p>Statements become available when a selected service receives funding.</p><a href="/commissioning.html">Open commissioning</a></div>
+<div id="statement" hidden>
+<section class="sheet"><header><h2 id="marketTitle"></h2><p id="range"></p><p id="evidence"></p></header>
+<div id="summary" class="metrics"></div><p class="small" id="scope"></p></section>
+<section><h2>Issuer capital</h2><p class="small">Position inventory uses the recorded pool price. Collected LP fees accrue to the vault and may already be included in inventory or withdrawals.</p>
+<div class="scroll"><table><caption>Market inventory at the closing observation</caption><thead><tr><th scope="col">Holding</th><th scope="col" id="assetHead">Asset</th><th scope="col" id="quoteHead">Quote</th></tr></thead><tbody id="inventory"></tbody></table></div><p><a id="recall">Review issuer recovery</a></p></section>
+<section><h2>Service agreements</h2><p id="payeeTotal"></p><div id="agreements"></div></section>
+<section id="customerSection"><h2>Customer settlements</h2><p class="small">Market-wide orders within the selected period. The pool swap and both customer token movements must match the same receipt. The output floor is in units of the token received.</p><div id="customerFills"></div></section>
+<section><h2>Statement movements</h2><p class="small">Funding, payments, withdrawals and collected fees are decoded from successful, retained contract receipts within the selected revisions.</p>
+<div id="flows"></div><div id="entries"></div></section><details><summary>Reconciliation and contract identities</summary><p id="residual"></p><pre id="identities"></pre></details>
+</div></main></body></html>

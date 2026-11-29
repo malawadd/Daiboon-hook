@@ -1,0 +1,33 @@
+{
+  "compiler": "Solidity 0.8.26 via IR, Cancun, optimizer 200",
+  "foundry": "1.7.1",
+  "v4_core": "1.0.2",
+  "artifacts": {
+    "PoolManager": "810795724a030a24ff9bb09280d81c3412de20845b0b524b11b3f47047d402a9",
+    "OperatorRegistry": "a72bce1a72d96f074f6cf731a6111990f1e869ac0f3c8c57da0740a9fc4fd092",
+    "DemoERC20": "35b3243b880f4ac044134ccadfa7ab655f0a7a1a238ad6e1f49e3aa50c2ba4a5",
+    "HookFactory": "bd6c67b1fa64465fd21ea6959e241031793162d839a5e275dff91c018cbb930a",
+    "MandateHook": "cb1d5227b44119b0bb002beaf4649c3918c4b82afa4f17e9f42ecca240e7807a",
+    "DemoSwapRouter": "28b9b992c7f22d90f9e88ed5ed0a87a562d4cee159bf22257eede26668d3805f",
+    "MarketLens": "827e643db59756fa5b1aa09e1858ad124df72e1c818327f23ac655b7bf1d8f8b",
+    "MarketDirectory": "68da97b7283986f012760a4c516d71d4c820e947fedd147e5fa3ea4980f73cd0",
+    "LaunchAsset": "646c3152b45e231b00c778b8df3dc636d5430faaae1836a03ddee2f9a572535d",
+    "IssuerVault": "5ec1e282116472baca1b23d5e5847ae11ce763dabf9cfef3d0ff4d89922803fb",
+    "ServiceEscrow": "e5e99c2abbbff17e6f14ee10adfdf7e107c867e12df346899f7049520a0301f4"
+  },
+  "sources": {
+    "src/IssuerVault.sol": "d4899060617e2458d23c6937aa8cb31f8691fe56cc976c88b91ce5186034bb39",
+    "src/MandateHook.sol": "5578dd352ae9345ed763005f105b79e2c10ad441ac521a8ba4e288c6f63fd188",
+    "src/MarketDirectory.sol": "b82c61ffd6c4655a2158c8573c02a258a11e830145cbba9a45dcf87c2de0dda9",
+    "src/OperatorRegistry.sol": "dfd9819b31ea7efe90d2c84f7e5c36f6ec8faaac9bbe8be81677e7582f2edca2",
+    "src/ServiceEscrow.sol": "c290b3a19d1703de2006e178544cf46cd3db1fa4e2238e6d456bb74b216a967e",
+    "src/TokenOps.sol": "7db95975f597558a02fd28a3342a150619fc36ac476e4469b61f6e4df76795e2",
+    "src/demo/DemoERC20.sol": "eac01f057a17bc61fe84fea2794e43f50ee6157f4a17d13fc63bd45fb029f28a",
+    "src/demo/DemoSwapRouter.sol": "2ba6456cb6adca90b7e39ae43bb0446e6ae99c76356ada750a3245f8bc9b03c1",
+    "src/demo/HookFactory.sol": "c31163408d3cff36d7a2b6e71dc4889f9f34b5669c43477be3e4478613c1055e",
+    "src/demo/LaunchAsset.sol": "7c478ceb7f002013ae252567a345f56ed5512fb6d65b1188931ec2fd4369f9d2",
+    "src/demo/MarketLens.sol": "2f0b6f73fb50e8dbf8f00d2a3dea6a6b542089a2a637d3e4b87fe75d55a0954b",
+    "package-lock.json": "15fb4a485b58fab1c1e4c68037327b1574ae1e03cfd0d6514794ee79925913b5",
+    "foundry.toml": "71dcfbfd4e5d98529dae67c4dc10e7b6d0a0c9ec2cf99eb2ff814cd51b88b88b"
+  }
+}

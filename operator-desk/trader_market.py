@@ -1,0 +1,281 @@
+"""The customer surface for the commissioned v4 market and its local test wallet."""
+from contextlib import closing
+import json
+import hashlib
+import re
+import sqlite3
+import time
+from uuid import uuid4
+
+from commissioning import _now, _uint
+from mandates import Conflict, canonical
+from provider_offers import wallet_address
+
+
+ID = re.compile(r"[0-9a-f]{32}")
+DIRECTIONS = {'asset_to_quote': 'quoteOut', 'quote_to_asset': 'quoteIn'}
+TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+
+
+def _view(w):
+    m = w['market']
+    reason = None
+    if w['status'] != 'active':
+        reason = 'The issuer has closed this market or has yet to open trading.'
+    elif m['policy']['paused']:
+        reason = 'The hook has paused the market.'
+    elif int(m['pool']['activeLiquidity']) == 0:
+        reason = 'There is no active liquidity at the current price.'
+    return dict(id=w['id'], title=w['request']['title'], status=w['status'], symbol=m['symbol'],
+                objective=w['request']['objective'], suggested_amount=w['request']['trade_size'],
+                open=not reason, reason=reason, market_id=m['id'], network=m['networkIdentity'],
+                pool_id=m['poolId'], router=m['contracts']['router']['address'],
+                asset=m['contracts']['asset']['address'], quote_token=m['contracts']['quote']['address'],
+                block=m['blockNumber'], block_hash=m['blockHash'], remaining_outflow=m['policy']['remainingAllowance'],
+                lp_fee=m['pool']['lpFee'], wallet=m['balances']['trader'], quote_symbol='dUSD')
+
+
+def _trade(row):
+    result=row['result']
+    receipt=result['receipt']
+    return dict(order_id=(row['body'].get('customer_ticket') or row['body'].get('customer_intent') or {}).get('id'), revision=row['revision'],
+                time=row['recorded_at'], status='filled', direction=result['direction'], amount_in=result['amountIn'],
+                amount_out=result['amountOut'], input_token=result['inputToken'], output_token=result['outputToken'],
+                minimum_out=row['body']['minimum_out'], tx_hash=receipt['transactionHash'], block=receipt['blockNumber'],
+                block_hash=receipt['blockHash'], gas_used=receipt['gasUsed'], trader=receipt['signer'])
+
+
+def _transferred(logs, token, wallet, incoming):
+    total=0
+    for log in logs:
+        topics=log.get('topics',[])
+        if log['address'].lower()!=token.lower() or len(topics)!=3 or topics[0]!=TRANSFER:
+            continue
+        signs = (1,-1) if incoming else (-1,1)
+        for topic,sign in zip((topics[2],topics[1]),signs):
+            if topic[-40:].lower()==wallet[2:].lower():
+                total+=sign*int(log['data'],16)
+    return total
+
+
+class TraderMarket:
+    def __init__(self, commissions, node):
+        self.commissions=commissions
+        self.node=node
+        self.database=commissions.path
+        with closing(self._db()) as db,db:
+            db.execute("""CREATE TABLE IF NOT EXISTS trader_quotes(
+                id TEXT PRIMARY KEY, commission_id TEXT NOT NULL, payload TEXT NOT NULL,
+                order_floor TEXT, outcome TEXT)""")
+            db.execute("CREATE TABLE IF NOT EXISTS trader_quote_refusals(id TEXT PRIMARY KEY, commission_id TEXT NOT NULL, record TEXT NOT NULL)")
+            db.execute("CREATE INDEX IF NOT EXISTS trader_refusals_market ON trader_quote_refusals(commission_id)")
+            db.execute("CREATE TABLE IF NOT EXISTS customer_wallet_intents(id TEXT PRIMARY KEY, commission_id TEXT NOT NULL, revision INTEGER NOT NULL, intent TEXT NOT NULL)")
+            db.execute("CREATE INDEX IF NOT EXISTS trader_quotes_commission ON trader_quotes(commission_id)")
+
+    def _db(self):
+        return sqlite3.connect(self.database,timeout=20)
+
+    def markets(self):
+        result=[]
+        for entry in self.commissions.list()['requests']:
+            w=self.commissions.get(entry['id'])
+            if w['market']:
+                result.append(_view(w))
+        result.sort(key=lambda m:(not m['open'],m['title'].casefold()))
+        return {'connected':self.node is not None,'markets':result}
+
+    def market(self,identifier):
+        if not isinstance(identifier,str) or not ID.fullmatch(identifier):raise ValueError('Invalid market ID')
+        w=self.commissions.get(identifier)
+        if not w['market']:
+            raise KeyError('This request has no deployed pool')
+        orders=[_trade(r) for r in reversed(w['history']) if r['action']=='trade']
+        with closing(self._db()) as db:
+            refusals=[json.loads(row[0]) for row in db.execute("SELECT record FROM trader_quote_refusals WHERE commission_id=? ORDER BY rowid DESC LIMIT 30",(identifier,))]
+            rows=db.execute("SELECT id,order_floor,outcome FROM trader_quotes WHERE commission_id=? AND order_floor IS NOT NULL ORDER BY rowid DESC",(identifier,)).fetchall()
+        lookup={o['order_id']:o for o in orders if o['order_id']}
+        attempts=[]
+        for quote_id,floor,outcome in rows:
+            if quote_id in lookup:
+                if outcome:
+                    lookup[quote_id].update(json.loads(outcome))
+            else:
+                attempts.append(json.loads(outcome) if outcome else dict(order_id=quote_id,status='pending',minimum_out=floor))
+        return {**_view(w),'orders':orders,'attempts':attempts,'quote_refusals':refusals,'connected':self.node is not None}
+
+    def _refused_quote(self,w,body,code,reason):
+        record=dict(id=uuid4().hex,status='refused',code=code,reason=reason,recorded_at=_now(),amount=body['amount'],
+                    direction=body['direction'],pool_id=w['market']['poolId'],commission_id=w['id'])
+        with closing(self._db()) as db,db:
+            db.execute("INSERT INTO trader_quote_refusals VALUES(?,?,?)",(record['id'],w['id'],canonical(record)))
+        return record
+
+    def quote(self,body):
+        if not isinstance(body,dict) or set(body)!={'id','direction','amount'}:
+            raise ValueError('Specify one market, direction and input amount')
+        if not isinstance(body['id'],str) or not ID.fullmatch(body['id']):raise ValueError('Invalid market ID')
+        amount=_uint(body['amount'],'input amount')
+        if body['direction'] not in DIRECTIONS:
+            raise ValueError('Choose a supported trade direction')
+        w=self.commissions.get(body['id'])
+        if not w['market']:
+            raise ValueError('This request has no deployed pool')
+        view=_view(w)
+        if not self.node:
+            raise ValueError('Start the private commissioning chain to obtain an executable quote')
+        if not view['open']:
+            return self._refused_quote(w,body,'MARKET_UNAVAILABLE',view['reason'])
+        direction=DIRECTIONS[body['direction']]
+        response=self.node.run(dict(action='quote',role='trader',marketId=view['market_id'],
+                                    direction=direction,amount=amount,exactInput=True))
+        if not response.get('ok'):
+            if response.get('outcome')!='rolled_back':
+                raise Conflict('The node could not confirm the quote. Check the local runtime.')
+            error=response.get('error',{})
+            reason=error.get('message','The pool refused this quote.')
+            code='OUTFLOW_LIMIT' if 'BudgetExceeded(' in reason else error.get('code','QUOTE_REFUSED')
+            return self._refused_quote(w,body,code,reason)
+        q=response['result']
+        if q['amountIn']!=amount:
+            return self._refused_quote(w,body,'PARTIAL_INPUT','The available route can fill only part of this exact input.')
+        if q['route']['poolId']!=view['pool_id'] or q['route']['router'].lower()!=view['router'].lower():
+            raise Conflict('Quoted pool or router differs from the selected market')
+        now=int(time.time())
+        ticket=dict(id=uuid4().hex,commission_id=w['id'],revision=w['revision'],market_id=view['market_id'],
+                    pool_id=view['pool_id'],network=view['network'],router=view['router'],direction=direction,
+                    amount=amount,amount_out=q['amountOut'],issued_at=_now(),deadline=q['deadline'],expires_at=now+300,
+                    state_hash=q['stateHash'],block=q['blockNumber'],block_hash=q['blockHash'],
+                    input_token=q['inputToken'],output_token=q['outputToken'],trader=view['wallet']['address'])
+        with closing(self._db()) as db,db:
+            db.execute("INSERT INTO trader_quotes(id,commission_id,payload) VALUES(?,?,?)",(ticket['id'],w['id'],canonical(ticket)))
+        return {**ticket,'status':'quoted'}
+
+    def order(self,body):
+        if not isinstance(body,dict) or set(body)!={'quote_id','minimum_out'}:
+            raise ValueError('Submit a saved quote and a positive minimum output')
+        if not isinstance(body['quote_id'],str) or not ID.fullmatch(body['quote_id']):raise ValueError('Invalid quote ID')
+        floor=_uint(body['minimum_out'],'minimum output')
+        if not self.node:
+            raise ValueError('Start the private commissioning chain to settle a trade')
+        with closing(self._db()) as db,db:
+            db.execute('BEGIN IMMEDIATE')
+            row=db.execute("SELECT payload,order_floor,outcome FROM trader_quotes WHERE id=?",(body['quote_id'],)).fetchone()
+            if not row:
+                raise KeyError('Unknown trader quote')
+            q=json.loads(row[0])
+            if row[1] is not None and row[1]!=floor:
+                raise Conflict('This quote already has an order with a different minimum')
+            if row[2]:
+                return json.loads(row[2])
+            if int(floor)>int(q['amount_out']):
+                raise ValueError('Minimum output exceeds this quote')
+            if row[1] is None and int(time.time())>=q['expires_at']:
+                raise Conflict('Quote expired. Request a fresh quote.')
+            db.execute("UPDATE trader_quotes SET order_floor=? WHERE id=?",(floor,q['id']))
+        token='trader-order-'+q['id']
+        action=dict(role='trader',action='trade',token=token,revision=q['revision'],customer_ticket=q,minimum_out=floor)
+        try:
+            w=self.commissions.settle_customer_quote(q['commission_id'],action)
+        except (ValueError,Conflict) as exc:
+            with closing(self._db()) as db:
+                saved=db.execute('SELECT status FROM commission_commands WHERE token=?',(token,)).fetchone()
+            if saved and saved[0] in ('pending','done'):
+                raise Conflict('Order needs reconciliation. Retry the same quote and minimum.') from exc
+            message=str(exc)
+            # Another action may already be in flight on this commission. Retrying this order can still succeed.
+            if 'outstanding command' in message:
+                raise
+            code='ORDER_REFUSED'
+            if 'revision changed' in message or 'market changed' in message.lower():code='STALE_QUOTE'
+            elif 'deadline has expired' in message:code='QUOTE_EXPIRED'
+            outcome={'status':'refused','order_id':q['id'],'minimum_out':floor,'reason':message,'code':code,'recorded_at':_now()}
+        else:
+            row=next(r for r in reversed(w['history']) if r['requestId']==q['commission_id']+':'+token)
+            outcome=self._verify(q,row,w['market'])
+        with closing(self._db()) as db,db:
+            db.execute("UPDATE trader_quotes SET outcome=? WHERE id=?",(canonical(outcome),q['id']))
+        return outcome
+
+    def _verify(self,q,row,m):
+        order=_trade(row)
+        with self.node.lock:
+            receipt=self.node.rpc('eth_getTransactionReceipt',order['tx_hash'])
+            block=self.node.rpc('eth_getBlockByNumber',hex(order['block']),False)
+        if (not receipt or not block or block['hash']!=order['block_hash'] or receipt['blockHash']!=block['hash']
+                or int(receipt['status'],16)!=1 or receipt['from'].lower()!=q['trader'].lower()
+                or receipt['to'].lower()!=q['router'].lower()):
+            raise Conflict('Cannot reconcile the order with its canonical router receipt. Retry the same order.')
+        token=lambda which:m['contracts'][which]['address']
+        debit=_transferred(receipt['logs'],token(order['input_token']),q['trader'],False)
+        credit=_transferred(receipt['logs'],token(order['output_token']),q['trader'],True)
+        if debit!=int(q['amount']) or debit!=int(order['amount_in']) or credit!=int(order['amount_out']) or credit<int(order['minimum_out']):
+            raise Conflict('Token transfers and order balances differ. Retry reconciliation for this order.')
+        return {**order,'verified_at_execution':True,'route':q['router'],'pool_id':q['pool_id'],'input_debited':str(debit),
+                'output_credited':str(credit),'quote_block':q['block']}
+
+    def wallet(self,operation,body):
+        required={'state':{'id','wallet'},'fund':{'id','wallet','signature'},'prepare':{'id','wallet','direction','amount'},
+                  'submit':{'id','wallet','intent_id','raw_transaction'}}
+        if operation not in required or not isinstance(body,dict):
+            raise ValueError('Unknown customer wallet request')
+        allowed=required[operation]|({'minimum_out'} if operation=='prepare' else set())
+        if not required[operation]<=body.keys()<=allowed:
+            raise ValueError('Customer wallet request contains missing or unexpected fields')
+        if not self.node:
+            raise ValueError('Start the private commissioned network')
+        if not isinstance(body['id'],str) or not ID.fullmatch(body['id']):
+            raise ValueError('Invalid market identifier')
+        address=wallet_address(body['wallet'])
+        w=self.commissions.get(body['id'])
+        if not w['market']:
+            raise ValueError('A deployed market is required')
+        if operation=='prepare' and (w['status']!='active' or w['market']['policy']['paused']):
+            raise Conflict('The selected market is not accepting orders')
+        if operation=='submit':
+            return self._signed(w,address,body)
+        action={'state':'customerWalletState','fund':'customerFaucet','prepare':'customerPrepare'}[operation]
+        payload=dict(action=action,marketId=w['market']['id'],customerWallet=address)
+        if operation=='prepare':
+            if body['direction'] not in DIRECTIONS:raise ValueError('Choose buy or sell')
+            payload.update(direction=DIRECTIONS[body['direction']],amount=_uint(body['amount'],'input'))
+            if 'minimum_out' in body:payload['minimumOut']=_uint(body['minimum_out'],'minimum output')
+        if operation=='fund':
+            signature=body['signature']
+            if not isinstance(signature,str) or not re.fullmatch(r'0x[0-9a-fA-F]{130}',signature):raise ValueError('Supply the signed faucet message')
+            payload['signature']=signature
+        response=self.node.run(payload)
+        if not response.get('ok'):
+            raise ValueError(response.get('error',{}).get('message','Customer wallet request refused'))
+        result=response['result']
+        if operation=='prepare':
+            with closing(self._db()) as db,db:
+                db.execute('INSERT INTO customer_wallet_intents VALUES(?,?,?,?)',(result['id'],w['id'],w['revision'],canonical(result)))
+        if operation=='state':
+            result['orders']=[_trade(row) for row in reversed(w['history']) if row['action']=='trade'
+                              and row['role']=='customer_'+address]
+        return result
+
+    def _signed(self,w,address,body):
+        raw=body['raw_transaction']
+        if not isinstance(raw,str) or not re.fullmatch(r'0x(?:[0-9a-fA-F]{2}){1,3200}',raw):
+            raise ValueError('Supply a signed EIP-1559 order')
+        if not isinstance(body['intent_id'],str):raise ValueError('Invalid transaction preparation')
+        with closing(self._db()) as db:
+            row=db.execute('SELECT revision,intent FROM customer_wallet_intents WHERE id=? AND commission_id=?',(body['intent_id'],w['id'])).fetchone()
+        if not row:raise KeyError('Unknown customer preparation')
+        revision,encoded=row;intent=json.loads(encoded)
+        if intent['customer'].lower()!=address:
+            raise Conflict('The prepared transaction belongs to a different wallet')
+        token='wallet-trade-'+hashlib.sha256(bytes.fromhex(raw[2:])).hexdigest()
+        arg=dict(action='trade' if intent['step']=='swap' else 'customer_approval',role='customer_'+address,
+                 customer_intent=intent,revision=revision,token=token,raw_transaction=raw)
+        if intent['step']=='swap':arg['minimum_out']=intent['minimum']
+        completed=self.commissions.settle_wallet_order(w['id'],arg)
+        row=next(r for r in reversed(completed['history']) if r['requestId']==w['id']+':'+token)
+        observed=row['result']
+        if intent['step']=='approve':
+            return {'status':'approved','wallet':address,'tx_hash':observed['transactionHash'],'receipt':observed['receipt'],'balances':observed['after']}
+        q=dict(id=intent['id'],trader=intent['customer'],router=intent['router'],pool_id=intent['poolId'],
+               block=intent['sourceNumber'],amount=intent['amount'])
+        result=self._verify(q,row,completed['market'])
+        return {**result,'balances':observed['after']}

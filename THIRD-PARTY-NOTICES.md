@@ -1,0 +1,13 @@
+# Third-party notices and provenance
+
+The MIT license in this folder applies to the original prototype materials. It does not relicense third-party dependencies, published source material, trademarks, names or externally linked documents.
+
+## Contract dependencies
+
+The canonical Uniswap v4 core dependency is pinned at `@uniswap/v4-core` version 1.0.2 in `contracts/package-lock.json`. Its repository uses file-specific licensing, including the Business Source License 1.1 for relevant core code and other licenses for particular interfaces or libraries. Review the exact installed package files and upstream license before a production or commercial deployment. This package's MIT label must not be read as overriding those conditions.
+
+Upstream: [Uniswap v4 core](https://github.com/Uniswap/v4-core).
+
+Foundry tool packages are pinned at 1.7.1 and identify MIT or Apache-2.0 licensing. Solidity compiler tooling is pinned at 0.8.26 and has its own upstream licensing. ethers is pinned at 6.16.0 and uses the MIT license. Exact transitive dependencies and integrity hashes are in the lockfile. Dependencies are installed on demand and are not bundled as `node_modules` in the repository.
+
+Upstream: [Foundry](https://github.com/foundry-rs/foundry), [Solidity](https://github.com/ethereum/solidity), [ethers](https://github.com/ethers-io/ethers.js).

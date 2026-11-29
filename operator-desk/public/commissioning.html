@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commission a market · Open Market Operators</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/commissioning.css"><script defer src="/commissioning.js"></script><link rel="stylesheet" href="/nav.css"><script defer src="/nav.js"></script></head>
+<body><a class="skip" href="#workspace">Skip to commissioning</a>
+<div data-omo-nav></div>
+<main id="workspace" tabindex="-1"><div class="kicker">Sponsor desk</div><h1>Commission a market</h1>
+<p class="intro">Compare the cost of operating a funded market. Follow the selected provider, customer fills, payments and return of sponsor capital.</p>
+<p><a href="/templates.html">Reuse terms from an issuer template</a></p>
+<p id="environment" role="status"></p>
+<section class="panel"><div class="row"><label class="grow">Saved commissioning request<select id="requestPicker"><option value="">New request</option></select></label><button type="button" class="sub" id="reloadRequest">Reload record</button><button type="button" class="sub" id="newRequest">New request</button></div></section>
+<details id="capitalOwners" class="panel"><summary>Manage capital owners</summary><p>Each named owner gets a separate local test wallet for its assets, vault and service escrow. An optional issuer approval wallet signs the commercial terms separately.</p><form id="ownerForm"><label>New capital owner name<input name="name" required minlength="2" maxlength="70" placeholder="Issuer or launch studio"></label><button type="submit">Register capital owner</button></form><p id="ownerStatus" role="status"></p><ul id="ownerList"></ul></details>
+<form class="panel" id="requestForm"><h2 id="requestHeading">What should the market deliver?</h2><div id="templateContext" hidden><p id="templateHint" class="note"></p><label id="templateLabelField" hidden>Template label<input id="templateLabel" maxlength="100"></label></div><div class="fields" id="requestFields"></div><button id="submitRequest">Compare offers</button></form>
+<section id="currentRequest" class="panel" hidden><div class="row"><h2 id="requestTitle">Commissioning request</h2><span id="requestState" class="chip"></span></div><div id="requestTerms"></div><p class="note" id="templateOrigin" hidden></p><a id="saveTemplate" href="/templates.html">Save these terms as a template</a> · <a id="marketDossier" hidden>Download market dossier</a> · <a id="saveCommission" download="commission.json">Download the complete commission record</a></section>
+<details id="supplierInvites" class="panel" hidden><summary>Invite an independent supplier</summary><p class="note">Issue a time-limited link for one supplier wallet and this request. The supplier can sign commercial terms and, when selected for wallet-owned operation, sign its own operating transactions. The link opens on this computer’s private supplier listener.</p>
+<form id="inviteForm"><div class="fields"><label>Supplier invitation label<input name="label" required maxlength="120"></label><label>Supplier wallet address<input name="provider_wallet" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label><label>Access duration · hours<input name="valid_hours" value="168" type="number" min="1" max="720" required></label></div><button>Create supplier invitation</button></form>
+<p id="invitationReady" class="note" hidden><a id="inviteLink" href="#" target="_blank" rel="noopener noreferrer">Open private supplier workspace</a> · <button id="copyInvite" class="sub" type="button">Copy invitation link</button></p><div id="inviteRecords"></div></details>
+<div id="recoveryPanel" class="panel" hidden><h2>Unfinished command</h2><p id="recoveryHint" class="note"></p><button id="retryCommand" type="button">Retry the original command</button></div>
+<details id="offersPanel" class="panel" hidden open><summary>Provider offers and curator reviews</summary><div id="providerOffers" class="offers"></div></details>
+<section id="servicePanel" hidden><h2>Operating service</h2><p id="nextStep" class="note"></p><div id="latestTrade"></div><div id="operatingActions"></div></section>
+<section id="benchmarkPanel" class="panel" hidden><h2>Common order comparison</h2><div id="comparisonReport"></div></section>
+<section id="accountsPanel" class="panel" hidden><h2>Capital and payments</h2><div id="serviceAccounts"></div></section>
+<section id="recordsPanel" class="panel" hidden><h2>Commissioning record</h2><div id="serviceEvents"></div></section>
+<div id="feedback" role="status" aria-live="polite"></div></main></body></html>

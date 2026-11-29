@@ -1,0 +1,10 @@
+{
+  "id": "custom_independent72",
+  "name": "Independent 72% inventory service",
+  "author": "Supplier running this client",
+  "policy": "Use at most 72% deployment in an asymmetric range and retain the rest of the inventory idle.",
+  "daily_price": "32000000",
+  "max_deploy_bps": 9000,
+  "fee_claim": "retainer",
+  "parameters": {"lower": -4800, "upper": 7200, "fee": 3200, "deployBps": 7200}
+}

@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+# Preserve upstream license text byte-for-byte.
+**/vendor/THIRD-PARTY-LICENSES.txt -whitespace
+contracts/third-party-licenses/UNISWAP_V4_MIT_LICENSE.txt -whitespace

@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market activity · Open Market Operators</title>
+<link rel="stylesheet" href="/nav.css"><link rel="stylesheet" href="/operations.css"><link rel="stylesheet" href="/activity.css"><script defer src="/nav.js"></script><script defer src="/activity.js"></script></head>
+<body><div data-omo-nav></div><main>
+<header class="mast"><div><h1>Market activity</h1><p>Trace decisions, customer settlements and supplier payments to one commission.</p></div><div class="actions"><button id="export" class="secondary" disabled>Download audit record</button><a id="dossier" hidden download>Download market dossier</a></div></header>
+<p class="muted">The audit JSON includes internal case notes. The market dossier contains a portable copy of the market terms, finances and receipts.</p>
+<div class="scope"><label>Market<select id="market"></select></label><button id="reload" class="secondary">Reload record</button></div>
+<form id="receiptSearch"><label>Find a transaction<input name="tx" placeholder="0x…" pattern="0x[0-9a-fA-F]{64}" required spellcheck="false"></label><button>Inspect receipt</button></form>
+<p id="feedback" role="status" aria-live="polite"></p><section id="lookup" hidden class="sheet" aria-label="Transaction detail"></section>
+<div class="audit-controls" id="filters"></div><p id="count" class="muted"></p><div id="stream"></div><button id="more" class="secondary" hidden>Earlier activity</button>
+</main></body></html>

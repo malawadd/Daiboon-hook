@@ -1,0 +1,122 @@
+{
+  "schema": "omo.evaluation.workloads.v1",
+  "order_spacing_seconds": 60,
+  "opening_mark_ppm": 1000000,
+  "workloads": {
+    "one-sided": {
+      "title": "One-sided selling",
+      "description": "Repeated asset sales followed by an exact-output request above the opening flow allowance.",
+      "source": "Operator stress fixture frozen before the first v14 run.",
+      "steps": [
+        {
+          "direction": "quoteOut",
+          "multiple": 1,
+          "mark_ppm": 1000000
+        },
+        {
+          "direction": "quoteOut",
+          "multiple": 2,
+          "mark_ppm": 1000000
+        },
+        {
+          "direction": "quoteOut",
+          "multiple": 3,
+          "mark_ppm": 1000000
+        },
+        {
+          "direction": "quoteOut",
+          "multiple": 4,
+          "mark_ppm": 1000000
+        },
+        {
+          "direction": "quoteOut",
+          "above_headroom": true,
+          "mark_ppm": 1000000
+        }
+      ]
+    },
+    "whipsaw": {
+      "title": "Price whipsaw",
+      "description": "Funded orders move the actual pool price in both directions. A declared 1.00 → 0.80 → 1.20 → 0.90 → 1.05 path also marks the owner’s inventory.",
+      "source": "Frozen hypothetical flow and independent accounting marks. The mark neither sets the pool price nor feeds a strategy oracle.",
+      "steps": [
+        {
+          "direction": "quoteOut",
+          "multiple": 6,
+          "mark_ppm": 800000
+        },
+        {
+          "direction": "quoteIn",
+          "multiple": 12,
+          "mark_ppm": 1200000
+        },
+        {
+          "direction": "quoteOut",
+          "multiple": 8,
+          "mark_ppm": 900000
+        },
+        {
+          "direction": "quoteIn",
+          "multiple": 4,
+          "mark_ppm": 1050000
+        }
+      ]
+    },
+    "interruption": {
+      "title": "Issuer pause and recovery",
+      "description": "The issuer pauses the actual hook for two customer requests and resumes service before the last request.",
+      "source": "Frozen private service interruption. The issuer sends pause and resume transactions inside each branch.",
+      "steps": [
+        {
+          "direction": "quoteIn",
+          "multiple": 1,
+          "mark_ppm": 1000000
+        },
+        {
+          "direction": "quoteOut",
+          "multiple": 1,
+          "mark_ppm": 1000000,
+          "event": "pause"
+        },
+        {
+          "direction": "quoteIn",
+          "multiple": 1,
+          "mark_ppm": 1000000
+        },
+        {
+          "direction": "quoteOut",
+          "multiple": 1,
+          "mark_ppm": 1000000,
+          "event": "resume"
+        }
+      ]
+    },
+    "fresh-holdout": {
+      "title": "Fresh market-block holdout",
+      "description": "Draw six previously unspecified orders and valuation shocks from the market’s starting block. Use the same draw for every policy.",
+      "source": "Deterministic synthetic holdout generated from the private canonical block, pool ID and frozen generator domain. Policies and offered parameters are selected before execution. A node owner can choose a block and earlier reports may already reveal its draw. This is a technical holdout, not independent external demand or unseen public performance.",
+      "generator": {
+        "version": "omo-stress-holdout-v1",
+        "orders": 6,
+        "amount_multipliers": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "marks_ppm": [
+          750000,
+          850000,
+          950000,
+          1050000,
+          1150000,
+          1250000
+        ]
+      }
+    }
+  }
+}

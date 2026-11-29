@@ -1,0 +1,11 @@
+{
+  "name": "daiboon",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Issuer-funded Uniswap v4 market commissioning",
+  "scripts": {
+    "dev": "python operator-desk/server.py",
+    "test": "python -m unittest discover -s operator-desk/tests",
+    "test:contracts": "npm --prefix contracts test"
+  }
+}

@@ -1,0 +1,28 @@
+node_modules/
+__pycache__/
+*.pyc
+contracts/cache/
+contracts/out/
+contracts/broadcast/
+*.log
+.env
+.env.*
+!*.example
+
+# Local state and generated contract test output
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+.daiboon/
+contracts/artifacts/
+*.zip
+
+# Local wallet material
+*.db
+*.key
+*.keystore
+**/commissioning-chain/
+test-wallets.json
+
+# Local project history
+/agentic-referance/

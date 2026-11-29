@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Policy evaluation · Open Market Operators</title>
+<link rel="stylesheet" href="/nav.css"><link rel="stylesheet" href="/evaluation.css"><script defer src="/nav.js"></script><script defer src="/evaluation.js"></script></head>
+<body><div data-omo-nav></div><main class="eval">
+<header><p class="sectionname">Research desk</p><h1>Policy evaluation</h1><p>Run three operating choices against the same customer orders. Compare fills, inventory, retainer costs and the market’s response to stress.</p></header>
+<section class="controls"><form id="setup"><h2>Set up a comparison</h2>
+<div class="grid"><label>Commissioned market<select id="market" required></select></label><label>Candidate policy<select id="candidate" required></select></label><label>Workload<select id="workload" required></select></label></div>
+<p id="scenario"></p><div class="actions"><button id="run" type="submit">Run on private chain</button><a href="/commissioning.html">Commission a market</a></div></form>
+<div class="archive"><h2>Stored evaluations</h2><label>Choose a report<select id="saved"><option value="">Select an evaluation</option></select></label></div></section>
+<p role="status" id="notice" aria-live="polite"></p><section id="results" hidden><div class="resultHeading"><div><p class="sectionname" id="source"></p><h2 id="title"></h2></div><button type="button" class="secondary" id="download">Export evidence JSON</button></div>
+<p id="context"></p><div class="tablewrap"><table id="comparison"><caption>Three strategies from one opening position. Quote and asset units use six decimals.</caption><thead></thead><tbody></tbody></table></div>
+<h2>Order trace</h2><div class="tracehead"><label>Operating choice<select id="arm"></select></label><p>Pool spot comes from the v4 price after each order. The accounting mark values the inventory separately.</p></div>
+<figure class="prices"><figcaption>Quote per asset through the order tape</figcaption><p><span class="spotKey">Pool spot</span> <span class="markKey">Accounting mark</span></p><canvas id="priceChart" role="img" aria-label="Pool spot and inventory accounting mark. Values for each order appear in the table below."></canvas></figure>
+<div class="tablewrap"><table id="orders"><caption>Requested order and actual test-token settlement</caption><thead><tr><th>Order</th><th>Input or target</th><th>Policy action</th><th>Settlement</th><th>Output</th><th>Pool spot</th><th>Mark</th></tr></thead><tbody></tbody></table></div>
+<details><summary>Receipts, measurement and restoration</summary><p id="assumptions"></p><pre id="trace"></pre></details></section>
+</main></body></html>

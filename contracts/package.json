@@ -1,0 +1,17 @@
+{
+  "name": "open-market-operators-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Uniswap v4 integration and protocol tests for Open Market Operators",
+  "scripts": {
+    "test": "node scripts/run-tool.mjs forge test",
+    "build": "node scripts/run-tool.mjs forge build"
+  },
+  "devDependencies": {
+    "@foundry-rs/forge": "1.7.1",
+    "@foundry-rs/anvil": "1.7.1",
+    "@uniswap/v4-core": "1.0.2",
+    "solc": "0.8.26",
+    "ethers": "6.16.0"
+  }
+}

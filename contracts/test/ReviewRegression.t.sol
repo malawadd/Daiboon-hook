@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.26;
+
+import {MarketLifecycleTest} from "./MarketLifecycle.t.sol";
+import {MandateHook} from "../src/MandateHook.sol";
+import {IssuerVault} from "../src/IssuerVault.sol";
+import {ServiceEscrow} from "../src/ServiceEscrow.sol";
+import {DemoERC20} from "../src/demo/DemoERC20.sol";
+
+/// @notice Independently authored review tests. Target with --match-test testReview_.
+contract ReviewRegressionTest is MarketLifecycleTest {
+    function testReview_CuratorCannotResumeIssuerPause() public {
+        vm.prank(issuer); hook.setPaused(id, true);
+        vm.expectRevert(MandateHook.Unauthorized.selector);
+        hook.setPaused(id, false);
+    }
+
+    function testReview_UnsupportedBudgetIsRejected() public {
+        vm.prank(issuer);
+        vm.expectRevert(MandateHook.BadConfiguration.selector);
+        hook.setBudget(id, uint256(type(int256).max));
+    }
+
+    function testReview_AllowanceGetterHandlesLargestAdmittedBudgetAndInflow() public {
+        vm.prank(issuer); hook.setBudget(id, uint256(type(uint128).max));
+        _in(1e6);
+        assertEq(hook.remainingAllowance(id), uint256(type(uint128).max) + 1e6);
+    }
+
+    function testReview_CuratorCanPauseAndIssuerCanResume() public {
+        hook.setPaused(id, true);
+        vm.expectRevert(); _out(1e6);
+        vm.prank(issuer); hook.setPaused(id, false);
+        _out(1e6);
+        assertEq(_net(id), int256(1e6));
+    }
+
+    function testReview_LaunchRequiresAcceptedCurrentlyCoveringService() public {
+        DemoERC20 token2 = new DemoERC20("Review asset", "REV", 6);
+        (IssuerVault v2,) = _createVault(token2, issuer);
+        vm.prank(issuer);
+        vm.expectRevert(IssuerVault.NotOperating.selector);
+        v2.launch(uint160(1 << 96), 3000);
+
+        uint64 start = uint64(block.timestamp + 10);
+        ServiceEscrow service = _reviewService(v2, v2.poolId(), operatorA, start);
+        vm.prank(issuer); v2.configureService(service, 0);
+        vm.prank(issuer); v2.proposeOperator(operatorA);
+        vm.prank(operatorA);
+        vm.expectRevert(IssuerVault.Unauthorized.selector);
+        v2.acceptOperator();
+        vm.prank(operatorA); service.acceptAgreement(0);
+        vm.prank(operatorA); v2.acceptOperator();
+        _reviewFundInventory(v2, token2);
+        vm.prank(issuer);
+        vm.expectRevert(IssuerVault.NotOperating.selector);
+        v2.launch(uint160(1 << 96), 3000);
+        vm.warp(start);
+        vm.prank(issuer); v2.launch(uint160(1 << 96), 3000);
+        assertTrue(v2.launched());
+        assertEq(v2.operator(), operatorA);
+    }
+
+    function testReview_ServiceForAnotherPoolCannotAuthorizeOperator() public {
+        DemoERC20 token2 = new DemoERC20("Review asset", "REV", 6);
+        (IssuerVault v2,) = _createVault(token2, issuer);
+        ServiceEscrow service = _reviewService(v2, id, operatorA, uint64(block.timestamp));
+        vm.prank(operatorA); service.acceptAgreement(0);
+        vm.prank(issuer); v2.configureService(service, 0);
+        vm.prank(issuer); v2.proposeOperator(operatorA);
+        vm.prank(operatorA);
+        vm.expectRevert(IssuerVault.Unauthorized.selector);
+        v2.acceptOperator();
+    }
+
+    function testReview_EmptyInventoryCannotLaunchAcceptedService() public {
+        DemoERC20 token2 = new DemoERC20("Review asset", "REV", 6);
+        (IssuerVault v2,) = _createVault(token2, issuer);
+        ServiceEscrow service = _reviewService(v2, v2.poolId(), operatorA, uint64(block.timestamp));
+        vm.prank(operatorA); service.acceptAgreement(0);
+        vm.prank(issuer); v2.configureService(service, 0);
+        vm.prank(issuer); v2.proposeOperator(operatorA);
+        vm.prank(operatorA); v2.acceptOperator();
+        vm.prank(issuer);
+        vm.expectRevert(IssuerVault.NotOperating.selector);
+        v2.launch(uint160(1 << 96), 3000);
+        _reviewFundInventory(v2, token2);
+        vm.prank(issuer); v2.launch(uint160(1 << 96), 3000);
+        assertTrue(v2.launched());
+    }
+
+    function testReview_FallbackRotationFreezesOutgoingServiceAndConservesClaims() public {
+        ServiceEscrow service = vault.serviceEscrow();
+        uint256 start = vm.getBlockTimestamp();
+        vm.warp(start + 6 days);
+        assertEq(service.earned(0), 480e6);
+        // This is an availability retainer, already earning before activation.
+        assertEq(service.earned(1), 120e6);
+        _out(1000e6);
+        vm.prank(issuer); vault.activateFallback();
+        assertEq(_net(id), int256(1000e6));
+        assertEq(vault.operator(), operatorB);
+        vm.prank(operatorA);
+        vm.expectRevert(IssuerVault.Unauthorized.selector);
+        vault.setFee(4000);
+        vm.prank(operatorB); vault.setFee(4000);
+        vm.warp(start + 12 days);
+        assertEq(service.earned(0), 480e6);
+        assertEq(service.earned(1), 240e6);
+        vm.prank(issuer); vault.revokeOperator();
+        assertEq(service.reserved(), 720e6);
+        vm.prank(issuer); service.cancelAgreement(0);
+        assertEq(service.reserved(), 720e6);
+        vm.warp(start + 20 days);
+        vm.prank(operatorA); assertEq(service.claim(0), 480e6);
+        vm.prank(operatorB); assertEq(service.claim(1), 240e6);
+        vm.prank(operatorA); assertEq(service.claim(0), 0);
+        uint256 issuerBefore = quote.balanceOf(issuer);
+        vm.prank(issuer); service.refundUnreserved(2280e6);
+        assertEq(quote.balanceOf(issuer) - issuerBefore, 2280e6);
+        assertEq(quote.balanceOf(address(service)), 0);
+        assertEq(service.reserved(), 0);
+        assertEq(quote.balanceOf(operatorA) + quote.balanceOf(operatorB) + 2280e6, 3000e6);
+    }
+
+    function testReview_RevocationPreservesAcceptedStandbyAndStopsCurrentAccrual() public {
+        ServiceEscrow service = vault.serviceEscrow();
+        uint256 start = vm.getBlockTimestamp();
+        vm.warp(start + 6 days);
+        vm.prank(issuer); vault.revokeOperator();
+        vm.warp(start + 12 days);
+        assertEq(service.earned(0), 480e6);
+        assertEq(vault.fallbackOperator(), operatorB);
+        vm.prank(issuer); vault.activateFallback();
+        vm.prank(operatorB); vault.setFee(4000);
+        _out(1000e6);
+        assertEq(_net(id), int256(1000e6));
+    }
+
+    function testReview_ServiceReconfigurationCancelsSupersededPrimaryAndStandby() public {
+        ServiceEscrow previous = vault.serviceEscrow();
+        uint256 start = vm.getBlockTimestamp();
+        vm.warp(start + 6 days);
+        ServiceEscrow next = _reviewService(vault, id, operatorA, uint64(block.timestamp));
+        vm.prank(issuer); vault.configureService(next, 0);
+        assertEq(vault.operator(), address(0));
+        assertEq(vault.fallbackOperator(), address(0));
+        vm.warp(start + 12 days);
+        assertEq(previous.earned(0), 480e6);
+        assertEq(previous.earned(1), 120e6);
+        assertEq(previous.reserved(), 600e6);
+    }
+
+    function testReview_SupersededFallbackRetainerStopsAccruing() public {
+        ServiceEscrow service = vault.serviceEscrow();
+        uint256 start = vm.getBlockTimestamp();
+        vm.warp(start + 6 days);
+        quote.mint(issuer, 1000e6);
+        vm.startPrank(issuer);
+        service.fund(1000e6);
+        uint256 nextAgreement = service.createAgreement(id, operatorB, 1000e6, uint64(block.timestamp), uint64(block.timestamp + 30 days));
+        vault.proposeFallback(operatorB, nextAgreement);
+        vm.stopPrank();
+        vm.prank(operatorB); service.acceptAgreement(nextAgreement);
+        vm.prank(operatorB); vault.acceptFallback();
+        vm.warp(start + 12 days);
+        assertEq(service.earned(1), 120e6);
+        assertEq(service.earned(nextAgreement), 200e6);
+    }
+
+    function testReview_FallbackCannotReuseActiveAgreement() public {
+        uint256 currentAgreement = vault.serviceAgreementId();
+        vm.prank(issuer);
+        vm.expectRevert(IssuerVault.BadConfiguration.selector);
+        vault.proposeFallback(operatorA, currentAgreement);
+    }
+
+    function testReview_PausedMarketStillPaysFixedTimeRetainerUntilCancelled() public {
+        ServiceEscrow service = vault.serviceEscrow();
+        uint256 start = vm.getBlockTimestamp();
+        vm.prank(issuer); hook.setPaused(id, true);
+        vm.warp(start + 6 days);
+        assertEq(service.earned(0), 480e6);
+        vm.prank(operatorA); assertEq(service.claim(0), 480e6);
+        vm.prank(issuer); vault.revokeOperator();
+        vm.warp(start + 12 days);
+        assertEq(service.earned(0), 480e6);
+    }
+
+    function testReview_ServiceExpiryRevokesOperatorButNotPublicSwapPolicy() public {
+        vm.prank(issuer); hook.extendExpiry(id, uint64(block.timestamp + 60 days));
+        vm.prank(issuer); vault.proposeOperator(operatorA);
+        vm.prank(operatorA); vault.acceptOperator();
+        vm.warp(block.timestamp + 31 days);
+        vm.prank(operatorA);
+        vm.expectRevert(IssuerVault.Unauthorized.selector);
+        vault.setFee(4000);
+        _out(1000e6);
+        assertEq(_net(id), int256(1000e6));
+    }
+
+    function testReview_ExistingTermsCanTradeAfterIssuerBudgetChange() public {
+        _out(19_000e6);
+        vm.prank(issuer); hook.setBudget(id, 25_000e6);
+        assertTrue(vault.operatorTermsHash() != vault.termsHash());
+        _out(2000e6);
+        assertEq(_net(id), int256(21_000e6));
+    }
+
+    function testReview_PausedIssuerRecoveryClosesEnumeratedRebalancedPositions() public {
+        _out(1000e6);
+        vm.prank(operatorA); vault.modifyPositions(_change(-6000, 6000, -100_000e6));
+        vm.prank(operatorA); vault.modifyPositions(_change(-5400, 6600, 100_000e6));
+        assertEq(vault.getPositions().length, 2);
+        vm.prank(issuer); hook.setPaused(id, true);
+        vm.prank(operatorA);
+        vm.expectRevert(IssuerVault.Unauthorized.selector);
+        vault.closeAllPositions(0, 0);
+        vm.prank(issuer);
+        vm.expectRevert(IssuerVault.Slippage.selector);
+        vault.closeAllPositions(1_000_000e6, 1_000_000e6);
+        assertEq(vault.totalLiquidity(), LIQUIDITY);
+        vm.prank(issuer); vault.closeAllPositions(0, 0);
+        assertEq(vault.getPositions().length, 0);
+        assertEq(vault.totalLiquidity(), 0);
+        assertEq(_net(id), int256(1000e6));
+        assertGt(quote.balanceOf(address(vault)), 98_999e6);
+    }
+
+    function testReview_LiquidityConfigurationFitsSingleCallRecovery() public {
+        vm.expectRevert(IssuerVault.BadConfiguration.selector);
+        new IssuerVault(manager, issuer, registry, key, -12_000, 12_000, type(uint128).max, 100_000e6, 100_000e6);
+    }
+
+    function _reviewService(IssuerVault ownerVault, bytes32 mandate, address provider, uint64 start) internal returns (ServiceEscrow service) {
+        service = new ServiceEscrow(issuer, address(quote));
+        quote.mint(issuer, 1000e6);
+        vm.startPrank(issuer);
+        quote.approve(address(service), type(uint256).max);
+        service.fund(1000e6);
+        service.setController(address(ownerVault));
+        service.createAgreement(mandate, provider, 1000e6, start, start + 30 days);
+        vm.stopPrank();
+    }
+
+    function _reviewFundInventory(IssuerVault v, DemoERC20 token) internal {
+        token.mint(issuer, 100_000e6);
+        quote.mint(issuer, 100_000e6);
+        vm.startPrank(issuer);
+        token.approve(address(v), type(uint256).max);
+        quote.approve(address(v), type(uint256).max);
+        v.fund(address(token), 100_000e6);
+        v.fund(address(quote), 100_000e6);
+        vm.stopPrank();
+    }
+}

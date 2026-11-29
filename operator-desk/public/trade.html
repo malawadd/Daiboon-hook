@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade markets · Open Market Operators</title><link rel="stylesheet" href="/nav.css"><link rel="stylesheet" href="/trade.css">
+<script defer src="/nav.js"></script><script defer src="/trade.js"></script></head>
+<body><div data-omo-nav></div><main class="trader">
+<header class="heading"><div><p class="kicker">Customer desk</p><h1>Trade markets</h1></div><span class="environment">Private chain · test assets</span></header>
+<p id="customerAccess" class="market-links" hidden><a id="customerURL" target="_blank" rel="noopener">Open customer-only portal</a></p>
+<div id="loading" role="status">Loading markets…</div>
+<section id="catalog" hidden><div class="title-row"><h2>Market directory</h2><span id="catalogCount"></span></div>
+<div class="catalog-tools"><label>Find a market<input type="search" id="searchMarket" placeholder="Issuer, token or pool"></label><label>Availability<select id="marketFilter"><option value="all">All markets</option><option value="open">Open for orders</option><option value="closed">Currently unavailable</option></select></label></div>
+<div id="directory"></div></section>
+<div id="terminal" hidden><section class="market-selector"><label for="markets">Market</label><select id="markets"></select><button id="refresh" type="button" class="quiet">Refresh market</button><a href="/trade.html">Market directory</a></section>
+<div class="trading-grid">
+<section class="order-panel"><div class="title-row"><h2>Order ticket</h2><span id="marketStatus" class="pill"></span></div>
+<p id="availability" role="status"></p><p id="walletAccess" class="market-links" hidden><a id="ownWallet">Trade with your own wallet</a></p>
+<form id="quoteForm">
+<fieldset class="sides"><legend>Trade direction</legend><label><input type="radio" name="direction" value="asset_to_quote" checked><span id="sellLabel">Sell asset</span></label><label><input type="radio" name="direction" value="quote_to_asset"><span id="buyLabel">Buy asset</span></label></fieldset>
+<label for="amount">You pay</label><div class="amount-box"><input type="text" id="amount" inputmode="decimal" autocomplete="off" required><strong id="inputToken"></strong></div><p class="balance" id="walletBalance"></p>
+<button id="preview">Get executable quote</button>
+</form>
+<div id="quoted" hidden><div class="quoted-total"><span>Quoted output</span><strong id="out"></strong></div>
+<label for="floor">Minimum you will accept</label><div class="amount-box"><input id="floor" inputmode="decimal" type="text" autocomplete="off"><strong id="outputToken"></strong></div><p id="expiry" class="balance"></p><button type="button" id="execute">Place test order</button></div>
+<p id="feedback" aria-live="polite"></p><div id="execution" aria-live="polite"></div></section>
+<section class="market-info"><p class="kicker">Market terms</p><h2 id="marketTitle"></h2><p id="objective"></p><dl id="details"></dl>
+<details><summary>Pool, router and wallet addresses</summary><dl id="addresses"></dl><p>Orders use the funded local trader wallet shown here.</p></details><div class="market-links" data-owner-only><a id="financeLink" href="/finance.html">Market settlement statement</a> · <a id="issuerLink" href="/commissioning.html">Issuer request</a></div>
+<div class="ladder"><h3>Quote by size</h3><p>Check three sizes against the selected pool. Choose a result to review its order.</p><button class="quiet" type="button" id="checkDepth">Check depth</button><div id="depthResults" aria-live="polite"></div></div>
+</section></div>
+<section class="tape"><div class="title-row"><h2>Customer orders</h2><span id="ordersCount"></span></div><p id="historyNote">Recorded fills and order attempts in this market.</p><div id="history"></div></section>
+</div></main></body></html>
