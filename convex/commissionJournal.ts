@@ -10,8 +10,10 @@ const bytes = v.array(v.string());
 const identity = { identifier: v.string(), revision: v.number() };
 const token = { token: v.string(), digest: v.string() };
 const proof = v.optional(v.object({ digest: v.string(), report: bytes }));
-const revised = { state: bytes, response: bytes, status: v.string(), proof };
+const historyEntry = v.optional(bytes);
+const revised = { state: bytes, response: bytes, status: v.string(), proof, entry: historyEntry };
 const summary = { issuer: v.string(), title: v.string(), status: v.string() };
+const maximumPayloadChunks = 128;
 const emptyCounts = { commissions: 0, commission_commands: 0, commission_preparations: 0,
   commission_comparisons: 0, provider_challenges: 0 };
 type Scope = { key: string; namespace: string };
@@ -60,7 +62,7 @@ function requireRevision(saved: Request | null, revision: number) {
   return saved;
 }
 async function pack(ctx: MutationCtx, chunks: string[]) {
-  if (!chunks.length || chunks.length > 128 || chunks.some((chunk) => !chunk.length || chunk.length > 65_536)) {
+  if (!chunks.length || chunks.length > maximumPayloadChunks || chunks.some((chunk) => !chunk.length || chunk.length > 65_536)) {
     fail('INVALID', 'Commissioning payload exceeds the journal chunk limit.');
   }
   return Promise.all(chunks.map((chunk) => ctx.db.insert('commissionPayloads', { bytes: chunk })));
@@ -76,17 +78,44 @@ async function unpack(ctx: Context, refs?: PayloadRef) {
 async function remove(ctx: MutationCtx, refs?: PayloadRef) {
   if (refs) await Promise.all(refs.map((id) => ctx.db.delete(id)));
 }
+function revisionCommand(ctx: Context, namespace: string, identifier: string, revision: number) {
+  return ctx.db.query('commissionExecutions').withIndex('by_revision', (q) => q.eq('namespace', namespace)
+    .eq('identifier', identifier).eq('responseRevision', revision)).unique();
+}
+function historyRecord(record: Execution) {
+  return record.responseRevision === undefined ? {} : { identifier: record.identifier, responseRevision: record.responseRevision };
+}
+export async function responsePayload(ctx: Context, record: Execution | null) {
+  if (!record?.response) return null;
+  const response = await unpack(ctx, record.response);
+  return record.responseRevision === undefined ? response : { ...historyRecord(record), response };
+}
+async function challengeResponse(ctx: Context, record: Doc<'commissionProviderChallenges'>) {
+  if (record.responseRevision === undefined) return unpack(ctx, record.response);
+  const command = await revisionCommand(ctx, record.namespace, record.identifier, record.responseRevision);
+  if (!command?.response) fail('CORRUPT', 'The signed offer response is missing.');
+  return responsePayload(ctx, command);
+}
 async function outcome(ctx: Context, record: Execution) {
   return { status: record.status, response: await unpack(ctx, record.response), native: await unpack(ctx, record.native),
-    working: await unpack(ctx, record.working), attempt: record.attempt ?? null };
+    working: await unpack(ctx, record.working), attempt: record.attempt ?? null, ...historyRecord(record) };
 }
-async function commitRevision(ctx: MutationCtx, saved: Request, state: string[], status: string, p?: Proof) {
+async function appendEntry(ctx: MutationCtx, namespace: string, identifier: string, revision: number, entry: string[]) {
+  await ctx.db.insert('commissionRevisionEntries', { namespace, identifier, revision, entry: await pack(ctx, entry) });
+}
+async function commitRevision(ctx: MutationCtx, saved: Request, state: string[], status: string, entry?: string[], p?: Proof) {
+  if (!entry && saved.historyStart !== undefined) fail('INVALID', 'Supply the commissioning history entry.');
   if (p && !await comparison(ctx, saved.namespace, saved.identifier, p.digest)) {
     await ctx.db.insert('commissionProofs', { namespace: saved.namespace, identifier: saved.identifier, digest: p.digest,
       report: await pack(ctx, p.report) });
   }
-  await ctx.db.patch(saved._id, { state: await pack(ctx, state), status, revision: saved.revision + 1, pending: undefined });
-  await remove(ctx, saved.state);
+  const revision = saved.revision + 1;
+  if (entry) await appendEntry(ctx, saved.namespace, saved.identifier, revision, entry);
+  const first = entry && saved.historyStart === undefined;
+  await ctx.db.patch(saved._id, { state: await pack(ctx, state), status, revision, pending: undefined,
+    ...(first ? { historyStart: revision, legacyState: saved.state } : {}) });
+  if (!first) await remove(ctx, saved.state);
+  return entry ? revision : undefined;
 }
 
 export const status = query({
@@ -112,7 +141,48 @@ export const readRequest = query({
   handler: async (ctx, a) => {
     await namespace(ctx, a);
     const row = await request(ctx, a.namespace, a.identifier);
-    return row ? { state: await unpack(ctx, row.state), pending: row.pending ?? null } : null;
+    return row ? { state: await unpack(ctx, row.state), pending: row.pending ?? null,
+      ...(row.historyStart === undefined ? {} : { historyStart: row.historyStart, revision: row.revision }) } : null;
+  },
+});
+type HistoryRange = { namespace: string; identifier: string; after: number; through?: number };
+export async function historyPage(ctx: QueryCtx, a: HistoryRange) {
+  if (!Number.isSafeInteger(a.after) || a.after < 0 ||
+      a.through !== undefined && (!Number.isSafeInteger(a.through) || a.through < a.after)) {
+    fail('INVALID', 'Invalid commissioning revision range.');
+  }
+  const saved = await request(ctx, a.namespace, a.identifier);
+  if (!saved) return null;
+  const revision = Math.min(a.through ?? saved.revision, saved.revision);
+  const legacyThrough = Math.min(revision, (saved.historyStart ?? saved.revision + 1) - 1);
+  const legacy = a.after < legacyThrough ? await unpack(ctx, saved.legacyState ?? saved.state) : null;
+  const records = !legacy && saved.historyStart !== undefined && revision > Math.max(a.after, saved.historyStart - 1)
+    ? await ctx.db.query('commissionRevisionEntries').withIndex('by_revision', (q) => q.eq('namespace', a.namespace)
+      .eq('identifier', a.identifier).gt('revision', Math.max(a.after, legacyThrough)).lte('revision', revision)).take(64)
+    : [];
+  const entries = [];
+  let chunks = 0;
+  for (const record of records) {
+    chunks += record.entry.length;
+    if (chunks > maximumPayloadChunks) break;
+    entries.push({ revision: record.revision, entry: unpack(ctx, record.entry) });
+  }
+  return { revision, legacy, legacyThrough, entries: await Promise.all(entries.map(async ({ revision, entry }) => ({
+    revision, entry: await entry,
+  }))) };
+}
+export const readHistory = query({
+  args: { ...scope, identifier: v.string(), after: v.number(), through: v.optional(v.number()) },
+  handler: async (ctx, a) => {
+    await namespace(ctx, a);
+    return historyPage(ctx, a);
+  },
+});
+export const readRevision = query({
+  args: { ...scope, ...identity },
+  handler: async (ctx, a) => {
+    await namespace(ctx, a);
+    return responsePayload(ctx, await revisionCommand(ctx, a.namespace, a.identifier, a.revision));
   },
 });
 export const readCommand = query({
@@ -130,7 +200,7 @@ export const readInitialResponse = query({
     // Import and creation both write the request's create response before later attempts.
     const row = await ctx.db.query('commissionExecutions')
       .withIndex('by_request', (q) => q.eq('namespace', a.namespace).eq('identifier', a.identifier)).first();
-    return row?.status === 'done' ? unpack(ctx, row.response) : null;
+    return row?.status === 'done' ? responsePayload(ctx, row) : null;
   },
 });
 export const readOperation = query({
@@ -167,24 +237,25 @@ export const readChallenge = query({
   handler: async (ctx, a) => {
     await namespace(ctx, a);
     const row = a.challenge ? await challenge(ctx, a.namespace, a.challenge) : await challengeToken(ctx, a.namespace, a.token!);
-    return row ? { digest: row.digest, payload: await unpack(ctx, row.payload), response: await unpack(ctx, row.response) } : null;
+    return row ? { digest: row.digest, payload: await unpack(ctx, row.payload), response: await challengeResponse(ctx, row) } : null;
   },
 });
 
 export const create = mutation({
-  args: { ...scope, ...token, ...summary, identifier: v.string(), state: bytes, response: bytes },
+  args: { ...scope, ...token, ...summary, identifier: v.string(), state: bytes, response: bytes, entry: historyEntry },
   handler: async (ctx, a) => {
     await namespace(ctx, a);
     const prior = await command(ctx, a.namespace, a.token);
     checkDigest(prior, a.digest);
-    if (prior?.status === 'done') return unpack(ctx, prior.response);
+    if (prior?.status === 'done') return responsePayload(ctx, prior);
     if (prior || await request(ctx, a.namespace, a.identifier)) fail('CONFLICT', 'Commission command identity already exists.');
     await ctx.db.insert('commissionRequests', { namespace: a.namespace, identifier: a.identifier, revision: 1,
       issuer: a.issuer, title: a.title, status: a.status,
-      state: await pack(ctx, a.state) });
+      state: await pack(ctx, a.state), historyStart: a.entry ? 1 : undefined });
+    if (a.entry) await appendEntry(ctx, a.namespace, a.identifier, 1, a.entry);
     await ctx.db.insert('commissionExecutions', { namespace: a.namespace, identifier: a.identifier, token: a.token,
-      digest: a.digest, status: 'done', response: await pack(ctx, a.response) });
-    return a.response;
+      digest: a.digest, status: 'done', response: await pack(ctx, a.response), responseRevision: a.entry ? 1 : undefined });
+    return a.entry ? { identifier: a.identifier, responseRevision: 1, response: a.response } : a.response;
   },
 });
 export const start = mutation({
@@ -212,8 +283,9 @@ export const start = mutation({
     const fields = { namespace: a.namespace, identifier: a.identifier, token: a.token, digest: a.digest };
     let id;
     if (a.completed) {
-      await commitRevision(ctx, saved, a.completed.state, a.completed.status, a.completed.proof);
-      const completed = { status: 'done' as const, response: await pack(ctx, a.completed.response) };
+      const responseRevision = await commitRevision(ctx, saved, a.completed.state, a.completed.status,
+        a.completed.entry, a.completed.proof);
+      const completed = { status: 'done' as const, response: await pack(ctx, a.completed.response), responseRevision };
       if (prior) {
         id = prior._id;
         await ctx.db.patch(id, completed);
@@ -237,17 +309,17 @@ export const finish = mutation({
     await namespace(ctx, a);
     const prior = await command(ctx, a.namespace, a.token);
     checkDigest(prior, a.digest);
-    if (prior?.status === 'done') return unpack(ctx, prior.response);
+    if (prior?.status === 'done') return responsePayload(ctx, prior);
     const saved = requireRevision(await request(ctx, a.namespace, a.identifier), a.revision);
     if (!prior || prior.status !== 'pending' || prior.attempt !== a.attempt || saved.pending !== a.token) {
       fail('CONFLICT', 'Commission command preparation changed. Reconcile using its original token.');
     }
-    await commitRevision(ctx, saved, a.state, a.status, a.proof);
-    await ctx.db.patch(prior._id, { status: 'done', response: await pack(ctx, a.response),
+    const responseRevision = await commitRevision(ctx, saved, a.state, a.status, a.entry, a.proof);
+    await ctx.db.patch(prior._id, { status: 'done', response: await pack(ctx, a.response), responseRevision,
       native: undefined, working: undefined, attempt: undefined });
     await remove(ctx, prior.native);
     await remove(ctx, prior.working);
-    return a.response;
+    return responseRevision === undefined ? a.response : { identifier: a.identifier, responseRevision, response: a.response };
   },
 });
 export const rollback = mutation({
@@ -285,7 +357,7 @@ export const createChallenge = mutation({
 });
 export const submitChallenge = mutation({
   args: { ...scope, ...identity, ...token, challenge: v.string(), signature: v.string(),
-    state: bytes, response: bytes, status: v.string() },
+    state: bytes, response: bytes, status: v.string(), entry: historyEntry },
   handler: async (ctx, a) => {
     await namespace(ctx, a);
     const entry = await challenge(ctx, a.namespace, a.challenge);
@@ -293,18 +365,18 @@ export const submitChallenge = mutation({
     if (entry.identifier !== a.identifier || entry.revision !== a.revision || a.token !== 'signed-offer:' + a.challenge) {
       fail('CONFLICT', 'Provider challenge is bound to a different commissioning command.');
     }
-    if (entry.response) return unpack(ctx, entry.response);
+    if (entry.response || entry.responseRevision !== undefined) return challengeResponse(ctx, entry);
     if (Date.now() >= entry.expires * 1000) fail('CONFLICT', 'Provider challenge expired; request a fresh challenge');
     const saved = requireRevision(await request(ctx, a.namespace, a.identifier), a.revision);
     if (saved.pending) fail('CONFLICT', 'Issuer request changed or has a pending operation; request a fresh challenge');
     if (await command(ctx, a.namespace, a.token)) fail('CONFLICT', 'Request token already identifies different inputs');
-    await commitRevision(ctx, saved, a.state, a.status);
+    const responseRevision = await commitRevision(ctx, saved, a.state, a.status, a.entry);
     const response = await pack(ctx, a.response);
     await ctx.db.insert('commissionExecutions', { namespace: a.namespace, identifier: a.identifier, token: a.token,
-      digest: a.digest, status: 'done', response });
-    // Each owning row has independent payload lifetimes.
-    await ctx.db.patch(entry._id, { signature: a.signature, response: await pack(ctx, a.response) });
-    return a.response;
+      digest: a.digest, status: 'done', response, responseRevision });
+    await ctx.db.patch(entry._id, { signature: a.signature,
+      ...(responseRevision === undefined ? { response: await pack(ctx, a.response) } : { responseRevision }) });
+    return responseRevision === undefined ? a.response : { identifier: a.identifier, responseRevision, response: a.response };
   },
 });
 

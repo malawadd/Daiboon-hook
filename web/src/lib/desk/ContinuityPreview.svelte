@@ -36,7 +36,7 @@
         {#each handovers as item (item.id)}<option value={item.id}>{item.title}</option>{/each}
       </select>
     {:else}<span class="market-name">{market.title}</span>{/if}
-    <h2>Provider handover</h2>
+    <h2>Recorded provider handover</h2>
     <a class="open" href={destination('handover', 'authority')}>Inspect handover <ArrowUpRight size={17} /></a>
   </div>
   <ol class="trace" aria-label="Recorded milestones in revision order">

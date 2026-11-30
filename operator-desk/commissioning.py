@@ -264,7 +264,7 @@ def _bind_signed_offer(w,ch,sig):
     return body,result
 
 
-def _advance(w,b,result,receipts):
+def _advance(w,b,result,receipts,*,incremental=False):
     proof=None
     if b['action']=='compare':
         raw=canonical(result).encode()
@@ -278,8 +278,13 @@ def _advance(w,b,result,receipts):
     if w['market']:
         row.update(block=w['market']['blockNumber'],block_hash=w['market']['blockHash'],
                    network_identity=w['market']['networkIdentity'],market_id=w['market']['id'])
-    w['history'].append(row)
-    return dict(state=canonical(w),response=canonical(_public(w)),proof=proof,status=w['status'])
+    if incremental:
+        w.pop('history',None)
+        history=dict(entry=canonical(row))
+    else:
+        w['history'].append(row)
+        history={}
+    return dict(state=canonical(w),response=canonical(_public(w)),proof=proof,status=w['status'],**history)
 
 
 class Commissioning:
@@ -805,16 +810,27 @@ class _ConvexCommissioning(Commissioning):
         if prior and prior['digest']!=digest:raise Conflict(message)
         return prior
 
-    def create(self,body):
+    def create(self,body,*,history=True):
         token=_token(body);request=_request(body);digest=_hash(['create',body])
-        prior=self._saved(self.journal.command(token),digest)
+        prior=self._saved(self.journal.command(token,history=history),digest)
         if prior:return json.loads(prior['response'])
         w=_new_commission(request)
         if named_role(request['issuer']):
             from issuer_accounts import registered_issuer
             w['capital_owner']=registered_issuer(self.path,request['issuer'])
+        entry=canonical(w.pop('history')[0])
         return json.loads(self.journal.create(token=token,digest=digest,identifier=w['id'],state=canonical(w),
-                          response=canonical(_public(w)),title=request['title'],issuer=request['issuer'],status=w['status']))
+                          response=canonical(_public(w)),title=request['title'],issuer=request['issuer'],status=w['status'],
+                          entry=entry,history=history))
+
+    def queue_result(self,operation,body):
+        if operation=='commission-action':
+            result=self._act(body['id'],body,provider=False,history=False)
+        elif operation=='commissions':
+            result=self.create(body,history=False)
+        else:
+            raise KeyError('Unknown queued commission operation')
+        return dict(id=result['id'],revision=result['revision'],commissionNamespace=self.journal.client.namespace)
 
     def provider_challenge(self,body):
         fields={'id','revision','token','role','provider_wallet','execution_mode','offer'}
@@ -826,7 +842,7 @@ class _ConvexCommissioning(Commissioning):
 
         prior=existing()
         if prior:return json.loads(prior['payload'])
-        raw,_=self.journal.read_state(body['id'])
+        raw,_=self.journal.read_state(body['id'],history=False)
         if raw is None:raise KeyError('Unknown commission')
         w=json.loads(raw)
         if type(body['revision']) is not int or w['revision']!=body['revision'] or w['status']!='requested':
@@ -853,7 +869,7 @@ class _ConvexCommissioning(Commissioning):
         ch=json.loads(row['payload'])
         recover(ch,sig)
         if row['response']:return json.loads(row['response'])
-        raw,pending=self.journal.read_state(ch['id'])
+        raw,pending=self.journal.read_state(ch['id'],history=False)
         if raw is None:raise KeyError('Unknown commission')
         w=json.loads(raw)
         if (int(time.time())>=ch['expires_at'] or pending or w['status']!='requested' or
@@ -863,12 +879,12 @@ class _ConvexCommissioning(Commissioning):
             if int(time.time())>=ch['expires_at']:raise Conflict('Provider challenge expired; request a fresh challenge')
             raise Conflict('Issuer request changed or has a pending operation; request a fresh challenge')
         command,result=_bind_signed_offer(w,ch,sig)
-        completed=_advance(w,command,result,[])
+        completed=_advance(w,command,result,[],incremental=True)
         completed.pop('proof')
         return json.loads(self.journal.submit_challenge(identifier=ch['id'],revision=ch['revision'],token=command['token'],
                           digest=_hash(ch),challenge=challenge_id,signature=sig.lower(),**completed))
 
-    def _act(self,identifier,body,*,provider,customer=False,wallet_order=False):
+    def _act(self,identifier,body,*,provider,customer=False,wallet_order=False,history=True):
         token,digest=self._action_identity(identifier,body,provider,customer,wallet_order)
         # A duplicate HTTP delivery must observe the previous attempt's journal transition
         # after native execution, including rollback, before it can run the same token again.
@@ -878,11 +894,11 @@ class _ConvexCommissioning(Commissioning):
                 lock=Lock()
                 self._request_locks[identifier,token]=lock
         with lock:
-            return self._execute(identifier,body,token,digest)
+            return self._execute(identifier,body,token,digest,history=history)
 
-    def _execute(self,identifier,body,token,digest):
+    def _execute(self,identifier,body,token,digest,*,history):
         identity=dict(identifier=identifier,token=token,digest=digest)
-        prior,raw,pending=self.journal.operation(**identity)
+        prior,raw,pending=self.journal.operation(**identity,history=history)
         if prior and prior['status']=='done':return json.loads(prior['response'])
         if raw is None:raise KeyError('Unknown commission')
         w=json.loads(raw)
@@ -894,7 +910,7 @@ class _ConvexCommissioning(Commissioning):
         if not prior or prior['status']!='pending':
             native,local_result=self._prepare(w,body)
             if native is None:
-                prior=self.journal.start(**identity,completed=_advance(w,body,local_result,[]))
+                prior=self.journal.start(**identity,completed=_advance(w,body,local_result,[],incremental=True),history=history)
             else:
                 self._attach_consent(w,native)
                 prior=self.journal.start(**identity,prepared=dict(native=canonical(native),working=canonical(w),attempt=uuid4().hex))
@@ -905,8 +921,8 @@ class _ConvexCommissioning(Commissioning):
         attempt=prior['attempt']
         result=self._run_native(identifier,token,native,lambda: self.journal.rollback(token=token,digest=digest,attempt=attempt))
         self._apply(w,body,result)
-        completed=_advance(w,body,result.get('result',{}),result.get('receipts',[]))
-        return json.loads(self.journal.finish(**identity,attempt=attempt,**completed))
+        completed=_advance(w,body,result.get('result',{}),result.get('receipts',[]),incremental=True)
+        return json.loads(self.journal.finish(**identity,attempt=attempt,**completed,history=history))
 
 
 def _parameters(p,cap):

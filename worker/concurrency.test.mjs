@@ -67,8 +67,8 @@ async function startProxy() {
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString('utf8');
       const stage = experiment;
-      if (stage && request.url === '/api/commission-action') {
-        const command = JSON.parse(body);
+      if (stage && request.url === '/api/commission-index-command') {
+        const { parameters: command } = JSON.parse(body);
         if (command.action === stage.action) {
           stage.requests.add(command.id);
           if (stage.wait) await stage.gate;

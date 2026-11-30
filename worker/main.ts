@@ -12,12 +12,13 @@ type Receipt = {
   logs: { index: number; address: string; topics: string[]; data: string }[];
 };
 type Entry = { revision: number; receipts?: Receipt[] } & Json;
-type Commission = {
+type Snapshot = {
   id: string; revision: number; status: string;
   request: { title: string; issuer: string };
   market: { networkIdentity?: string } | null;
-  history: Entry[];
 } & Json;
+type Commission = Snapshot & { history: Entry[] };
+type IndexBatch = { snapshot: Snapshot; history: Entry[] };
 
 class LegacyError extends Error {
   status: number;
@@ -56,16 +57,17 @@ function executionRequest(input: string, allowHttps: boolean, executionKey?: str
   };
 }
 
-async function reconcileReceipt(worker: Worker, legacy: ExecutionRequest, marketId: string, revision: number, saved: Receipt) {
-  const hash = saved.transactionHash.toLowerCase();
+async function reconcileReceipt(worker: Worker, legacy: ExecutionRequest, marketId: string, revision: number,
+  hash: string, saved?: Receipt) {
   let verification: 'canonical' | 'mismatch' | 'unverified' = 'unverified';
   let receipt = saved;
   try {
     const verified = await legacy<{ receipt: Receipt; verification: { status: string; chain_id?: number } }>(
-      `/api/activity-receipt?${new URLSearchParams({ id: marketId, hash })}`);
+      `/api/activity-receipt?${new URLSearchParams({ id: marketId, hash, revision: String(revision) })}`);
     const proof = verified.verification;
+    if (!saved && verified.receipt.transactionHash.toLowerCase() === hash) saved = verified.receipt;
     if (proof.status === 'canonical' && proof.chain_id === 31337 &&
-        verified.receipt.transactionHash.toLowerCase() === hash && verified.receipt.blockHash === saved.blockHash) {
+        verified.receipt.transactionHash.toLowerCase() === hash && verified.receipt.blockHash === saved?.blockHash) {
       verification = 'canonical';
       receipt = verified.receipt;
     } else if (proof.status === 'canonical' || proof.status === 'mismatch' || proof.chain_id !== undefined && proof.chain_id !== 31337) {
@@ -74,6 +76,8 @@ async function reconcileReceipt(worker: Worker, legacy: ExecutionRequest, market
   } catch (error) {
     if (error instanceof LegacyError && error.status === 404) verification = 'mismatch';
   }
+  receipt ??= saved;
+  if (!saved || !receipt) return;
   await worker.recordReceipt({ marketId, revision, transactionHash: hash, blockHash: saved.blockHash.toLowerCase(),
     blockNumber: saved.blockNumber, verification, receipt, logs: verification === 'canonical'
       ? receipt.logs.map(({ index, ...log }) => ({ ...log, logIndex: index })) : [] });
@@ -84,32 +88,56 @@ function settledReceipts(entry: Entry) {
 }
 
 async function reconcileMarket(worker: Worker, legacy: ExecutionRequest, marketId: string, known?: Commission) {
-  const commission = known ?? await legacy<Commission>(`/api/commission?id=${marketId}`);
-  if (commission.id !== marketId || !Array.isArray(commission.history) || !commission.request) {
+  const cursor = await worker.cursor(marketId);
+  const page = (after: number, through?: number) => legacy<IndexBatch>(`/api/commission-index?${new URLSearchParams({
+    id: marketId, after: String(after), ...(through === undefined ? {} : { through: String(through) }),
+  })}`);
+  let batch: IndexBatch;
+  if (known && known.revision >= cursor.revision) {
+    const { history, ...snapshot } = known;
+    batch = { snapshot, history: history.slice(cursor.indexedRevision) };
+  } else {
+    try {
+      batch = await page(cursor.indexedRevision);
+    } catch (error) {
+      if (!(error instanceof LegacyError) || error.status !== 404) throw error;
+      const { history, ...snapshot } = await legacy<Commission>(`/api/commission?id=${marketId}`);
+      batch = { snapshot, history: history.slice(cursor.indexedRevision) };
+    }
+  }
+  const { snapshot } = batch;
+  if (snapshot.id !== marketId || !snapshot.request || !Number.isSafeInteger(snapshot.revision)) {
     throw new Error('Invalid commission checkpoint received from V14.');
   }
-  const { history, ...snapshot } = commission;
-  const cursor = await worker.cursor(marketId);
-  if (cursor.revision > commission.revision) {
+  if (cursor.revision > snapshot.revision) {
     throw new Error(`Commission ${marketId} has an older V14 checkpoint than the workspace. Restore matching backup data.`);
   }
-  await worker.observe({ marketId, title: commission.request.title, issuer: commission.request.issuer, status: commission.status,
-    revision: commission.revision, networkIdentity: commission.market?.networkIdentity, snapshot });
-  for (const item of history.filter(({ revision }) => revision > cursor.indexedRevision).sort((a, b) => a.revision - b.revision)) {
-    const receipts = settledReceipts(item);
-    for (const receipt of receipts) await reconcileReceipt(worker, legacy, marketId, item.revision, receipt);
-    const { receipts: _receipts, ...entry } = item;
-    await worker.commitRevision({ marketId, revision: item.revision, entry,
-      expectedReceipts: receipts.map(({ transactionHash }) => transactionHash.toLowerCase()) });
+  await worker.observe({ marketId, title: snapshot.request.title, issuer: snapshot.request.issuer, status: snapshot.status,
+    revision: snapshot.revision, networkIdentity: snapshot.market?.networkIdentity, snapshot });
+  let indexedRevision = cursor.indexedRevision;
+  while (indexedRevision < snapshot.revision) {
+    if (!Array.isArray(batch.history) || !batch.history.length || batch.snapshot.id !== marketId) {
+      throw new Error('The V14 reconciliation history is incomplete.');
+    }
+    for (const item of batch.history) {
+      if (item.revision !== indexedRevision + 1 || item.revision > snapshot.revision) {
+        throw new Error('The V14 reconciliation history is out of order.');
+      }
+      const receipts = settledReceipts(item);
+      for (const receipt of receipts) {
+        await reconcileReceipt(worker, legacy, marketId, item.revision, receipt.transactionHash.toLowerCase(), receipt);
+      }
+      const { receipts: _receipts, ...entry } = item;
+      await worker.commitRevision({ marketId, revision: item.revision, entry,
+        expectedReceipts: receipts.map(({ transactionHash }) => transactionHash.toLowerCase()) });
+      indexedRevision = item.revision;
+    }
+    if (indexedRevision < snapshot.revision) batch = await page(indexedRevision, snapshot.revision);
   }
   const recheck = [...cursor.recheck];
   if (cursor.anchor && Date.now() - cursor.anchor.observedAt > 60_000 &&
       !recheck.some(({ transactionHash }) => transactionHash === cursor.anchor?.transactionHash)) recheck.push(cursor.anchor);
-  for (const { transactionHash, revision } of recheck) {
-    const item = history.find((entry) => entry.revision === revision);
-    const receipt = item && settledReceipts(item).find((entry) => entry.transactionHash.toLowerCase() === transactionHash);
-    if (receipt) await reconcileReceipt(worker, legacy, marketId, revision, receipt);
-  }
+  for (const { transactionHash, revision } of recheck) await reconcileReceipt(worker, legacy, marketId, revision, transactionHash);
 }
 
 export function reconcileSavedMarket(worker: Worker, legacyOrigin: string, marketId: string) {
@@ -137,6 +165,114 @@ async function scanWorkspace(worker: Worker, legacy: ExecutionRequest, signal: A
       try { await scanMarket(worker, legacy, summary.id); }
       catch (error) { console.error(`V14 reconciliation for ${summary.id}: ${error instanceof Error ? error.message : error}`); }
     }
+    try { await indexHistory(worker,legacy,summary.id,summary.revision,signal); }
+    catch(error) { if (!signal.aborted) console.error('Market history '+summary.id+': '+String(error)); }
+  }
+  if (!signal.aborted) await indexObservations(worker,legacy,signal);
+}
+
+async function indexObservations(worker: Worker, legacy: ExecutionRequest, signal: AbortSignal) {
+  const endpoint = '/api/history-observations?';
+  const versions = await legacy<Record<string, number>>(endpoint + 'collection=trader_quotes');
+  for (const [collection, through] of Object.entries(versions)) {
+    const after = await worker.historySourceCursor(collection);
+    if (after >= through || !(await worker.historyLease(collection, false))) continue;
+    try {
+      let cursor: string | null = null;
+      do {
+        if (signal.aborted || !(await worker.historyLease(collection, false))) return;
+        const query = new URLSearchParams({ collection, after: String(after), through: String(through) });
+        if (cursor) query.set('cursor', cursor);
+        const page: {
+          batches: {
+            marketId: string;
+            label: string;
+            status: string;
+            latestRevision: number;
+            streams: Record<string, Json[]>;
+          }[];
+          cursor: string | null;
+        } = await legacy(endpoint + query);
+        for (const { streams, ...header } of page.batches) {
+          for (const [audience, events] of Object.entries(streams))
+            for (let i = 0; i < events.length; i += 20)
+              await worker.ingestHistory(audience, {
+                ...header,
+                indexedRevision: 0,
+                events: events.slice(i, i + 20),
+              });
+        }
+        cursor = page.cursor;
+      } while (cursor);
+      await worker.advanceHistorySource(collection, through);
+    } finally {
+      await worker.historyLease(collection, true);
+    }
+  }
+}
+
+type HistoryPage = {
+  marketId: string;
+  label: string;
+  status: string;
+  latestRevision: number;
+  batches: {
+    revision: number;
+    streams: Record<string, Json[]>;
+    checkpoints: Json[];
+  }[];
+};
+
+async function indexHistory(
+  worker: Worker,
+  legacy: ExecutionRequest,
+  marketId: string,
+  latest: number,
+  signal: AbortSignal,
+) {
+  let after = await worker.historyProgress(marketId);
+  if (after >= latest || !(await worker.historyLease('market:' + marketId, false))) return;
+  try {
+    // Yield to other markets on a long backfill. An interrupted batch replays idempotently.
+    const stop = Math.min(latest, after + 32);
+    while (after < stop && !signal.aborted) {
+      if (!(await worker.historyLease('market:' + marketId, false))) return;
+      const page = await legacy<HistoryPage>(
+        '/api/history-index?' + new URLSearchParams({ id: marketId, after: String(after) }),
+      );
+      if (page.marketId !== marketId || !page.batches.length) throw Error('Missing history index page.');
+      for (const batch of page.batches) {
+        if (batch.revision !== after + 1) throw Error('Missing history revision.');
+        const header = {
+          marketId,
+          label: page.label,
+          status: page.status,
+          latestRevision: page.latestRevision,
+          indexedRevision: batch.revision,
+        };
+        // Write scoped projections first. The issuer cursor marks a fully replayable batch.
+        for (const [audience, events] of Object.entries(batch.streams)) {
+          if (audience === 'desk') continue;
+          for (let i = 0; i < events.length; i += 16)
+            await worker.ingestHistory(audience, {
+              ...header,
+              events: events.slice(i, i + 16),
+              source: 'Role-scoped journal',
+            });
+        }
+        const events = batch.streams.desk || [];
+        for (let i = 0; i < events.length; i += 16)
+          await worker.ingestHistory('desk', {
+            ...header,
+            indexedRevision: after,
+            events: events.slice(i, i + 16),
+          });
+        await worker.ingestHistory('desk', { ...header, events: [], checkpoints: batch.checkpoints });
+        after = batch.revision;
+      }
+    }
+  } finally {
+    await worker.historyLease('market:' + marketId, true);
   }
 }
 
@@ -156,9 +292,25 @@ function invocation(claim: Claim) {
   return body;
 }
 
+async function dispatch(legacy: ExecutionRequest, claim: Claim) {
+  const parameters = invocation(claim);
+  if (claim.operation === 'commissions' || claim.operation === 'commission-action') {
+    try {
+      const result = await legacy<Json>('/api/commission-index-command', { operation: claim.operation, parameters });
+      if (!commissionId(result.id) || typeof result.commissionNamespace !== 'string' ||
+          typeof result.revision !== 'number' || !Number.isSafeInteger(result.revision)) {
+        throw Error('Invalid saved commissioning result received from V14.');
+      }
+      return { response: result, resultRevision: { namespace: result.commissionNamespace, revision: result.revision } };
+    } catch (error) {
+      if (!(error instanceof LegacyError) || error.status !== 404 || error.message !== 'Unknown endpoint') throw error;
+    }
+  }
+  return { response: await legacy(`/api/${claim.operation}`, parameters) };
+}
+
 async function execute(worker: Worker, legacy: ExecutionRequest, claim: Claim) {
   const heartbeat = setInterval(() => worker.heartbeat(claim).catch(() => {}), 8_000);
-  let response: unknown;
   let dispatched = false;
   try {
     const lookup = commandMarketLookup(claim.operation, claim.parameters);
@@ -171,19 +323,17 @@ async function execute(worker: Worker, legacy: ExecutionRequest, claim: Claim) {
       claim = { ...claim, marketId };
     }
     await worker.step(claim, 'dispatching');
-    response = await legacy(`/api/${claim.operation}`, invocation(claim));
+    const { response, resultRevision } = await dispatch(legacy, claim);
     dispatched = true;
     const id = affectedMarket(claim, response);
     if (id) {
       await worker.step(claim, 'indexing');
       // A replay of a committed command may return its original revision. Fetch the current state in that case.
-      const current = await worker.cursor(id);
-      await reconcileMarket(worker, legacy, id, isObject(response) && Array.isArray(response.history) && response.id === id &&
-        Number(response.revision) >= current.revision
+      await reconcileMarket(worker, legacy, id, isObject(response) && Array.isArray(response.history) && response.id === id
         ? response as Commission : undefined);
       await worker.step(claim, 'reconciled');
     }
-    await worker.settle(claim, 'succeeded', { resultText: JSON.stringify(response), marketId: id });
+    await worker.settle(claim, 'succeeded', { ...(resultRevision ? { resultRevision } : { resultText: JSON.stringify(response) }), marketId: id });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const uncertain = dispatched || !(error instanceof LegacyError) || error.status >= 500 ||

@@ -256,6 +256,7 @@
       {#if market?.title}<p>{market.title}</p>{/if}
     </div>
     <div class="activity-head-actions">
+        <a class="d-btn d-secondary" href={'/desk/history'+(marketId?'?id='+encodeURIComponent(marketId):'')}>See market history</a>
       <button type="button" class="compact-tools-toggle" aria-expanded={compactToolsOpen}
         aria-controls="activity-tools activity-filters" onclick={() => compactToolsOpen = !compactToolsOpen}>
         <Search size={14}/> Search and filters

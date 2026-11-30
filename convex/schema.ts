@@ -2,10 +2,12 @@ import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 import { roleValidator, commandState, receiptStatus } from './domain';
 import {chainTables} from './chainTables';
+import { historyTables } from './historyTables';
 import { commissionTables } from './commissionTables';
 import { productJournalTables } from './productJournalTables';
 
 export default defineSchema({
+  ...historyTables,
   ...chainTables,
   ...commissionTables,
   ...productJournalTables,
@@ -32,6 +34,7 @@ export default defineSchema({
     state: commandState, attempts: v.number(), availableAt: v.number(), updatedAt: v.number(),
     worker: v.optional(v.string()), leaseUntil: v.optional(v.number()),
     detail: v.optional(v.string()), httpStatus: v.optional(v.number()),
+    commissionResult: v.optional(v.id('commissionExecutions')),
   }).index('by_token', ['organization', 'token'])
     .index('by_updated', ['organization', 'updatedAt'])
     .index('by_state', ['organization', 'state', 'availableAt'])
@@ -60,6 +63,8 @@ export default defineSchema({
     observedAt: v.number(), receipt: v.any(),
   }).index('by_hash', ['market', 'transactionHash'])
     .index('by_status', ['market', 'verification'])
+    .index('by_status_checked', ['market', 'verification', 'observedAt'])
+    .index('by_block_hash_status', ['market', 'blockHash', 'verification'])
     .index('by_block', ['market', 'blockNumber']),
   chainEvents: defineTable({
     receipt: v.id('receipts'), market: v.id('markets'), blockNumber: v.number(),

@@ -21,7 +21,7 @@ async function dropProvisionResponse(runtime) {
       const response = await runtime.request('issuer', req.url, { method: req.method, body,
         headers: body ? { 'content-type': 'application/json' } : undefined });
       const bytes = Buffer.from(await response.arrayBuffer());
-      if (!dropped && req.url === '/api/commission-action' && JSON.parse(body).action === 'provision' && response.ok) {
+      if (!dropped && req.url === '/api/commission-index-command' && JSON.parse(body).parameters.action === 'provision' && response.ok) {
         dropped = true;
         return res.destroy();
       }
@@ -114,6 +114,15 @@ try {
   const afterOrder = await runtime.request('issuer', `/api/commission?id=${market.id}`);
   assert.equal(afterOrder.status, 200);
   market = await afterOrder.json();
+  const indexPage = await runtime.request('issuer', `/api/commission-index?id=${market.id}&after=0`);
+  assert.equal(indexPage.status, 200);
+  const { snapshot, history } = await indexPage.json();
+  assert.equal(snapshot.revision, market.revision);
+  assert.equal(Object.hasOwn(snapshot, 'history'), false);
+  assert.deepEqual(history, market.history.slice(0, 8));
+  const indexTail = await runtime.request('issuer', `/api/commission-index?id=${market.id}&after=8&through=${market.revision}`);
+  assert.equal(indexTail.status, 200);
+  assert.deepEqual((await indexTail.json()).history, market.history.slice(8));
   const checkpoint = await desk.market(market.id);
   assert.equal(checkpoint.indexedRevision, market.revision);
   assert(checkpoint.events.length > 0 && checkpoint.receipts.every(({ verification }) => verification === 'canonical'));

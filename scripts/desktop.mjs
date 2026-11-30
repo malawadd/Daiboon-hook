@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
+import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { getV14Runtime } from '../runtime-v14/bridge.mjs';
@@ -17,7 +18,7 @@ const ports = Object.fromEntries(
 );
 const origins = Object.fromEntries(roles.map((role) => [role, 'http://127.0.0.1:' + ports[role]]));
 const servers = [];
-let runtime, convex, vite;
+let runtime, convex, vite, release;
 const workers = new Set();
 let closing = false;
 const lifetime = new AbortController();
@@ -42,6 +43,7 @@ async function close(code = 0) {
       await runtime?.close();
     } finally {
       await convex?.stop?.();
+      if (release) await rm(release, { recursive: true, force: true });
     }
   }
   process.exit(code);
@@ -136,7 +138,12 @@ try {
   globalThis[Symbol.for('daiboon.desktop')] = { runtime, origins, ports, root, convex: { url: convex.url, deskKey: convex.deskKey }, workspace };
   process.chdir(web);
   if (process.argv.includes('--production')) {
-    handle = (await import(pathToFileURL(resolve(web, 'build/handler.js')).href)).handler;
+    // Keep this server's HTML and hashed assets together while another rehearsal builds the app.
+    const releases = resolve(root, '.daiboon', 'desktop-releases');
+    await mkdir(releases, { recursive: true });
+    release = await mkdtemp(resolve(releases, 'run-'));
+    await cp(resolve(web, 'build'), release, { recursive: true });
+    handle = (await import(pathToFileURL(resolve(release, 'handler.js')).href)).handler;
   } else {
     const webRequire = createRequire(resolve(web, 'package.json'));
     const { createServer: createVite } = await import(pathToFileURL(webRequire.resolve('vite')).href);

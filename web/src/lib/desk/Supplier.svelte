@@ -3,10 +3,11 @@
   import { workspaceNavigationKey } from '#lib/workspace-navigation.mjs';
   import Pairs from './Pairs.svelte';
   import Workflow from './Workflow.svelte';
-  import { amount, api, download, fields, personalSign, pretty, raw, short, stage, textDate } from './client.js';
+  import { amount, api, download, fields, personalSign, pretty, raw, short, stage, textDate, url } from './client.js';
   import { termPairs } from './commission.js';
   let bearer = $state('');
   let record = $state(null);
+  let archivedMarket = $state(null);
   let challenge = $state(null);
   let step = $state('');
   let busy = $state(false);
@@ -132,6 +133,7 @@
     }
   }
   function apply(data) {
+    archivedMarket = null;
     record = data;
     navigation?.setSupplierMarket(record.id);
     if (!steps.includes(step)) step = steps[0] || '';
@@ -139,7 +141,16 @@
   async function load() {
     navigation?.setSupplierMarket(null);
     if (!bearer) return;
-    apply(await send('supplier-request'));
+    try {
+      apply(await send('supplier-request'));
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      const { markets } = await send('market-history');
+      if (markets.length !== 1 || markets[0].nativeDesk || markets[0].status !== 'archived') throw error;
+      record = null;
+      archivedMarket = markets[0];
+      navigation?.setSupplierMarket(archivedMarket.id);
+    }
   }
   onMount(() => {
     const fragment = location.hash.slice(1);
@@ -149,7 +160,11 @@
       history.replaceState(history.state, '', location.pathname + location.search);
     } else bearer = sessionStorage.getItem('daiboon.supplier.invitation') || '';
     invitationChecked = true;
-    run(load);
+    run(async () => {
+      await load();
+      const hash = new URLSearchParams(location.search).get('receipt');
+      if (record && /^0x[0-9a-f]{64}$/i.test(hash || '')) await inspectReceipt(hash, null);
+    });
     return () => {
       receiptLookup?.abort();
       navigation?.setSupplierMarket(null);
@@ -199,7 +214,8 @@
     }, 'Unsigned supplier transaction prepared.');
   }
   async function inspectReceipt(hash, trigger, action = '') {
-    if (receiptLookup) return;
+    if (receiptDialog?.open) return;
+    receiptLookup?.abort();
     const lookup = new AbortController();
     receiptLookup = lookup;
     receiptTrigger = trigger;
@@ -227,12 +243,18 @@
     inspectReceipt(fields(event).hash.trim(), trigger);
   }
   function returnToReceipts() {
+    if (receiptDialog.open || !receiptLookup) return;
     receiptLookup?.abort();
     receiptLookup = null;
     receiptTrigger?.focus({ preventScroll: true });
     if (receiptScroll) window.scrollTo(...receiptScroll);
     receiptTrigger = null;
     receiptScroll = null;
+  }
+  function closeReceipt(event) {
+    event?.preventDefault();
+    receiptDialog.close();
+    returnToReceipts();
   }
   function relay(event) {
     const data = fields(event);
@@ -257,13 +279,17 @@
 <header class="d-head">
   <div>
 
-    <h1>{record?.request.title || 'Supplier portal'}</h1>
+    <h1>{record?.request.title || archivedMarket?.label || 'Supplier portal'}</h1>
     <p>
-      {record?.request.objective ||
-        'Use the issuer’s invitation to review the market and sign with your own wallet.'}
+      {record?.request.objective || (archivedMarket ? 'Your invitation covers the retained service records for this market.' :
+        'Use the issuer’s invitation to review the market and sign with your own wallet.')}
     </p>
   </div>
-  <a class="d-btn d-secondary" href="/api/supplier-kit.zip" download>Download supplier kit</a>
+  {#if archivedMarket}
+    <a class="d-btn d-secondary" href={url('history', { id: archivedMarket.id })}>Open service records</a>
+  {:else}
+    <a class="d-btn d-secondary" href="/api/supplier-kit.zip" download>Download supplier kit</a>
+  {/if}
 </header>
 {#if message}<p class="d-notice" data-error={bad} role={bad ? 'alert' : 'status'}>{message}</p>{/if}
 {#snippet policyControls()}{#each policyFields as [key, label, initial]}<label>
@@ -538,13 +564,13 @@
     <p class="d-muted">It identifies the commission and the wallet authorized to propose terms.</p></section>
 {/if}
 
-<dialog class="supplier-receipt-dialog" aria-labelledby="supplier-receipt-title" bind:this={receiptDialog} onclose={returnToReceipts}>
+<dialog class="supplier-receipt-dialog" aria-labelledby="supplier-receipt-title" bind:this={receiptDialog} oncancel={closeReceipt} onclose={returnToReceipts}>
   <header class="receipt-dialog-header">
     <div>
       <h2 id="supplier-receipt-title">Supplier receipt</h2>
       {#if receiptAction}<p>{receiptAction}</p>{/if}
     </div>
-    <button type="button" class="d-secondary" onclick={() => receiptDialog.close()}>Back to receipts</button>
+    <button type="button" class="d-secondary" onclick={closeReceipt}>Back to receipts</button>
   </header>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrolling receipt body needs keyboard focus.) -->
   <div class="receipt-dialog-body" role="region" aria-label="Receipt details" tabindex="0" bind:this={receiptBody}>

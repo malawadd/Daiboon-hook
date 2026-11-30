@@ -568,3 +568,11 @@ summary {
     padding: 0;
   }
 }
+.history-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0 3%;
+  color: #903c15;
+  font-weight: 600;
+}

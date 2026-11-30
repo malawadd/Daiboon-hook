@@ -184,6 +184,18 @@ def receipt_logs(receipt, market):
             elif kind == 'fee' and len(log['data']) == 66:
                 name = 'FeeChanged'
                 fields = {'pool_id': indexed[0], 'fee_pips': int(log['data'], 16)}
+            elif kind in ('flow','position') and len(indexed)==1:
+                payload=bytes.fromhex(log['data'][2:])
+                size=3 if kind=='flow' else 5
+                if len(payload)==32*size:
+                    words=[int.from_bytes(payload[i*32:(i+1)*32], 'big', signed=kind=='position' or i!=1) for i in range(size)]
+                    if kind=='flow':
+                        name='FlowAccounted'
+                        fields={'pool_id':indexed[0],'quote_delta_raw':str(words[0]),'protocol_fee_raw':str(words[1]),'net_outflow_raw':str(words[2])}
+                    else:
+                        name='PositionChanged'
+                        fields={'position_id':indexed[0],'tick_lower':words[0],'tick_upper':words[1],
+                                'liquidity_delta':str(words[2]),'amount0_raw':str(words[3]),'amount1_raw':str(words[4])}
         logs.append({**log, 'name': name, 'fields': fields})
     return logs
 

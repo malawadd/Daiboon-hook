@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 import zlib
 
-from mandates import Conflict
+from mandates import Conflict, canonical
 
 
 def _transport():
@@ -35,6 +35,34 @@ def _command_row(row):
     return dict(zip(('identifier', 'digest', 'response', 'status', 'native', 'working'), row))
 
 
+def _history_rows(raw, after, through):
+    if raw and (rows := json.loads(raw).get('history', [])):
+        yield from rows[after:through]
+
+
+def _compact(raw):
+    if raw is None:
+        return None
+    saved = json.loads(raw)
+    saved.pop('history', None)
+    return canonical(saved)
+
+
+def _legacy_revision(journal, identifier, revision, entry=None):
+    if revision == 1:
+        return journal.initial_response(identifier)
+    if entry is None:
+        entry = next(journal.history(identifier, after=revision - 1, through=revision), None)
+    prefix = identifier + ':'
+    key = entry.get('requestId', '') if entry and entry.get('revision') == revision else ''
+    if not key.startswith(prefix):
+        return None
+    outcome = journal.command(key.removeprefix(prefix))
+    if outcome and outcome['identifier'] == identifier and outcome['status'] == 'done':
+        return outcome['response']
+    return None
+
+
 class SqliteCommissionReader:
     """Read access for the original standalone desk and its fixture tests."""
 
@@ -44,11 +72,20 @@ class SqliteCommissionReader:
     def _db(self):
         return sqlite3.connect(self.database, timeout=20)
 
-    def read_state(self, identifier):
+    def read_state(self, identifier, *, history=True):
         with closing(self._db()) as db:
-            return db.execute(
+            raw, pending = db.execute(
                 """SELECT state,(SELECT token FROM commission_commands WHERE commission_id=c.id AND status='pending')
                    FROM commissions c WHERE id=?""", (identifier,)).fetchone() or (None, None)
+        return (raw if history else _compact(raw)), pending
+
+    def history(self, identifier, *, after=0, through=None):
+        raw, _ = self.read_state(identifier)
+        yield from _history_rows(raw, after, through)
+
+    def read_revision(self, identifier, revision, *, history=True, entry=None):
+        raw = _legacy_revision(self, identifier, revision, entry) if revision >= 1 else None
+        return raw if history else _compact(raw)
 
     def states(self, newest=True):
         with closing(self._db()) as db:
@@ -224,9 +261,62 @@ class ConvexCommissionJournal:
                 return
             cursor = result['continueCursor']
 
-    def read_state(self, identifier):
+    def read_state(self, identifier, *, history=True):
         row = self._call('readRequest', identifier=identifier)
-        return (_unpack(row['state']), row['pending']) if row else (None, None)
+        if row is None:
+            return None, None
+        raw = _unpack(row['state'])
+        if 'historyStart' in row:
+            if history:
+                raw = self._add_history(raw, identifier, int(row['revision']))
+        elif not history:
+            raw = _compact(raw)
+        return raw, row['pending']
+
+    def history(self, identifier, *, after=0, through=None):
+        while through is None or after < through:
+            args = {} if through is None else {'through': through}
+            page = self._call('readHistory', identifier=identifier, after=after, **args)
+            if page is None:
+                return
+            previous = after
+            through = int(page['revision'])
+            for entry in _history_rows(_unpack(page['legacy']), after, int(page['legacyThrough'])):
+                if entry.get('revision') != after + 1:
+                    raise Conflict('The legacy commissioning revision journal is incomplete.')
+                yield entry
+                after += 1
+            for record in page['entries']:
+                entry = json.loads(_unpack(record['entry']))
+                if entry.get('revision') != after + 1 or record['revision'] != entry['revision']:
+                    raise Conflict('The commissioning revision journal is incomplete.')
+                yield entry
+                after += 1
+            if after < through and after == previous:
+                raise Conflict('The commissioning revision journal is incomplete.')
+
+    def _add_history(self, raw, identifier, revision):
+        saved = json.loads(raw)
+        saved['history'] = list(self.history(identifier, through=revision))
+        if len(saved['history']) != revision or saved.get('revision') != revision or saved.get('id') != identifier:
+            raise Conflict('The exact saved commissioning response is incomplete.')
+        return canonical(saved)
+
+    def _response(self, payload, *, history=True):
+        if isinstance(payload, dict):
+            raw = _unpack(payload['response'])
+            return self._add_history(raw, payload['identifier'], int(payload['responseRevision'])) if history else raw
+        raw = _unpack(payload)
+        return raw if history else _compact(raw)
+
+    def read_revision(self, identifier, revision, *, history=True, entry=None):
+        if revision < 1:
+            return None
+        payload = self._call('readRevision', identifier=identifier, revision=revision)
+        if payload:
+            return self._response(payload, history=history)
+        raw = _legacy_revision(self, identifier, revision, entry)
+        return raw if history else _compact(raw)
 
     def states(self, newest=True):
         for request in self.summaries(newest):
@@ -236,23 +326,27 @@ class ConvexCommissionJournal:
         for request in self._pages('requestSummaries', newest=newest):
             yield dict(request, revision=int(request['revision']))
 
-    @staticmethod
-    def _outcome(row):
+    def _outcome(self, row, *, history=True):
         if row:
-            for key in ('response', 'native', 'working'):
+            for key in ('native', 'working'):
                 if key in row:
                     row[key] = _unpack(row[key])
+            if 'responseRevision' in row:
+                row['response'] = self._response(row, history=history)
+                del row['responseRevision']
+            elif 'response' in row:
+                row['response'] = self._response(row['response'], history=history)
         return row
 
-    def command(self, token):
-        return self._outcome(self._call('readCommand', token=token))
+    def command(self, token, *, history=True):
+        return self._outcome(self._call('readCommand', token=token), history=history)
 
     def initial_response(self, identifier):
-        return _unpack(self._call('readInitialResponse', identifier=identifier))
+        return self._response(self._call('readInitialResponse', identifier=identifier))
 
-    def operation(self, identifier, token, digest):
+    def operation(self, identifier, token, digest, *, history=True):
         entry = self._call('readOperation', identifier=identifier, token=token, digest=digest)
-        return self._outcome(entry['prior']), _unpack(entry['state']), entry['pending']
+        return self._outcome(entry['prior'], history=history), _compact(_unpack(entry['state'])), entry['pending']
 
     def attempts(self, identifier):
         for row in self._pages('requestAttempts', size=8, identifier=identifier):
@@ -265,35 +359,35 @@ class ConvexCommissionJournal:
         row = self._call('readChallenge', **identity)
         if row:
             row['payload'] = _unpack(row['payload'])
-            row['response'] = _unpack(row['response'])
+            row['response'] = self._response(row['response'])
         return row
 
-    def create(self, **fields):
-        return _unpack(self._call('create', True, **_payloads(fields, 'state', 'response')))
+    def create(self, *, history=True, **fields):
+        return self._response(self._call('create', True, **_payloads(fields, 'state', 'response', 'entry')), history=history)
 
     def create_challenge(self, **fields):
         return _unpack(self._call('createChallenge', True, **_payloads(fields, 'payload')))
 
     def submit_challenge(self, **fields):
-        return _unpack(self._call('submitChallenge', True, **_payloads(fields, 'state', 'response')))
+        return self._response(self._call('submitChallenge', True, **_payloads(fields, 'state', 'response', 'entry')))
 
     @staticmethod
     def _completed(fields):
-        _payloads(fields, 'state', 'response')
+        _payloads(fields, 'state', 'response', 'entry')
         proof = fields.pop('proof', None)
         if proof:
-            fields['proof'] = _payloads(proof, 'report')
+            fields['proof'] = _payloads(dict(proof), 'report')
         return fields
 
-    def start(self, **fields):
+    def start(self, *, history=True, **fields):
         if 'completed' in fields:
-            self._completed(fields['completed'])
+            fields['completed'] = self._completed(dict(fields['completed']))
         if 'prepared' in fields:
-            _payloads(fields['prepared'], 'native', 'working')
-        return self._outcome(self._call('start', True, **fields))
+            fields['prepared'] = _payloads(dict(fields['prepared']), 'native', 'working')
+        return self._outcome(self._call('start', True, **fields), history=history)
 
-    def finish(self, **fields):
-        return _unpack(self._call('finish', True, **self._completed(fields)))
+    def finish(self, *, history=True, **fields):
+        return self._response(self._call('finish', True, **self._completed(fields)), history=history)
 
     def rollback(self, **fields):
         self._call('rollback', True, **fields)

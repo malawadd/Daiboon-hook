@@ -3,6 +3,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/s
 import type { Doc, Id } from './_generated/dataModel';
 import { authorizeKey, commandMarket, completeTerms, fail, fields, fingerprint, isMarketId,
   marketBodyOperations, operationAccess, roleValidator, tokenCheck } from './domain';
+import { historyPage, responsePayload } from './commissionJournal';
 
 const credentials = { key: v.string(), workspace: v.string(), actor: v.string() };
 const defaultActors = [
@@ -123,12 +124,41 @@ export const command = query({
     if (!command || command.organization !== workspace._id) return null;
     const steps = await ctx.db.query('steps').withIndex('by_command', (q) => q.eq('commandId', command._id)).order('desc').take(100);
     const allowed = member.role === 'owner' || member.actor === command.actor;
-    const chunks = allowed && command.state === 'succeeded' ? await ctx.db.query('commandResults')
+    const hasResult = allowed && command.state === 'succeeded';
+    const chunks = hasResult && !command.commissionResult ? await ctx.db.query('commandResults')
       .withIndex('by_command', (q) => q.eq('commandId', command._id)).order('asc').collect() : [];
     return { ...commandSummary(command), steps: steps.reverse().map(({ stage, attempt, at, detail, worker }) => ({ stage, attempt, at, detail, worker })),
+      resultStored: hasResult && command.commissionResult ? true : undefined,
       result: chunks.length ? JSON.parse(chunks.map(({ text }) => text).join('')) : undefined };
   },
 });
+
+export const commandResult = query({
+  args: { ...credentials, id: v.id('commands') },
+  handler: async (ctx, args) => responsePayload(ctx, await storedExecution(ctx, args)),
+});
+
+export const commandResultHistory = query({
+  args: { ...credentials, id: v.id('commands'), after: v.number() },
+  handler: async (ctx, args) => {
+    const execution = await storedExecution(ctx, args);
+    if (execution?.responseRevision === undefined) return null;
+    return historyPage(ctx, { namespace: execution.namespace, identifier: execution.identifier,
+      after: args.after, through: execution.responseRevision });
+  },
+});
+
+async function storedExecution(ctx: QueryCtx, args: { key: string; workspace: string; actor: string; id: Id<'commands'> }) {
+  const { workspace, member } = await membership(ctx, args);
+  const command = await ctx.db.get(args.id);
+  if (!command?.commissionResult || command.organization !== workspace._id || command.state !== 'succeeded' ||
+      member.role !== 'owner' && member.actor !== command.actor) return null;
+  const execution = await ctx.db.get(command.commissionResult);
+  if (!execution?.response || execution.status !== 'done' || execution.identifier !== command.marketId) {
+    fail('CORRUPT', 'The saved commissioning result is unavailable.');
+  }
+  return execution;
+}
 
 function draftPermission(member: Doc<'members'>, draft?: Doc<'drafts'>) {
   if (member.role !== 'owner' && (member.role !== 'issuer' || (draft && draft.actor !== member.actor))) {

@@ -326,6 +326,7 @@
   </div>
   {#if id}<div class="d-row">
       {#if walletMode}<a class="d-btn d-secondary" href={url('trade', { id, ...source })}>Back to market</a>{/if}
+      <a class="d-btn d-secondary" href={url('history',{id,wallet:walletMode ? wallet?.customer : undefined})}>Explore order history</a>
       <a class="d-btn d-secondary" href={url(section, source)}>All markets</a>
     </div>{/if}
 </header>
@@ -545,14 +546,15 @@
       {/if}
       {#if trade?.status === 'filled' || selectedReceipt}
         {@const settled = selectedReceipt || trade}
+        {@const hasTransfers = settled.input_debited != null && settled.output_credited != null && settled.verified_at_execution === true}
         <section class="d-panel" id="order-receipt" aria-label="Confirmed order receipt">
           <div class="d-row d-between">
-            <h2>Verified transfer</h2><span class="d-pill" data-tone="active">Confirmed</span>
+            <h2>{hasTransfers ? 'Verified transfer' : 'Recorded order'}</h2><span class="d-pill" data-tone="active">{hasTransfers ? 'Verified at execution' : 'Saved fill'}</span>
           </div>
-          <dl class="settled-flow" aria-label="Verified token movements">
-            <div><dt>Input debited</dt><dd>{amount(settled.input_debited ?? settled.amount_in)} <small>{symbol(settled.input_token)}</small></dd></div>
+          <dl class="settled-flow" aria-label={hasTransfers ? 'Verified token movements' : 'Saved order amounts'}>
+            <div><dt>{hasTransfers ? 'Input debited' : 'Recorded input'}</dt><dd>{amount(settled.input_debited ?? settled.amount_in)} <small>{symbol(settled.input_token)}</small></dd></div>
             <span aria-hidden="true">→</span>
-            <div><dt>Output credited</dt><dd>{amount(settled.output_credited ?? settled.amount_out)} <small>{symbol(settled.output_token)}</small></dd></div>
+            <div><dt>{hasTransfers ? 'Output credited' : 'Recorded output'}</dt><dd>{amount(settled.output_credited ?? settled.amount_out)} <small>{symbol(settled.output_token)}</small></dd></div>
           </dl>
           <Pairs rows={[
             ['Minimum output', `${amount(settled.minimum_out)} ${symbol(settled.output_token)}`],

@@ -141,7 +141,8 @@ export const step = mutation({
 
 export const settle = mutation({
   args: { ...leaseArgs, outcome: v.union(v.literal('succeeded'), v.literal('failed'), v.literal('uncertain')),
-    detail: v.optional(v.string()), httpStatus: v.optional(v.number()), resultText: v.optional(v.string()), marketId: v.optional(v.string()) },
+    detail: v.optional(v.string()), httpStatus: v.optional(v.number()), resultText: v.optional(v.string()), marketId: v.optional(v.string()),
+    resultRevision: v.optional(v.object({ namespace: v.string(), revision: v.number() })) },
   handler: async (ctx, args) => {
     const command = await runningLease(ctx, args);
     if (args.marketId && (!isMarketId(args.marketId) || (command.marketId && command.marketId !== args.marketId))) {
@@ -162,8 +163,25 @@ export const settle = mutation({
           text: characters.slice(offset, offset + 150_000).join('') });
       }
     }
+    let commissionResult;
+    if (args.resultRevision) {
+      const { namespace, revision } = args.resultRevision;
+      if (state !== 'succeeded' || args.resultText !== undefined || !args.marketId ||
+          !['commissions', 'commission-action'].includes(command.operation) || !/^[a-zA-Z0-9_.:-]{1,160}$/.test(namespace) ||
+          !Number.isSafeInteger(revision) || revision !== (command.expectedRevision ?? 0) + 1) {
+        fail('INVALID', 'Invalid saved commissioning result reference.');
+      }
+      const token = command.wireToken ?? `desk-${command._id}`;
+      const execution = await ctx.db.query('commissionExecutions').withIndex('by_token', (q) =>
+        q.eq('namespace', namespace).eq('token', token)).unique();
+      if (!execution?.response || execution.status !== 'done' || execution.identifier !== args.marketId ||
+          execution.responseRevision !== undefined && execution.responseRevision !== revision) {
+        fail('CONFLICT', 'The saved commissioning result is unavailable.');
+      }
+      commissionResult = execution._id;
+    }
     await ctx.db.patch(command._id, { state, availableAt, updatedAt, detail, httpStatus: args.httpStatus, leaseUntil: undefined,
-      marketId: args.marketId ?? command.marketId });
+      marketId: args.marketId ?? command.marketId, commissionResult });
     await addStep(ctx, command, state, detail);
     if (command.draftId && (state === 'succeeded' || state === 'failed')) {
       const draft = await ctx.db.get(command.draftId);

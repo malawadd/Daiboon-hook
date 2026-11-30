@@ -95,6 +95,25 @@ def watch_owner():
     _thread.interrupt_main()
 
 
+def base_history_jobs():
+    from integration_hub import CAPTURE, capture
+
+    _, steps = capture()
+    jobs = []
+    with ZipFile(CAPTURE) as archive:
+        for step in steps:
+            job = json.loads(archive.read(step['file']))
+            receipts = []
+            for entry in (job.get('result') or {}).get('receipts', []):
+                receipt = entry['receipt']
+                receipts.append(dict(hash=receipt['hash'], block=receipt['blockNumber'],
+                                     status=receipt.get('status'), signer=entry['signer'], role=entry['role'],
+                                     description=entry['label'], ephemeral=entry['ephemeral']))
+            jobs.append(dict(id=step['id'], profile=step['profile'], action=step['action'], status=job['status'],
+                             started=job.get('createdAt'), finished=job.get('updatedAt'), receipts=receipts))
+    return jobs
+
+
 def announce_rpc(legacy=False):
     import commission_node
 
@@ -126,8 +145,64 @@ def run_server(filename):
     server = runpy.run_path(filename, run_name="daiboon_v14")
     desk = server["Desk"]
     original_get = desk.get
+    original_post = desk.post
+
+    def post(self, path, body):
+        if path != '/api/commission-index-command':
+            return original_post(self, path, body)
+        if body.keys() != {'operation', 'parameters'} or not isinstance(body['parameters'], dict):
+            raise ValueError('Supply the queued commission operation and its parameters')
+        return self.commission_service().queue_result(body['operation'], body['parameters'])
 
     def get(self, path, params):
+        if path == '/api/history-index':
+            from visual_history import history_batch
+            self.commission_service()
+            return history_batch(self._commission_db, params)
+        if path == '/api/history-archive':
+            if params.get('source') == ['base']:
+                return base_history_jobs()
+            from visual_history import safe_archive
+            return safe_archive(params.get('event',[None])[0])
+        if path == '/api/history-observations':
+            from history_observations import history_products
+            self.commission_service()
+            return history_products(self._commission_db, params)
+        if path == '/api/commission-index' or path == '/api/activity-receipt' and 'revision' in params:
+            import re
+            from commission_journal import open_journal
+
+            def field(name, pattern):
+                values = params.get(name, [])
+                if len(values) != 1 or not re.fullmatch(pattern, values[0]):
+                    raise ValueError('Invalid ' + name)
+                return values[0]
+
+            self.commission_service()
+            journal = open_journal(self._commission_db)
+            identifier = field('id', r'[0-9a-f]{32}')
+            if path == '/api/commission-index':
+                if params.keys() - {'id', 'after', 'through'}:
+                    raise ValueError('Unknown commission index parameter')
+                after = int(field('after', r'0|[1-9][0-9]{0,11}'))
+                raw, pending = journal.read_state(identifier, history=False)
+                if raw is None:
+                    raise KeyError('Unknown commission')
+                from commissioning import _public
+                snapshot = dict(_public(json.loads(raw)), pending_token=pending)
+                through = int(field('through', r'[1-9][0-9]{0,11}')) if 'through' in params else snapshot['revision']
+                stop = min(snapshot['revision'], through, after + 8)
+                return dict(snapshot=snapshot, history=list(journal.history(identifier, after=after, through=stop)))
+            from activity_feed import TX
+            if params.keys() != {'id', 'revision', 'hash'}:
+                raise ValueError('Unknown receipt parameter')
+            revision = int(field('revision', r'[1-9][0-9]{0,11}'))
+            tx_hash = field('hash', TX.pattern).lower()
+            entry = next(journal.history(identifier, after=revision - 1, through=revision), None)
+            for receipt in (entry or {}).get('receipts', []):
+                if receipt.get('mined') and not receipt.get('ephemeral') and receipt['transactionHash'].lower() == tx_hash:
+                    return dict(receipt=receipt, verification=self.product('activity')._verify(receipt))
+            raise KeyError('The selected revision has no retained receipt for this hash')
         if path in ("/api/activity", "/api/activity-event"):
             from activity_feed import activity_query
             return activity_query(self.product("activity"), path, params)
@@ -142,6 +217,7 @@ def run_server(filename):
         return {"marketId": self.product("trading").quote_market(params["quote_id"][0])}
 
     desk.get = get
+    desk.post = post
     server["main"]()
 
 

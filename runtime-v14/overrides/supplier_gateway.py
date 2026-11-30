@@ -191,6 +191,8 @@ class SupplierHandler(BaseHTTPRequestHandler):
                 if name not in STATIC:raise KeyError("Unknown supplier page")
                 return self.reply(200,(Path(__file__).parent/"public"/name).read_bytes(),STATIC[name])
             invite=gate.authenticate(self.headers.get("Authorization"))
+            if not post and path.path=="/api/supplier-scope" and not path.query:
+                return self.reply(200,{"id":invite["commission_id"],"wallet":invite["wallet"]})
             if not post and path.path=="/api/supplier-request" and not path.query:
                 return self.reply(200,gate.request(invite))
             if not post and path.path=="/api/supplier-receipt":

@@ -13,7 +13,12 @@ export const productJournalTables = {
   }).index('by_collection', ['namespace', 'collection']),
   productJournalRows: defineTable({
     namespace: v.string(), collection: v.string(), identity: v.string(), rowOrder: v.string(), value: productValue,
-  }).index('by_identity', ['namespace', 'collection', 'identity']),
+    changedRevision: v.optional(v.number()),
+  }).index('by_identity', ['namespace', 'collection', 'identity'])
+    .index('by_change',['namespace','collection','changedRevision']),
+  historySourceCursors: defineTable({workspace:v.string(),collection:v.string(),revision:v.number(),
+    worker:v.optional(v.string()),leaseUntil:v.optional(v.number())})
+    .index('by_collection',['workspace','collection']),
   productJournalPayloads: defineTable({
     namespace: v.string(), digest: v.string(), parts: v.number(), staged: v.number(),
   }).index('by_digest', ['namespace', 'digest']),

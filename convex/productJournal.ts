@@ -1,4 +1,5 @@
 import { v } from 'convex/values';
+import { paginationOptsValidator } from 'convex/server';
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { authorizeKey, fail, tokenCheck } from './domain';
 import { productSequence, productValue } from './productJournalTables';
@@ -14,6 +15,20 @@ const collections = new Set([
   'ledger_blocks', 'ledger_scopes', 'jobs', 'meta', 'proposals', 'records',
 ]);
 const inlineLimit = 12_000;
+const historyCollections = new Set(['trader_quotes','customer_wallet_intents','operator_cases','trader_quote_refusals','evaluation_reports']);
+export const historyChanges = query({
+  args:{...collectionScope,after:v.number(),through:v.number(),page:paginationOptsValidator},
+  handler:async(ctx,a)=>{
+    checkScope(a);
+    if(!historyCollections.has(a.collection))fail('INVALID','Unknown history source.');
+    const stream=ctx.db.query('productJournalRows').withIndex('by_change',q=>{
+      const base=q.eq('namespace',a.namespace).eq('collection',a.collection);
+      return a.after===0?base.lte('changedRevision',a.through):base.gt('changedRevision',a.after).lte('changedRevision',a.through);
+    });
+    const page=await stream.paginate(a.page);
+    return {...page,page:page.page.map(r=>r.value)};
+  },
+});
 const chunkLimit = 48_000;
 const maxParts = 2048;
 const hexDigest = /^[a-f0-9]{64}$/;
@@ -178,7 +193,8 @@ export const commit = mutation({
           const body = hexDigest.test(entry.value.digest) ? await payload(ctx, args.namespace, entry.value.digest) : null;
           if (!body || body.staged !== body.parts) fail('INVALID', 'The product journal row payload has not been staged.');
         }
-        const row = { rowOrder: entry.rowOrder, value: entry.value };
+        const row = { rowOrder: entry.rowOrder, value: entry.value,
+          ...(historyCollections.has(update.collection)?{changedRevision:(current?.revision??0)+1}:{}) };
         if (saved) {
           if (args.importDigest) fail('CONFLICT', 'The original product journal contains a duplicate row identity.');
           await ctx.db.patch(saved._id, row);

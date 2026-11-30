@@ -32,6 +32,18 @@ Use `/api/commission-adapters` and `/api/commission-adapter-check` for deploymen
 
 ## Supplier and trader
 
+### Market history
+
+All three origins serve `GET /api/market-history`. The issuer can compare its commissioned markets. The supplier sends the invitation bearer from its own origin and sees that commission and wallet. The trading origin exposes customer order history. A selected public wallet scopes its history further. The server resolves each scope before querying Convex.
+
+- The default overview returns aligned UTC bins, market counts, coverage, available relationships and sampled balance checkpoints. Supply `id`, `from` and `to` (inclusive Unix milliseconds), or an exact `entity` identity to narrow the view.
+- `view=records&market=ID` returns one page of events. Use `from`, `to`, `entity`, `kind` and the returned `nextCursor` to follow the contributing records.
+- `view=relationships&market=ID` accepts `search` and a cursor. `view=event&market=ID&event=KEY` opens the saved event directly.
+- `view=proof&market=ID&event=KEY&log=0` opens the visible receipt and selects its original log index. Omitting `log` opens the receipt. The response includes the verification state and block hash. A replaced receipt cannot substantiate a movement or an outstanding balance.
+- On the issuer origin, `source=base`, `source=safe` and `source=routes` select the archived integration records. The source label and dates travel with the overview. An external price observation has no settlement receipt.
+
+### Role workspaces
+
 The supplier invitation lets the provider read the request, submit a signed offer, prepare acceptance and management transactions, and verify receipts. The provider signs prepared transactions with its own wallet and submits the signed envelope. The invitation-scoped request includes its wallet’s signed action hashes, revision and block in `signed_receipts`. Looking up one of those hashes on `/api/supplier-receipt` returns the canonical transaction, its block and the decoded contract events. The trader listener serves market state, executable quotes, orders and a separate wallet flow.
 
 The [issuer API client](../operator-desk/product-review/issuer_client.py) and the [supplier protocol client](../commissioning-acceptance/supplier-kit/protocol.mjs) show the structured requests and responses. The [customer wallet client](../commissioning-acceptance/customer-wallet/customer.mjs) implements the quote and settlement flow.

@@ -5,10 +5,15 @@
   import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import MarketRegister from './MarketRegister.svelte';
+  import RecordedMarketRegister from './RecordedMarketRegister.svelte';
+  import RecordedMarketFeature from './RecordedMarketFeature.svelte';
   import ContinuityPreview from './ContinuityPreview.svelte';
   import { api, amount, short, stage, textDate, url } from './client.js';
 
   let portfolio = $state(null);
+  let recorded = $state(null);
+  let historyRequest = 0;
+  let historyError = $state('');
   let operations = $state(null);
   let runtime = $state(null);
   let drafts = $state([]);
@@ -35,6 +40,15 @@
   };
   const workView = $derived(page.url.searchParams.get('view') === 'work');
   const markets = $derived(portfolio?.commissions || []);
+  const historyMarkets = $derived(recorded?.markets || []);
+  const archivedMarkets = $derived(historyMarkets.filter(item=>!markets.some(m=>m.id===item.id)));
+  const historyOnly = $derived(!!portfolio && !markets.length && archivedMarkets.length > 0);
+  const recordedSources = $derived([...new Set(archivedMarkets.map(m => m.coverage?.source).filter(Boolean))]);
+  const filteredArchivedMarkets = $derived(archivedMarkets.filter(m =>
+    (filter === 'all' || filter === 'recorded') && m.label.toLowerCase().includes(query.trim().toLowerCase())));
+  const visibleMarketCount = $derived(new Set([...markets,...historyMarkets].map(m=>m.id)).size);
+  const historyReceipts = $derived(historyMarkets.reduce((n,m)=>n+m.receipts,0));
+  const volume = $derived((recorded?.bins || []).map((_,i)=>historyMarkets.reduce((n,m)=>n+(m.series[i]?.receipts || 0),0)));
   let selectedHandover = $state('');
   const handovers = $derived(markets.filter(market => market.investigation?.handover));
   const handoverMarket = $derived(handovers.find(market => market.id === selectedHandover) || handovers[0]);
@@ -113,6 +127,12 @@
   async function load() {
     busy = true;
     error = '';
+    const request = ++historyRequest;
+    void api('market-history').then(data => {
+      if (request === historyRequest) { recorded = data; historyError = ''; }
+    }).catch(() => {
+      if (request === historyRequest) historyError = 'The history index is unavailable.';
+    });
     try {
       [portfolio, operations, runtime] = await Promise.all([
         api('commission-portfolio'),
@@ -175,9 +195,11 @@
 
 <header class="portfolio-head">
   <div><h1>Market portfolio</h1>
-    <p>{portfolio ? markets.length : '…'} markets <span>·</span>
-      {markets.filter(m => m.status === 'active').length} in service <span>·</span>
-      {markets.filter(m => commissioning.has(m.status)).length} in commissioning
+    <p>{recorded || markets.length ? visibleMarketCount : '…'} markets
+      {#if markets.length}<span>·</span> {markets.filter(m => m.status === 'active').length} in service <span>·</span>
+      {markets.filter(m => commissioning.has(m.status)).length} in commissioning{/if}
+      {#if historyOnly}<span>·</span> {recordedSources.length === 1 ? recordedSources[0] : 'Recorded histories'}
+      {:else if archivedMarkets.length}<span>·</span> {archivedMarkets.length} in recorded history{/if}
     </p>
   </div>
   <a class="d-btn commission-button" href={url('commission')}><Plus size={16}/> Commission a market</a>
@@ -187,17 +209,37 @@
   <a href={url('portfolio')} aria-current={!workView ? 'page' : undefined}>By market</a>
   <a href={url('portfolio',{view:'work'})} aria-current={workView ? 'page' : undefined}>By decision {#if tasks.length}<span>{tasks.length}</span>{/if}</a>
 </nav>
+<a class={historyMarkets.length ? 'history-overview' : 'history-link'} href="/desk/history" aria-label="Explore market history">
+  {#if historyMarkets.length}
+    <div><strong>Explore market history <ArrowRight size={16}/></strong>
+      <small>{historyReceipts.toLocaleString()} indexed receipts across {historyMarkets.length} market histories</small>
+    </div>
+    <svg viewBox="0 0 212 32" aria-hidden="true" preserveAspectRatio="none">
+      {#each volume as n,i}
+        {@const height = n ? 2 + 27*Math.sqrt(n / Math.max(1,...volume)) : 1}
+        <rect x={i*212/volume.length} y={31-height} width={Math.max(1,212/volume.length-2)} height={height} rx="1"/>
+      {/each}
+    </svg>
+  {:else}Explore market history <ArrowRight size={15}/>{/if}
+</a>
+{#if historyError}<small role="status">{historyError}</small>{/if}
 {#if !workView}
-<div class="decision-overview" class:paired={!!handoverMarket}>
+{#if markets.length && (tasks.length || handoverMarket)}
+<div class="decision-overview" class:paired={!!handoverMarket && !!tasks.length}>
+{#if tasks.length}
 <section class="decision-strip" aria-label="Needs attention">
   <div class="decision-label"><i></i> Needs attention</div>
-  {#if tasks.length}
     <div><strong>{tasks[0].label}</strong><small>{tasks[0].title} · {stage(tasks[0].owner)}</small></div>
     <a href={tasks[0].link} aria-label={'Open decision: '+tasks[0].label}>Review decision <ArrowRight size={15}/></a>
-  {:else}<p>{operations ? 'No pending decisions in the saved records.' : 'Checking market coverage…'}</p>{/if}
 </section>
+{/if}
 {#if handoverMarket}<ContinuityPreview market={handoverMarket} {handovers} onMarket={(id) => selectedHandover = id} compact/>{/if}
 </div>
+{:else if portfolio && archivedMarkets.length}
+  <RecordedMarketFeature markets={archivedMarkets} bins={recorded.bins}/>
+{:else if markets.length && operations}
+  <small>No pending commissioning decisions.</small>
+{/if}
 {:else}
 <section class="worklist" aria-label="Decisions by owner">
   <h2>Needs attention</h2>
@@ -211,30 +253,34 @@
           </div></article>
       {/each}
     </div></div>
-  {:else}<p class="d-empty">{operations ? 'No pending decisions.' : 'Loading decisions…'}</p>{/each}
+  {:else}<p class="d-empty">{historyOnly ? 'This workspace contains recorded market histories. Current commissioning decisions appear here when a market is commissioned.' : operations ? 'No pending decisions.' : 'Loading decisions…'}</p>{/each}
 </section>
 {/if}
 
 <section class="register-section" aria-labelledby="register-title">
   <div class="register-toolbar">
-    <div><h2 id="register-title">Market coverage</h2>
-      <small>{runtime?.connected ? 'Private chain ' + runtime.chain_id : runtime ? 'Saved records' : 'Connecting to workspace'}</small>
+    <div><h2 id="register-title">{historyOnly ? 'Compare recorded markets' : 'Market coverage'}</h2>
+      {#if !historyOnly}<small>{runtime?.connected ? 'Private chain ' + runtime.chain_id : runtime ? 'Saved records' : 'Connecting to workspace'}</small>{/if}
     </div>
     <div class="filter-tools">
-      <input aria-label="Search markets" type="search" bind:value={query} placeholder="Find a market or owner"/>
-      <select aria-label="Market status" bind:value={filter}>
+      <input aria-label="Search markets" type="search" bind:value={query} placeholder={historyOnly ? 'Find a market' : 'Find a market or owner'}/>
+      {#if !historyOnly}<select aria-label="Market status" bind:value={filter}>
         <option value="all">All statuses</option><option value="active">In service</option>
         <option value="commissioning">In commissioning</option><option value="closed">Ended or closed</option>
-      </select>
+        {#if archivedMarkets.length}<option value="recorded">Recorded history</option>{/if}
+      </select>{/if}
       <button class="d-secondary refresh" onclick={load} disabled={busy} aria-label="Refresh portfolio" title="Refresh portfolio"><RefreshCw size={15}/></button>
     </div>
   </div>
   {#if filtered.length}
     <MarketRegister {markets} {filtered} {tasks}/>
-  {:else}<p class="d-empty">
-    {!portfolio ? 'Loading saved markets…' : markets.length ? 'No markets match these filters.' : 'Your first commissioned market will appear here.'}
+  {:else if !filteredArchivedMarkets.length}<p class="d-empty" role="status">
+    {!portfolio || (!recorded && !historyError) ? 'Loading saved markets…' : visibleMarketCount ? 'No markets match these filters.' : historyError ? 'Commission register empty. Indexed history is unavailable.' : 'Your first commissioned market will appear here.'}
   </p>{/if}
-      {#if examples && ['available', 'error', 'running'].includes(examples.state)}
+  {#if filteredArchivedMarkets.length}
+    <RecordedMarketRegister markets={filteredArchivedMarkets} bins={recorded.bins} standalone={historyOnly}/>
+  {/if}
+      {#if recorded && !archivedMarkets.length && examples && ['available', 'error', 'running'].includes(examples.state)}
         <div class="d-stack">
           <button class="d-secondary" onclick={buildExamples} disabled={busy || examples.state === 'running'}>
             {examples.state === 'running'
@@ -296,6 +342,11 @@
 </div>
 
 <style>
+  .history-overview {display:flex;align-items:center;justify-content:space-between;gap:22px;padding:13px 20px;color:var(--ink);background:#f4e9dc;text-decoration:none;border-left:3px solid #ad5325;border-radius:0 8px 8px 0}
+  .history-overview strong,.history-link {display:inline-flex;align-items:center;gap:8px}
+  .history-overview small {display:block;color:var(--muted);margin-top:2px}
+  .history-overview svg[viewBox="0 0 212 32"] {width:clamp(125px,28%,300px);height:32px;fill:#9c502a}
+  .history-overview:hover {background:#eee0ce}
   .view-switch {display:flex;gap:18px;border-bottom:1px solid var(--line);font-size:.92rem}
   .view-switch a {text-decoration:none;color:var(--muted);padding:8px 2px}
   .view-switch a[aria-current] {border-bottom:2px solid #a3421b;font-weight:700;color:var(--ink)}

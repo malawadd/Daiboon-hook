@@ -9,7 +9,8 @@ import sys
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PROJECT / 'operator-desk'), str(PROJECT / 'runtime-v14')]
 from journal_transport import JournalError
-from mandates import Conflict
+from commission_journal import ConvexCommissionJournal
+from mandates import Conflict, canonical
 from product_journal import ProductJournal, connect, import_workspace
 from product_journal_schema import PRODUCT_DDL
 
@@ -134,9 +135,55 @@ def test_lost_commit_response(root):
     assert row['count'] == row['revision'] == 1
 
 
+def test_incremental_commission_history(root):
+    journal = ConvexCommissionJournal(root / 'history' / 'desk-commissions.sqlite3')
+    journal.import_legacy()
+    identifier = 'legacy-market'
+    rows = [dict(revision=1, action='create', result='رصيد 💰')]
+    snapshot = dict(id=identifier, revision=1, raw=2**100 + 5)
+    summary = dict(identifier=identifier, issuer='issuer', title='Legacy snapshot', status='requested')
+    original = '{ "revision": 1, "id": "legacy-market", "raw": ' + str(snapshot['raw']) + ', "history": ' + canonical(rows) + ' }'
+    assert journal.create(**summary, token='create', digest='create', state=original, response=original) == original
+
+    def append(revision):
+        token = f'action-{revision}'
+        identity = dict(identifier=identifier, revision=revision - 1, token=token, digest=token)
+        compact = dict(snapshot, revision=revision)
+        row = dict(revision=revision, requestId=identifier + ':' + token, action='record',
+                   result=dict(amount=2**100 + revision, detail='دليل 💰'))
+        rows.append(row)
+        prepared = dict(native='{"rawBytes":"0x00aBcD"}', working=canonical(compact), attempt='prepared')
+        if revision == 2:
+            assert journal.start(**identity, prepared=prepared)['native'] == prepared['native']
+            journal.rollback(token=token, digest=token, attempt=prepared['attempt'])
+            prepared['attempt'] = 'retry'
+            assert journal.start(**identity, prepared=prepared)['attempt'] == 'retry'
+        completed = dict(state=canonical(compact), response=canonical(compact), status='requested', entry=canonical(row))
+        expected = canonical(dict(compact, history=rows))
+        if revision == 2:
+            assert journal.finish(**identity, attempt='retry', **completed) == expected
+        else:
+            assert journal.start(**identity, completed=completed)['response'] == expected
+        return expected
+
+    original_second = append(2)
+    for revision in range(3, 71):
+        latest = append(revision)
+    assert list(journal.history(identifier, after=2, through=69)) == rows[2:69]
+    assert list(journal.history(identifier, after=73)) == []
+    assert journal.read_state(identifier) == (latest, None)
+    assert 'history' not in json.loads(journal.read_state(identifier, history=False)[0])
+    assert journal.initial_response(identifier) == original
+    assert journal.read_revision(identifier, 1) == original
+    assert journal.read_revision(identifier, 2) == original_second
+    assert journal.command('action-2')['response'] == original_second
+    assert journal.read_revision(identifier, 100) is None
+
+
 if __name__ == '__main__':
     root = Path(sys.argv[1])
     test_legacy_import(root)
     test_transactions(root)
     test_lost_commit_response(root)
+    test_incremental_commission_history(root)
     print('Product journal checks passed')

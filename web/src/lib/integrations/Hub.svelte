@@ -115,6 +115,7 @@
   </div>
   <section class="paper-panel" id="fork-records">
     <h2>Recorded fork operations</h2>
+    <a class="button-quiet" href="/desk/history?source=base">Explore fork history <ArrowUpRight size={15}/></a>
     {#if !data}<p role="status">Reading the verified capture…</p>{:else}<p class="subtle">
         Base block {data.capture.fresh_fork_height.toLocaleString()} · {data.steps.length} jobs · {data
           .capture.retained_transactions} retained transactions

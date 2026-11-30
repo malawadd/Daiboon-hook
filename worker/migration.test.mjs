@@ -44,7 +44,9 @@ try {
   runtime = await startV14Runtime({ dataDir: source, cacheDir, legacyJournal: true });
   const owner = await call('issuer', 'issuer-accounts', { name: 'Migration Test Capital Owner', token: 'legacy-owner-enrollment' });
   market = await call('issuer', 'commissions', { ...body, issuer: owner.role });
+  const initial = market;
   await act('review', 'curator', { offer_id: 'range', decision: 'approve', rationale: 'Retainer and risk terms match the request.' });
+  const originalReview = market;
   await act('select', owner.role, { offer_id: 'range' });
   await act('provision', owner.role);
   const invite = await call('issuer', 'supplier-invitations', { id: market.id, provider_wallet: market.market.roles.operator,
@@ -72,7 +74,7 @@ try {
   convex = await startLocalConvex({ env: { ...process.env, DAIBOON_CONVEX_DATA_DIR: join(destination, 'convex') } });
   runtime = await startV14Runtime({ dataDir: restored, journal: convex });
   assert.equal(runtime.urls.supplier, supplierOrigin);
-  assert.deepEqual(await call('supplier', 'supplier-request', undefined, invite.token), beforeSupplier);
+  assert.deepEqual(await call('supplier', 'supplier-request', undefined, invite.token), { ...beforeSupplier, signed_receipts: [] });
   assert.deepEqual((await call('issuer', 'issuer-accounts')).accounts.find(({ role }) => role === owner.role), owner);
   const desk = createWorkspaceClient({ url: convex.url, key: convex.deskKey });
   stop = new AbortController();
@@ -85,7 +87,7 @@ try {
   const queued = await desk.enqueue({ token, operation: 'commissions', parameters });
   const replay = await desk.waitForCommand(queued.id, { timeoutMs: 30_000 });
   assert.equal(replay?.state, 'succeeded');
-  assert.equal(replay.result.id, market.id);
+  assert.deepEqual(replay.result, initial);
   await assert.rejects(desk.enqueue({ token, operation: 'commissions', parameters: { ...parameters, title: 'Changed legacy terms' } }), /identifies different inputs/);
   assert.equal((await call('issuer', 'commissions')).requests.length, 1);
   const oldReview = { operation: 'commission-action', marketId: market.id, expectedRevision: 1,
@@ -93,7 +95,7 @@ try {
   const duplicateReview = await desk.enqueue({ ...oldReview, token: 'legacy-1' });
   const replayedReview = await desk.waitForCommand(duplicateReview.id, { timeoutMs: 30_000 });
   assert.equal(replayedReview?.state, 'succeeded');
-  assert.equal(replayedReview.result.revision, 2);
+  assert.deepEqual(replayedReview.result, originalReview);
   const staleReview = await desk.enqueue({ ...oldReview, token: 'fresh-stale-review' });
   const refused = await desk.waitForCommand(staleReview.id, { timeoutMs: 30_000 });
   assert.equal(refused?.state, 'failed');
@@ -105,6 +107,7 @@ try {
   assert.equal(market.status, 'active');
   assert.equal(market.market.poolId, pool);
   assert.equal(market.market.policy.issuer.toLowerCase(), owner.address.toLowerCase());
+  assert.deepEqual((await desk.command(duplicateReview.id)).result, originalReview);
   assert(!(await readdir(restored)).some((file) => file.endsWith('.sqlite3')), 'Live execution recreated a business SQLite file.');
   console.log(`Migrated a named issuer, its existing supplier invitation and ${savedReceipts.length} canonical receipts. The restored issuer launched the same pool.`);
 } finally {

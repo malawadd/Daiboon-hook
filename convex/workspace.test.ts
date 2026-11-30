@@ -109,6 +109,35 @@ describe('Daiboon Convex workspace', () => {
     expect(command?.steps.map(({ stage }) => stage)).toEqual(['queued', 'claimed', 'reconciling', 'succeeded']);
   });
 
+  it('keeps commissioned queue results as authorized journal references', async () => {
+    const t = await setup();
+    const journal = api.commissionJournal;
+    const scope = { key: 'journal-key'.repeat(4), namespace: 'commission-history' };
+    vi.stubEnv('DAIBOON_JOURNAL_KEY', scope.key);
+    await t.mutation(journal.beginImport, { ...scope, source: 'empty' });
+    await t.mutation(journal.finishImport, { ...scope, source: 'empty', count: 0 });
+    const token = 'reference-create';
+    const title = 'Saved commission';
+    const queued = await t.mutation(api.workspace.enqueue, { ...desk, actor: 'issuer', token, operation: 'commissions',
+      parameters: { ...terms, title } });
+    const claim = (await t.mutation(api.queue.claim, worker))!;
+    const payload = { ...worker, id: claim.id, attempt: claim.attempt, outcome: 'succeeded' as const,
+      marketId, resultRevision: { namespace: scope.namespace, revision: 1 } };
+    await expect(t.mutation(api.queue.settle, payload)).rejects.toThrow('saved commissioning result');
+    await t.mutation(journal.create, { ...scope, identifier: marketId, issuer: terms.issuer, title,
+      status: 'requested', token, digest: 'saved', state: ['compact state'], response: ['compact response'], entry: ['first entry'] });
+    await t.mutation(api.queue.settle, payload);
+    expect(queued.id).toBe(claim.id);
+    await expect(t.run((ctx) => ctx.db.query('commandResults').collect())).resolves.toEqual([]);
+    await expect(t.query(api.workspace.command, { ...desk, id: claim.id })).resolves.toMatchObject({ resultStored: true });
+    await expect(t.query(api.workspace.commandResult, { ...desk, id: claim.id }))
+      .resolves.toEqual({ identifier: marketId, responseRevision: 1, response: ['compact response'] });
+    await expect(t.query(api.workspace.commandResultHistory, { ...desk, actor: 'issuer', id: claim.id, after: 0 }))
+      .resolves.toMatchObject({ revision: 1, entries: [{ revision: 1, entry: ['first entry'] }] });
+    await expect(t.query(api.workspace.commandResult, { ...desk, actor: 'viewer', id: claim.id })).resolves.toBeNull();
+    await expect(t.query(api.workspace.commandResultHistory, { ...desk, actor: 'viewer', id: claim.id, after: 0 })).resolves.toBeNull();
+  });
+
   it('passes blocked historical jobs, preserves market conflicts, and reclaims an expired lane', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000_000);

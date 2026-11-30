@@ -54,6 +54,7 @@
       'Markets',
       [
         ['portfolio', 'Portfolio', PanelsTopLeft],
+        ['history', 'Market history', GitPullRequestArrow],
         ['commission', 'Commission', ClipboardList],
         ['operations', 'Operations', Activity],
         ['providers', 'Operator directory', Users],
@@ -80,8 +81,16 @@
       ],
     ],
   ];
-  let name = $derived(page.params.section || '');
+  let name = $derived(page.params.section || (page.url.pathname === '/desk/history' ? 'history' : ''));
   let visibleUrl = $derived(page.shallow?.url || page.url);
+  let historyReturn = $derived.by(() => {
+    const path = visibleUrl.searchParams.get('historyReturn');
+    if (!path || !path.startsWith('/desk/history') || path.length > 6000) return '';
+    try {
+      const dest = new URL(path, visibleUrl);
+      return dest.origin === visibleUrl.origin && dest.pathname === '/desk/history' ? dest.pathname + dest.search : '';
+    } catch { return ''; }
+  });
   let current = $derived(workspaceAt(data.surface, name));
   let source = $derived(sourceWorkspace(visibleUrl.searchParams, current));
   let supplierMarket = $state(null);
@@ -103,8 +112,9 @@
     return workspaceHref(data.origins, current, target, source, market);
   }
 
-  const scopedSections = new Set(['market','activity','finance','commission','operations','evaluation','issuer-wallet']);
+  const scopedSections = new Set(['market','activity','finance','commission','operations','evaluation','issuer-wallet','history']);
   function sectionHref(target) {
+    if (target === 'history' && name !== 'history') return deskUrl('history', {id: marketId(visibleUrl.searchParams.get('id'))});
     if (data.surface === 'trader' && target !== name) return link(target === 'trade' ? 'trader' : 'wallet');
     if (target === name) return visibleUrl.pathname + visibleUrl.search;
     const params = visibleUrl.searchParams;
@@ -140,13 +150,14 @@
     data.surface === 'issuer'
       ? main
       : data.surface === 'supplier'
-        ? [['Supplier', [['supplier', 'My invitation', ClipboardList]]]]
+        ? [['Supplier', [['supplier', 'My invitation', ClipboardList],['history','Service history',GitPullRequestArrow]]]]
         : [
             [
               'Trading',
               [
                 ['trade', 'Market orders', ArrowLeftRight],
                 ['wallet', 'Customer wallet', WalletCards],
+                ['history', 'Order history', GitPullRequestArrow],
               ],
             ],
           ],
@@ -225,7 +236,10 @@
         </nav>
         <span class="env-label">Synthetic funds</span>
       </header>
-      <main id="desk-main" tabindex="-1">{@render children()}</main>
+      <main id="desk-main" tabindex="-1">
+        {#if historyReturn}<a class="history-return" href={historyReturn}><CornerUpLeft size={15}/> Return to market history</a>{/if}
+        {@render children()}
+      </main>
     </div>
   </div>
 {/if}

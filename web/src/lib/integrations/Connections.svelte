@@ -165,6 +165,7 @@
           <label>Swapper address<input required bind:value={swapper} placeholder="0x…" /></label>
         {/if}
       </div>
+      <a class="button-quiet" href="/desk/history?source=routes">Explore observation history</a>
       <div class="actions-row">
         <button class="button-dark" disabled={busy}>{busy ? 'Reading…' : 'Request observation'}</button>
       </div>

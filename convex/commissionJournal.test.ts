@@ -135,4 +135,35 @@ describe('V14 commissioning journal', () => {
     const attempts = await t.query(journal.requestAttempts, { ...scope, identifier: commission.identifier, page });
     expect(attempts.page).toHaveLength(2);
   });
+
+  it('retains one legacy prefix and appends native and signed revisions atomically', async () => {
+    const t = await setup();
+    const commission = request('mixed', 'mixed-create');
+    await t.mutation(journal.create, commission);
+    const action = { ...scope, identifier: commission.identifier, revision: 1, token: 'native', digest: 'native-digest' };
+    await t.mutation(journal.start, { ...action, prepared: native });
+    const second = { state: ['snapshot 2'], response: ['response 2'], status: 'requested', entry: ['entry 2'] };
+    const replay = { identifier: commission.identifier, responseRevision: 2, response: second.response };
+    await expect(t.mutation(journal.finish, { ...action, ...second, attempt: native.attempt })).resolves.toEqual(replay);
+    await expect(t.mutation(journal.finish, { ...action, ...second, attempt: native.attempt })).resolves.toEqual(replay);
+    const challenge = { ...scope, challenge: 'mixed-offer', identifier: commission.identifier, revision: 2,
+      token: 'mixed-offer-token', digest: 'challenge-digest', payload: opaque, expires: Math.floor(Date.now() / 1000) + 900 };
+    await t.mutation(journal.createChallenge, challenge);
+    const signed = { ...scope, identifier: commission.identifier, revision: 2, signature: '0xAbC',
+      challenge: challenge.challenge, token: 'signed-offer:'+challenge.challenge, digest: 'signed-digest',
+      state: ['snapshot 3'], response: ['response 3'], status: 'requested', entry: ['entry 3'] };
+    const signedReplay = { identifier: commission.identifier, responseRevision: 3, response: signed.response };
+    await expect(t.mutation(journal.submitChallenge, signed)).resolves.toEqual(signedReplay);
+    await expect(t.mutation(journal.submitChallenge, signed)).resolves.toEqual(signedReplay);
+    await expect(t.query(journal.readChallenge, { ...scope, challenge: signed.challenge })).resolves.toMatchObject({ response: signedReplay });
+    await expect(t.query(journal.readRevision, { ...scope, identifier: commission.identifier, revision: 2 })).resolves.toEqual(replay);
+    await expect(t.query(journal.readHistory, { ...scope, identifier: commission.identifier, after: 0, through: 2 }))
+      .resolves.toEqual({ revision: 2, legacyThrough: 1, legacy: opaque, entries: [] });
+    await expect(t.query(journal.readHistory, { ...scope, identifier: commission.identifier, after: 1, through: 2 }))
+      .resolves.toEqual({ revision: 2, legacyThrough: 1, legacy: null, entries: [{ revision: 2, entry: second.entry }] });
+    await expect(t.query(journal.readHistory, { ...scope, identifier: commission.identifier, after: 2 }))
+      .resolves.toEqual({ revision: 3, legacyThrough: 1, legacy: null, entries: [{ revision: 3, entry: signed.entry }] });
+    await expect(t.query(journal.readRequest, { ...scope, identifier: commission.identifier }))
+      .resolves.toEqual({ revision: 3, historyStart: 2, state: signed.state, pending: null });
+  });
 });

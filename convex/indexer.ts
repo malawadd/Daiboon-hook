@@ -1,8 +1,10 @@
 import { v } from 'convex/values';
 import { paginationOptsValidator } from 'convex/server';
-import { query, mutation, type QueryCtx } from './_generated/server';
+import { query, mutation, type MutationCtx, type QueryCtx } from './_generated/server';
+import type { Doc } from './_generated/dataModel';
 import { authorizeKey, fail, fields, receiptStatus } from './domain';
 import { organization } from './workspace';
+import { reconcileHistoryReceipt } from './history';
 
 const scope = { key: v.string(), workspace: v.string(), marketId: v.string() };
 
@@ -20,12 +22,14 @@ export const cursor = query({
     const { market } = await marketRecord(ctx, args);
     if (!market) return { revision: 0, indexedRevision: 0, recheck: [], anchor: null };
     const receipts = ctx.db.query('receipts');
-    const [recheck, anchor] = await Promise.all([
-      receipts.withIndex('by_status', (q) => q.eq('market', market._id).eq('verification', 'unverified')).take(20),
+    const [unverified, mismatched, anchor] = await Promise.all([
+      receipts.withIndex('by_status_checked', (q) => q.eq('market', market._id).eq('verification', 'unverified')).take(20),
+      receipts.withIndex('by_status_checked', (q) => q.eq('market', market._id).eq('verification', 'mismatch')).take(20),
       receipts.withIndex('by_block', (q) => q.eq('market', market._id)).order('desc').first(),
     ]);
     return { revision: market.revision, indexedRevision: market.indexedRevision,
-      recheck: recheck.map(({ transactionHash, revision }) => ({ transactionHash, revision })),
+      recheck: [...unverified, ...mismatched].sort((a, b) => a.observedAt - b.observedAt).slice(0, 20)
+        .map(({ transactionHash, revision }) => ({ transactionHash, revision })),
       anchor: anchor ? { transactionHash: anchor.transactionHash, revision: anchor.revision, observedAt: anchor.observedAt } : null,
     };
   },
@@ -57,36 +61,54 @@ export const observe = mutation({
   },
 });
 
+const receiptInput = v.object({ revision: v.number(), transactionHash: v.string(), blockHash: v.string(),
+  blockNumber: v.number(), verification: receiptStatus, receipt: v.any(),
+  logs: v.array(v.object({ logIndex: v.number(), address: v.string(), topics: v.array(v.string()), data: v.string() })) });
+
+async function writeReceipt(ctx: MutationCtx, market: Doc<'markets'> | null, workspace: string, args: typeof receiptInput.type) {
+  if (!market || args.revision > market.revision) fail('CONFLICT', 'The receipt lacks an observed commission revision.');
+  if (!/^0x[0-9a-f]{64}$/.test(args.transactionHash) || !/^0x[0-9a-f]{64}$/.test(args.blockHash) ||
+      !Number.isSafeInteger(args.blockNumber) || args.blockNumber < 0) fail('INVALID', 'Invalid private-chain receipt coordinates.');
+  const logs = args.verification === 'canonical' ? args.logs : [];
+  if (logs.length > 150 || new Set(logs.map(({ logIndex }) => logIndex)).size !== logs.length) fail('INVALID', 'Invalid receipt log set.');
+  const prior = await ctx.db.query('receipts').withIndex('by_hash', (q) =>
+    q.eq('market', market._id).eq('transactionHash', args.transactionHash)).unique();
+  if (prior && (prior.blockHash !== args.blockHash || prior.revision !== args.revision)) fail('CONFLICT', 'The transaction already has different saved coordinates.');
+  const observedAt = Date.now();
+  if (prior && prior.verification === args.verification) {
+    await ctx.db.patch(prior._id, { observedAt });
+    return;
+  }
+  const data = { market: market._id, revision: args.revision, transactionHash: args.transactionHash,
+    blockHash: args.blockHash, blockNumber: args.blockNumber, verification: args.verification, observedAt,
+    receipt: fields(args.receipt, 420_000) };
+  const receipt = prior ? prior._id : await ctx.db.insert('receipts', data);
+  if (prior) {
+    const old = await ctx.db.query('chainEvents').withIndex('by_receipt', (q) => q.eq('receipt', receipt)).collect();
+    for (const log of old) await ctx.db.delete(log._id);
+    await ctx.db.patch(receipt, data);
+  }
+  for (const log of logs) await ctx.db.insert('chainEvents', { ...log, receipt, market: market._id, blockNumber: args.blockNumber });
+  await reconcileHistoryReceipt(ctx, { workspace, marketId: market.marketId }, data);
+}
+
 export const recordReceipt = mutation({
-  args: { ...scope, revision: v.number(), transactionHash: v.string(), blockHash: v.string(),
-    blockNumber: v.number(), verification: receiptStatus, receipt: v.any(),
-    logs: v.array(v.object({ logIndex: v.number(), address: v.string(), topics: v.array(v.string()), data: v.string() })) },
+  args: { ...scope, ...receiptInput.fields },
   handler: async (ctx, args) => {
     const { market } = await marketRecord(ctx, args);
-    if (!market || args.revision > market.revision) fail('CONFLICT', 'The receipt lacks an observed commission revision.');
-    if (!/^0x[0-9a-f]{64}$/.test(args.transactionHash) || !/^0x[0-9a-f]{64}$/.test(args.blockHash) ||
-        !Number.isSafeInteger(args.blockNumber) || args.blockNumber < 0) fail('INVALID', 'Invalid private-chain receipt coordinates.');
-    const logs = args.verification === 'canonical' ? args.logs : [];
-    if (logs.length > 150 || new Set(logs.map(({ logIndex }) => logIndex)).size !== logs.length) fail('INVALID', 'Invalid receipt log set.');
-    const prior = await ctx.db.query('receipts').withIndex('by_hash', (q) =>
-      q.eq('market', market._id).eq('transactionHash', args.transactionHash)).unique();
-    if (prior && (prior.blockHash !== args.blockHash || prior.revision !== args.revision)) fail('CONFLICT', 'The transaction already has different saved coordinates.');
-    if (prior && args.verification === 'unverified') return;
-    const observedAt = Date.now();
-    if (prior && prior.verification === args.verification) {
-      await ctx.db.patch(prior._id, { observedAt });
-      return;
+    await writeReceipt(ctx, market, args.workspace, args);
+  },
+});
+
+export const recordReceiptBatch = mutation({
+  args: { ...scope, receipts: v.array(receiptInput) },
+  handler: async (ctx, args) => {
+    const { market } = await marketRecord(ctx, args);
+    const logCount = args.receipts.reduce((total, { logs }) => total + logs.length, 0);
+    if (args.receipts.length > 50 || logCount > 500 || JSON.stringify(args.receipts).length > 900_000) {
+      fail('INVALID', 'Receipt batch exceeds the storage limits.');
     }
-    const data = { market: market._id, revision: args.revision, transactionHash: args.transactionHash,
-      blockHash: args.blockHash, blockNumber: args.blockNumber, verification: args.verification, observedAt,
-      receipt: fields(args.receipt, 420_000) };
-    const receipt = prior ? prior._id : await ctx.db.insert('receipts', data);
-    if (prior) {
-      const old = await ctx.db.query('chainEvents').withIndex('by_receipt', (q) => q.eq('receipt', receipt)).collect();
-      for (const log of old) await ctx.db.delete(log._id);
-      await ctx.db.patch(receipt, data);
-    }
-    for (const log of logs) await ctx.db.insert('chainEvents', { ...log, receipt, market: market._id, blockNumber: args.blockNumber });
+    for (const receipt of args.receipts) await writeReceipt(ctx, market, args.workspace, receipt);
   },
 });
 

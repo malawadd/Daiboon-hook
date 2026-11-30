@@ -3,6 +3,8 @@
   "commissioning-runtime/chain_runtime.py": "commissioning-runtime/chain_runtime.py",
   "external-integrations/workbench/server.py": "runtime-v14/overrides/base_workbench.py",
   "operator-desk/activity_feed.py": "operator-desk/activity_feed.py",
+  "operator-desk/visual_history.py": "operator-desk/visual_history.py",
+  "operator-desk/history_observations.py": "operator-desk/history_observations.py",
   "operator-desk/commission_journal.py": "operator-desk/commission_journal.py",
   "operator-desk/commission_node.py": "operator-desk/commission_node.py",
   "operator-desk/commission_portfolio.py": "operator-desk/commission_portfolio.py",

@@ -35,7 +35,7 @@ export async function handle({ event, resolve }) {
   )
     return json({ error: 'Cross-origin access refused.' }, { status: 403 });
   if (surface !== 'issuer' && path.startsWith('/desk/')) {
-    const sections = surface === 'supplier' ? ['supplier'] : ['trade', 'wallet'];
+    const sections = surface === 'supplier' ? ['supplier','history'] : ['trade', 'wallet','history'];
     if (!sections.includes(path.slice(6)))
       return new Response('This workspace is restricted to its own role.', { status: 403 });
   }

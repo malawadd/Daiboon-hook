@@ -43,6 +43,8 @@ const durableOperations = new Set([
 export async function gateway({ request, url, locals, params }) {
   const { runtime, origins } = desktop();
   let path = params.path;
+  if (['history-index','history-archive','history-observations','commission-index','commission-index-command','supplier-scope'].includes(path))
+    return json({error:'Unknown portal endpoint'},{status:404});
   if (!path || !/^[a-zA-Z0-9_-]+(?:[/.][a-zA-Z0-9_-]+)*$/.test(path))
     return json({ error: 'Invalid endpoint' }, { status: 400 });
   if (path === 'trader-quote-market') return json({ error: 'Unknown portal endpoint' }, { status: 404 });

@@ -43,6 +43,7 @@
       <h1>Safe conversion</h1>
       <p>Operate a separate synthetic market with sponsor control held by a two-of-three Safe.</p>
     </div>
+    <a class="d-btn d-secondary" href="/desk/history?source=safe">Explore rehearsal history</a>
     <a class="d-btn d-secondary" href="/desk/integrations">Integrations</a>
   </header>
   {#if status}
