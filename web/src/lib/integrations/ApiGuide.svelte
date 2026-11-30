@@ -190,10 +190,12 @@ python issuer_client.py --desk http://127.0.0.1:5173 export REQUEST_ID commissio
       <dt>Customer orders</dt>
       <dd>
         <code>GET /api/trader-markets</code> lists funded markets and whether they currently serve orders.
-        <code>GET /api/trader-market?id=ID</code>
-        returns one pool and its order history. Send the commission <code>id</code>, <code>direction</code>
-        and raw string <code>amount</code> to <code>POST /api/trader-quote</code>. Check the returned status,
-        pool ID, observed block, output and expiry. Submit the ticket’s <code>quote_id</code> and raw
+        Send the deployment <code>network</code>, contract addresses <code>token_in</code> and
+        <code>token_out</code>, and raw string <code>amount</code> to <code>POST /api/trader-quote</code>.
+        If several open markets match, select one and resubmit its <code>quote_request</code>.
+        A protocol can also open <code>/desk/wallet</code> on the trading origin with the same network
+        and token pair in the query string. Check the quote’s status, pool ID, observed block, output and expiry.
+        For the desk-funded test trader, submit the ticket’s <code>quote_id</code> and raw
         <code>minimum_out</code>
         to <code>POST /api/trader-order</code>. Retrying the same quote and floor returns its recorded
         outcome. A fill includes the verified token debit and credit and transaction hash. A refusal carries a

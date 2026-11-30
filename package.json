@@ -20,6 +20,7 @@
     "test:investigation": "node --test --test-concurrency=1 web/test/portfolio-decisions.test.mjs web/test/activity.test.mjs web/test/market-investigation.test.mjs",
     "test:role-journeys": "node --test --test-concurrency=1 web/test/role-journeys.test.mjs web/test/safe-conversion.test.mjs",
     "test:chain": "node --test chain-adapter/standard.test.mjs",
+    "test:adoption": "python adoption/verify.py",
     "test:staging": "node scripts/staging.test.mjs",
     "test:worker": "node worker/lifecycle.test.mjs",
     "test:concurrency": "node worker/concurrency.test.mjs",

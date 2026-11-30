@@ -45,6 +45,16 @@ For the new two-store workspace, stop the desktop and run `npm run backup -- cre
 
 ## Verification
 
+The [adoption decision record](adoption/DECISIONS.md) links the frozen buyer comparison, its settlement evidence and the outstanding commercial questions. Run the [matched hook and vault experiment](adoption/runner/README.md) on private Anvil, or run `node adoption/rehearse-wallet.mjs` for an isolated customer-wallet rehearsal with native Convex. The wallet rehearsal downloads the signer from the local customer HTTP service.
+
+The [treasury fork rehearsal](adoption/runner/README.md#rehearse-with-an-existing-treasury) uses Fluence's historical 2-of-4 Safe, original FLT and WETH contracts, and deployed Uniswap router. It compares an actual holder's minimum payout with two local issuer budgets and verifies operator handover and recovery.
+
+The [native ETH incumbent comparison](adoption/DECISIONS.md#decision-004--30-november-2026) follows Fluence into its subsequent Arrakis-managed v4 market. It measures the owner's ability to recover funds and replace an operator, the manager's observed fees, and the cost and routing limits of switching the treasury to V14.
+
+Protocols that control their trading interface can [find a market from its token pair](docs/http-api.md#find-an-open-market-from-a-token-pair). The [pair integration trial](adoption/trials/route-v1/integrator-review.md) follows that interface through two wallet-signed settlements and distinguishes it from discovery by a holder's normal router.
+
+In **Buyer trials**, registering the trade stage freezes the usual access path and minimum output for each issuer before funding. A completed direct-pool fill can establish the wallet proceeds. A case requiring automatic route selection stays open until that route has evidence. The incumbent observer records proceeds in the same output token and base units. Historical trials retain their original workload and thresholds.
+
 | Command | Exercises |
 | --- | --- |
 | `npm run check` and `npm run build` | Svelte diagnostics and optimized Node build |

@@ -1,5 +1,12 @@
 * text=auto eol=lf
 runtime-v14/source.bundle binary
+# The conversion preregistration binds the original Windows capture's exact bytes.
+adoption/trials/conversion-v1/withdrawals.json -text
+# The independent customer capture hashes include their original line endings.
+adoption/trials/route-v1/consumer-run.json -text
+adoption/trials/route-v1/consumer-signed-run.json -text
+adoption/trials/current-v1/receipts.json.gz binary
+adoption/trials/fluence-v1/independent.json.gz binary
 
 # Preserve upstream license text byte-for-byte.
 **/vendor/THIRD-PARTY-LICENSES.txt -whitespace

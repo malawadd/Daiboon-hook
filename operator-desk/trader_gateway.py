@@ -7,6 +7,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 from mandates import Conflict
+from trader_market import PAIR_FIELDS
 from wallet_kits import customer_kit
 
 
@@ -45,8 +46,13 @@ class TraderHandler(BaseHTTPRequestHandler):
                 return self.reply(200, customer_kit(), 'application/zip')
             if not post and parsed.path in ASSETS and (not parsed.query or parsed.path=="/wallet-trade.html"):
                 return self.reply(200,(PUBLIC/parsed.path[1:]).read_bytes(),ASSETS[parsed.path])
-            if not post and parsed.path=='/api/trader-markets' and not parsed.query:
-                return self.reply(200,self.server.trading.markets())
+            if not post and parsed.path=='/api/trader-markets':
+                if not parsed.query:
+                    return self.reply(200,self.server.trading.markets())
+                params=parse_qs(parsed.query,keep_blank_values=True,strict_parsing=True,max_num_fields=len(PAIR_FIELDS))
+                if params.keys()!=PAIR_FIELDS or any(len(values)!=1 for values in params.values()):
+                    raise ValueError('Provide one network, one input token and one output token')
+                return self.reply(200,self.server.trading.pair_markets(**{key:values[0] for key,values in params.items()}))
             if not post and parsed.path=='/api/trader-market':
                 params=parse_qs(parsed.query,strict_parsing=True,max_num_fields=1)
                 if set(params)!={'id'} or len(params['id'])!=1:raise ValueError('Specify one market ID')

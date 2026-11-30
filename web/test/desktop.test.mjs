@@ -110,6 +110,40 @@ test(
       const unlisted = page.getByRole('navigation', { name: 'Switch workspace' }).getByRole('link', { name: 'Trading' });
       assert.equal(new URL(await unlisted.getAttribute('href')).searchParams.has('id'), false);
       let record = await (await fetch(origins.issuer + '/api/commission?id=' + id)).json();
+      const comparison = await fetch(origins.issuer + '/api/commissions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...record.request, issuer: 'issuer2', issuer_wallet: null,
+          title: 'Second integration case', token: crypto.randomUUID() }),
+      });
+      const secondCase = await comparison.json();
+      assert.equal(comparison.status, 200, JSON.stringify(secondCase).slice(0, 300));
+      await page.goto(origins.issuer + '/desk/trials');
+      await page.getByLabel('Buyer or team').fill('Local integration evaluator');
+      await page.getByLabel('Incumbent process or provider').fill('Existing launch service');
+      await page.getByLabel('Observer', { exact: true }).fill('Local evaluator');
+      await page.getByLabel('Measurement terms').fill('Record both wallet proceeds and operator time for a matched order.');
+      for (const [n, caseId, entry] of [[1, id, 'direct_pool'], [2, secondCase.id, 'router_selected']]) {
+        await page.getByLabel('Issuer request ' + n).selectOption(caseId);
+        await page.getByLabel('Incumbent case ' + n).fill('Baseline ' + n);
+        await page.getByLabel('Trader entry for case ' + n).selectOption(entry);
+        await page.getByLabel('Minimum output for case ' + n).fill('10000');
+      }
+      await page.getByRole('button', { name: 'Register trial' }).click();
+      await expect(page.getByText(/Trader’s usual router must select the pool/)).toBeVisible();
+      await page.reload();
+      await expect(page.getByText(/Trader chooses the pool directly/)).toBeVisible();
+      await page.getByLabel('Workflow side').selectOption('incumbent');
+      await page.getByLabel('Active minutes').fill('2');
+      await page.getByLabel('Cost · USD minor units').fill('10');
+      await page.getByLabel('Incumbent settlement network identity').fill('local comparison fixture');
+      await page.getByLabel('Incumbent output token address').fill('0x' + '1'.repeat(40));
+      await page.getByLabel('Output received for the matched order').fill('10001');
+      await page.getByRole('button', { name: 'Use registration time through now' }).click();
+      await page.getByLabel('Evidence reference').fill('Local UI regression fixture');
+      await page.getByLabel('Evidence SHA-256').fill('ab'.repeat(32));
+      await page.getByRole('button', { name: 'Save observation' }).click();
+      await expect(page.getByText('Observation recorded.')).toBeVisible();
       for (const [action, role, extra] of [
         [
           'review',

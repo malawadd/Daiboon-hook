@@ -4,13 +4,17 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from commissioning import Commissioning
 from commission_node import commissioning_node
 from mandates import Conflict
+from trader_gateway import trader_listener
 from trader_market import TraderMarket
 from test_commissioning import request
 
@@ -36,11 +40,23 @@ def check(folder,anvil,chromium=None):
             except Conflict as e: assert 'expired' in str(e)
             else:raise AssertionError('Expired quote accepted')
         prior=quote('300000000','asset_to_quote')
-        first=quote('123456780','asset_to_quote')
-        try: order(first,str(int(first['amount_out'])+1))
-        except ValueError as e: assert 'exceeds' in str(e)
-        else:raise AssertionError('Above-quote floor accepted')
-        fill1=order(first)
+        market=trader.markets()['markets'][0]
+        pair=dict(network=market['network'],token_in=market['asset'],token_out=market['quote_token'])
+        with trader_listener(SimpleNamespace(product=lambda _:trader)) as gateway:
+            url=f'http://127.0.0.1:{gateway.port}'
+            def http(path,body=None):
+                req=Request(url+path,data=json.dumps(body).encode(),headers={'Content-Type':'application/json'}) if body is not None else url+path
+                with urlopen(req,timeout=40) as response:
+                    return json.load(response)
+            matches=http('/api/trader-markets?'+urlencode(pair))['markets']
+            assert [match['id'] for match in matches]==[w['id']]
+            assert matches[0]['customer_direction']=='asset_to_quote'
+            first=http('/api/trader-quote',dict(pair,amount='123456780'))
+            assert first['status']=='quoted' and first['commission_id']==w['id'] and first['customer_direction']=='asset_to_quote'
+            try: order(first,str(int(first['amount_out'])+1))
+            except ValueError as e: assert 'exceeds' in str(e)
+            else:raise AssertionError('Above-quote floor accepted')
+            fill1=http('/api/trader-order',dict(quote_id=first['id'],minimum_out=first['amount_out']))
         assert fill1['verified_at_execution'] and fill1['amount_in']=='123456780' and int(fill1['amount_out'])>0
         assert order(first)==fill1
         stale=order(prior)
@@ -55,12 +71,11 @@ def check(folder,anvil,chromium=None):
         report=dict(scope='Private Anvil test assets and trader signer',market=w['id'],pool=w['market']['poolId'],
                     canonical_fills=[fill1,fill2],duplicate_same_receipt=True,refused_stale=stale['reason'],
                     expired_refused=True,above_floor_refused=True,unavailable_depth=refused,
-                    trader_and_issuer_journals_agree=True)
+                    trader_and_issuer_journals_agree=True,pair_entry_http_fill=True)
         if chromium:
             import threading
             from http.server import ThreadingHTTPServer
             from server import Handler, Desk
-            from trader_gateway import trader_listener
             from playwright.sync_api import sync_playwright,expect
             with ThreadingHTTPServer(('127.0.0.1',0),Handler) as http:
                 desk=Desk(folder/'app.sqlite',commission_node=node)

@@ -44,6 +44,12 @@ The prototype is intended for ordinary non-rebasing ERC20 assets. It excludes na
 
 All demo tokens use six decimals and initialize at equal raw-unit price. A real token pair may use different decimals. The initial square-root price, tick configuration, displayed amounts and service budget must be derived using the actual decimals and market plan. Copying the demo's initial price to another pair would be an integration error.
 
+### Existing pools and launch platforms
+
+The hook address is part of the v4 pool key. A treasury moving an existing hookless pool to Daiboon needs a new pool, funding and a way for its ordinary callers to select the new key. A router can accept or deliver native ETH by wrapping or unwrapping WETH while the issuer holds WETH in the vault. That changes the custody denomination. The Fluence fork exercised both directions and measured the wallet gas and treasury capital needed. [Incumbent comparison](../../adoption/DECISIONS.md#decision-004--30-november-2026)
+
+The registered issuer vault must initialize the Daiboon pool and supply its positions. A launcher that initializes through its own strategy or mints through a different position manager needs to reconcile those authorities. For example, Uniswap Liquidity Launcher's v3.3.0 stock LBP strategy requires a hook exposing `IInitializerHook` through ERC-165 and naming the strategy as its authorized initializer. Current V14 permits the registered vault and lacks those interface methods. [Launch strategy check](https://github.com/Uniswap/liquidity-launcher/blob/e428c3f8fc7b76a2c75abf6e4a7b5a193a89319b/src/libraries/MigratorParams.sol#L142-L157)
+
 ## Explicit lifecycle boundaries
 
 Operator revocation removes management authority and cancels the current retainer. It does not pause public swaps. Service expiry removes service-backed operator authority, but an unexpired active pool policy can keep trading on its remaining positions. Registry revocation similarly blocks management without claiming to halt trading.

@@ -27,10 +27,37 @@ Use `/api/commission-adapters` and `/api/commission-adapter-check` for deploymen
 - `POST /api/issuer-challenge` and `POST /api/issuer-signature` bind a wallet consent to its specific issuer decision.
 - `POST /api/supplier-invitations` issues an expiring invitation scoped to the commission and provider wallet.
 - `GET /api/operations`, `GET /api/activity?id=ID` and `GET /api/finance-statement?id=ID` expose coverage, recorded actions and balances.
+- `POST /api/buyer-trials` freezes an incumbent and two issuer requests before provisioning. For a trade comparison include `delivery` on both issuer entries with `normal_entry` set to `direct_pool` or `router_selected`, and `minimum_output_raw` as a positive decimal string in output-token base units. The request's trade size and direction identify the matched order. Leaving delivery off both entries preserves the original workflow-only protocol.
+- `POST /api/buyer-trial-observation` freezes the source and digest of each observation. For an incumbent in a delivery comparison supply `delivered_network`, `delivered_output_token` and `delivered_output_raw` from the matching order. The Daiboon side uses its journaled swap and wallet transfers. `GET /api/buyer-trial?id=ID` returns comparable results and unresolved routes. Faster operation can still miss the registered requirements when the trader receives less.
 - Activity supports `lane`, `role`, `action`, `kind` and `status` filters and `cursor` pagination. `GET /api/activity-event?id=ID&event=KEY` opens a single record from any page. Add `log=INDEX` to select a receipt log by its onchain index, including zero.
 - `GET /api/market-handoff?id=ID` exports the market terms, settlements and a receipt verifier.
 
 ## Supplier and trader
+
+### Find an open market from a token pair
+
+Use the **trader origin** printed by the desktop launcher. `GET /api/trader-markets` publishes the local deployment identity in each market's `network` field, alongside the `asset` and `quote_token` contract addresses. Independent local deployments can share chain ID 31337. Use the deployment identity to distinguish them.
+
+Pair discovery checks the policy at the recorded block. An expired pool drops out in both directions. A pool with zero remaining quote outflow drops out for sales of the launch token and remains eligible for trades that bring quote into the pool. A positive allowance still requires a live quote for the requested size.
+
+An integrator with that identity and the token addresses can request a quote without first choosing a commission. For example, the following JavaScript runs on the trader origin. Supply the two addresses in spending order and the exact input in base units.
+
+```js
+async function quotePair(network, tokenIn, tokenOut, rawAmount) {
+  const response = await fetch('/api/trader-quote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ network, token_in: tokenIn, token_out: tokenOut, amount: rawAmount })
+  })
+  if (!response.ok) throw new Error((await response.json()).error)
+  return response.json()
+}
+```
+
+- A single open market is asked for an executable quote. Check `status`, output, pool, block and expiry. A hook refusal such as an outflow limit is an order result.
+- A `choose_market` response returns the matching markets in alphabetical order. Compare their identities and send the chosen `quote_request` to the same endpoint. It pins the deployment, both token addresses, market and pool so a changed listing cannot redirect the order. A `NO_MATCHING_MARKET` refusal means no open listing matches the supplied selection.
+- To list matching market identities without issuing a ticket, use `GET /api/trader-markets?network=NETWORK&token_in=TOKEN_IN&token_out=TOKEN_OUT`. A browser can use the same query on `/desk/trade` or `/desk/wallet`. Selecting a market carries the pair and buying or selling direction into that workspace.
+- `POST /api/trader-order` settles the quoted ticket from the desk-funded test trader. For an independently controlled wallet, use `commission_id` from the quote and `customer_direction` when preparing the customer's own transaction. Inspect the wallet's fresh output and minimum before signing. The downloaded wallet kit includes the signing instructions.
 
 ### Market history
 

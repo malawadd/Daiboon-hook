@@ -1,4 +1,6 @@
 {
+  "commissioning-acceptance/customer-wallet/README.md": "commissioning-acceptance/customer-wallet/README.md",
+  "operator-desk/wallet_kits.py": "operator-desk/wallet_kits.py",
   "commissioning-runtime/chain.mjs": "commissioning-runtime/chain.mjs",
   "commissioning-runtime/chain_runtime.py": "commissioning-runtime/chain_runtime.py",
   "external-integrations/workbench/server.py": "runtime-v14/overrides/base_workbench.py",
@@ -25,5 +27,6 @@
   "operator-desk/product_journal_schema.py": "operator-desk/product_journal_schema.py",
   "operator-desk/supplier_directory.py": "operator-desk/supplier_directory.py",
   "operator-desk/supplier_gateway.py": "runtime-v14/overrides/supplier_gateway.py",
-  "operator-desk/trader_market.py": "operator-desk/trader_market.py"
+  "operator-desk/trader_market.py": "operator-desk/trader_market.py",
+  "operator-desk/trader_gateway.py": "operator-desk/trader_gateway.py"
 }

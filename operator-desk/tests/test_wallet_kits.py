@@ -30,7 +30,7 @@ class WalletKitTests(unittest.TestCase):
             with supplier_listener(desk) as supplier, trader_listener(desk) as trader:
                 cases = (
                     (supplier.port, "supplier-kit.zip", supplier_files | vendor_files | {"transport.mjs"}),
-                    (trader.port, "customer-wallet.zip", vendor_files | {"customer.mjs", "transport.mjs"}),
+                    (trader.port, "customer-wallet.zip", vendor_files | {"customer.mjs", "transport.mjs", "README.md"}),
                 )
                 for port, filename, expected in cases:
                     with self.subTest(filename=filename):

@@ -27,7 +27,7 @@ def supplier_kit():
 
 
 def customer_kit():
-    files = {"customer.mjs": KITS / "customer-wallet" / "customer.mjs"}
+    files = {name: KITS / "customer-wallet" / name for name in ("customer.mjs", "README.md")}
     files.update({name: SUPPLIER / name for name in ("transport.mjs",) + VENDOR_FILES})
     return _bundle(files)
 

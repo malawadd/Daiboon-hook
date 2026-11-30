@@ -100,11 +100,19 @@ try {
   await act('operate', 'operator');
   await act('quote', 'trader');
   await act('trade', 'trader', { minimum_out: market.last_quote.amountOut });
+  const pair = { network: market.market.networkIdentity, token_in: market.market.contracts.asset.address,
+    token_out: market.market.contracts.quote.address };
+  const discovery = await runtime.request('trader', `/api/trader-markets?${new URLSearchParams(pair)}`);
+  assert.equal(discovery.status, 200);
+  const { markets: matches } = await discovery.json();
+  assert.deepEqual(matches.map(({ id, customer_direction }) => [id, customer_direction]), [[market.id, 'asset_to_quote']]);
   const customerQuote = await runtime.request('trader', '/api/trader-quote', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id: market.id, direction: 'asset_to_quote', amount: '1000000000' }) });
+    body: JSON.stringify({ ...pair, amount: '1000000000' }) });
   assert.equal(customerQuote.status, 200);
   const ticket = await customerQuote.json();
   assert.equal(ticket.status, 'quoted');
+  assert.equal(ticket.commission_id, market.id);
+  assert.equal(ticket.customer_direction, 'asset_to_quote');
   const trader = createWorkspaceClient({ url: convex.url, key: convex.deskKey, actor: 'trader' });
   const trade = await settled(await trader.enqueue({ operation: 'trader-order', marketId: ticket.commission_id,
     token: `trader-quote-${ticket.id}`, parameters: { quote_id: ticket.id, minimum_out: ticket.amount_out } }));

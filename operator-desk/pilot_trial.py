@@ -54,6 +54,20 @@ def _amount(value, label):
     return _number(value, label, 0, 10**12)
 
 
+def _raw_output(value, *, allow_zero=False):
+    if (not isinstance(value, str) or not re.fullmatch(r'0|[1-9][0-9]{0,77}', value)
+            or int(value) >= 2**256 or (value == '0' and not allow_zero)):
+        raise ValueError('Enter the output amount in whole token base units')
+    return value
+
+
+def _delivery_terms(entry):
+    _fields(entry, ('normal_entry', 'minimum_output_raw'), 'trader delivery')
+    if entry['normal_entry'] not in ('direct_pool', 'router_selected'):
+        raise ValueError('Choose whether the trader selects a pool or relies on a router')
+    return {'normal_entry': entry['normal_entry'], 'minimum_output_raw': _raw_output(entry['minimum_output_raw'])}
+
+
 def _matches_result(stage, result, request):
     if stage == 'launch':
         return result.get('launched') is True
@@ -172,6 +186,18 @@ def _project(protocol, slot, workspace, registered_at):
         receipts = _stage_receipts(row, market, slot['request_id'])
         if not receipts or not _matches_result(stage, row.get('result', {}), slot['terms']):
             continue
+        delivery = None
+        if stage == 'trade' and 'delivery' in slot:
+            from market_finance import customer_settlements
+            try:
+                fill = customer_settlements(market, [row])[0]
+            except (KeyError, IndexError, ValueError, TypeError, AttributeError):
+                # Earlier journals can lack the swap or wallet transfer logs.
+                # Keep searching for a later, verifiable trade of the frozen size.
+                continue
+            delivery = {k: fill[k] for k in ('input_debited_raw', 'output_credited_raw', 'output_token',
+                                               'recipient', 'pool_id', 'router', 'tx_hash', 'swap_log_index')}
+            delivery['observed_entry'] = 'direct_pool'
         payment = None
         if stage == 'settle_predecessor':
             payment = _paid_predecessor(row, workspace, history[:idx])
@@ -182,6 +208,8 @@ def _project(protocol, slot, workspace, registered_at):
                          'row_sha256': _hash(row), 'receipts': receipts}
         if payment:
             stages[stage]['settlement'] = payment
+        if delivery:
+            stages[stage]['delivery'] = delivery
     return evidence
 
 
@@ -217,15 +245,36 @@ def _evaluate(record, evidence):
         if any(current['stages'][k] != stage for k, stage in omo['omo_evidence']['stages'].items() if stage['complete']):
             gaps.append(prefix + 'the original OMO stage evidence differs from the current journal')
             continue
+        trader = None
+        if 'delivery' in s and omo['outcome'] == 'completed':
+            terms = s['delivery']
+            fill = omo['omo_evidence']['stages']['trade'].get('delivery')
+            if not fill or terms['normal_entry'] != fill['observed_entry']:
+                gaps.append(prefix + 'the registered customer route has no verified selection and settlement')
+                continue
+            if (incumbent.get('delivered_output_token') != fill['output_token']
+                    or incumbent.get('delivered_network') != current['network_identity']):
+                gaps.append(prefix + 'the reported incumbent proceeds require the same network and output token')
+                continue
+            credit = int(fill['output_credited_raw'])
+            incumbent_credit = int(incumbent['delivered_output_raw'])
+            trader = {'output_token': fill['output_token'], 'credited_raw': str(credit),
+                      'incumbent_reported_raw': str(incumbent_credit), 'minimum_raw': terms['minimum_output_raw'],
+                      'passed': credit >= max(int(terms['minimum_output_raw']), incumbent_credit)}
         minutes = incumbent['minutes'] - omo['minutes']
         cost = incumbent['cost_minor'] - omo['cost_minor']
         waivers = len(omo['waivers'])
         passed = (omo['outcome'] == 'completed' and minutes >= thresholds['min_minutes_saved']
-                  and cost >= thresholds['min_cost_saved_minor'] and waivers <= thresholds['max_waivers'])
+                  and cost >= thresholds['min_cost_saved_minor'] and waivers <= thresholds['max_waivers']
+                  and (trader is None or trader['passed']))
         pairs.append({'request_id': identifier, 'minutes_saved': minutes, 'cost_saved_minor': cost,
                       'omo_waivers': waivers, 'incumbent_waivers': len(incumbent['waivers']),
                       'omo_outcome': omo['outcome'], 'thresholds_met': passed})
-    if gaps:
+        if trader:
+            pairs[-1]['trader_delivery'] = trader
+    if record.get('schema') == 'omo.buyer-trial.v2' and any(not p['thresholds_met'] for p in pairs):
+        status, reason = 'thresholds_missed', 'A matched issuer case failed its registered delivery, effort or cost requirements.'
+    elif gaps:
         status, reason = 'inconclusive', 'Both issuers require comparable observations and intact evidence.'
     elif all(p['thresholds_met'] for p in pairs):
         status, reason = 'thresholds_met', 'Both private rehearsals met the registered thresholds using the reported costs and effort.'
@@ -325,7 +374,8 @@ class PilotTrials:
             raise ValueError('Select two issuer requests')
         issuers = []
         for entry in b['issuers']:
-            _fields(entry, ('request_id','incumbent_reference'), 'issuer')
+            delivery_fields = ('delivery',) if isinstance(entry, dict) and 'delivery' in entry else ()
+            _fields(entry, ('request_id','incumbent_reference', *delivery_fields), 'issuer')
             identifier = _text(entry['request_id'], 'request ID', 128)
             w = self.commission_get(identifier)
             if (w['id'] != identifier or w.get('market') or w.get('pending_token')
@@ -336,19 +386,28 @@ class PilotTrials:
             issuers.append({'request_id': identifier, 'incumbent_reference': _text(entry['incumbent_reference'], 'incumbent case reference'),
                             'issuer': terms['issuer'], 'title': terms['title'], 'terms': terms, 'terms_sha256': _hash(terms),
                             'baseline_revision': w['revision']})
+            if delivery_fields:
+                if 'trade' not in stages:
+                    raise ValueError('A trader delivery comparison requires the trade stage')
+                issuers[-1]['delivery'] = _delivery_terms(entry['delivery'])
         if len({i['issuer'] for i in issuers}) != 2 or issuers[0]['request_id'] == issuers[1]['request_id']:
             raise ValueError('Select one request for each issuer role')
         protocol['issuers'] = issuers
-        return {'id': uuid4().hex, 'revision': 1, 'registered_at': _now(), 'schema': 'omo.buyer-trial.v1',
+        if ('delivery' in issuers[0]) != ('delivery' in issuers[1]):
+            raise ValueError('Register trader delivery terms for both issuer cases')
+        schema = 'omo.buyer-trial.v2' if 'delivery' in issuers[0] else 'omo.buyer-trial.v1'
+        return {'id': uuid4().hex, 'revision': 1, 'registered_at': _now(), 'schema': schema,
                 'protocol': protocol, 'protocol_sha256': _hash(protocol), 'observations': []}
 
     def observe(self, body):
         return self._mutate('observe', body, self._observe)
 
     def _observe(self, db, b):
+        record = self._read(db, _text(b.get('id'), 'trial ID', 128))
+        needs_output = record['schema'] == 'omo.buyer-trial.v2' and b.get('side') == 'incumbent'
+        extra = ('delivered_output_raw', 'delivered_output_token', 'delivered_network') if needs_output else ()
         _fields(b, ('token','id','revision','request_id','side','observer','scope','outcome','minutes','cost_minor',
-                    'waivers','evidence_reference','evidence_sha256','notes','started_at','finished_at'), 'observation')
-        record = self._read(db, _text(b['id'], 'trial ID', 128))
+                    'waivers','evidence_reference','evidence_sha256','notes','started_at','finished_at', *extra), 'observation')
         if type(b['revision']) is not int or record['revision'] != b['revision']:
             raise Conflict('The trial changed. Reopen it before submitting this observation')
         identifier = _text(b['request_id'], 'request ID', 128)
@@ -372,6 +431,13 @@ class PilotTrials:
         if not _time(record['registered_at']) <= start <= finish <= datetime.now(timezone.utc):
             raise ValueError('The measured interval must follow registration and finish by now')
         obs = {k: b[k] for k in ('request_id','side','scope','outcome','evidence_sha256','notes')}
+        if needs_output:
+            obs['delivered_output_raw'] = _raw_output(b['delivered_output_raw'], allow_zero=True)
+            token_address = b['delivered_output_token']
+            if not isinstance(token_address, str) or not re.fullmatch(r'0x[0-9a-fA-F]{40}', token_address):
+                raise ValueError('Enter the incumbent output token contract address')
+            obs['delivered_output_token'] = token_address.lower()
+            obs['delivered_network'] = _text(b['delivered_network'], 'incumbent network identity', 160)
         obs.update(observer=_text(b['observer'], 'observer', 160), minutes=_amount(b['minutes'], 'active person-minutes'),
                    cost_minor=_amount(b['cost_minor'], 'all-in cost in currency minor units'), waivers=waivers,
                    evidence_reference=_text(b['evidence_reference'], 'evidence reference', 1000),

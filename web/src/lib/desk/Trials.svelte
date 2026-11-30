@@ -12,6 +12,7 @@
   let digest = $state('');
   let started = $state('');
   let finished = $state('');
+  let assessTrade = $state(true);
   let busy = $state(false);
   let message = $state('');
   let bad = $state(false);
@@ -101,6 +102,10 @@
         issuers: [0, 1].map((index) => ({
           request_id: values[`issuer${index}`],
           incumbent_reference: values[`reference${index}`],
+          ...(stages.includes('trade') && { delivery: {
+            normal_entry: values[`entry${index}`],
+            minimum_output_raw: values[`minimum${index}`],
+          } }),
         })),
         thresholds: Object.fromEntries(
           ['min_minutes_saved', 'min_cost_saved_minor', 'max_waivers'].map((key) => [
@@ -205,6 +210,11 @@
                 ],
               ]}
             />
+            {#if pair.trader_delivery}
+              <p>Trader received <strong>{pair.trader_delivery.credited_raw}</strong> base units.
+                The incumbent observer recorded {pair.trader_delivery.incumbent_reported_raw}.
+                The registered minimum was {pair.trader_delivery.minimum_raw}.</p>
+            {/if}
           </article>{/each}
         <details>
           <summary>Registered protocol and digest</summary>
@@ -217,6 +227,10 @@
           {#each record.protocol.issuers as entry (entry.request_id)}<article class="d-stack">
               <h3>{nameFor(entry.request_id)}</h3>
               <p>Incumbent case · {entry.incumbent_reference}</p>
+              {#if entry.delivery}<p>
+                {entry.delivery.normal_entry === 'router_selected' ? "Trader’s usual router must select the pool" : 'Trader chooses the pool directly'}
+                · Minimum {entry.delivery.minimum_output_raw} {entry.terms.direction === 'asset_to_quote' ? 'quote' : 'asset'} base units.
+              </p>{/if}
               <div class="d-row">
                 {#each record.protocol.stages as key}<span
                     class="d-pill"
@@ -297,7 +311,17 @@
                   min="0"
                   required
                 />
-              </label><button type="button" class="d-secondary" onclick={timeWindow}>
+              </label>
+              {#if record.schema === 'omo.buyer-trial.v2' && side === 'incumbent'}
+                <label>Incumbent settlement network identity<input name="delivered_network"
+                  required placeholder="Network identity from the incumbent evidence" /></label>
+                <label>Incumbent output token address<input name="delivered_output_token" required
+                  pattern={'0x[0-9a-fA-F]{40}'} placeholder="0x…" /></label>
+                <label>Output received for the matched order · token base units
+                  <input name="delivered_output_raw" required inputmode="numeric" pattern="0|[1-9][0-9]*" />
+                </label>
+              {/if}
+              <button type="button" class="d-secondary" onclick={timeWindow}>
                 Use registration time through now
               </button>
               <label class="d-wide">
@@ -362,7 +386,18 @@
                 </select>
               </label><label>
                 Incumbent case {index + 1}<input name={`reference${index}`} required />
-              </label>{/each}
+              </label>
+              {#if assessTrade}
+                <label>Trader entry for case {index + 1}<select name={`entry${index}`} required>
+                  <option value="" disabled selected>Choose the customer's usual path</option>
+                  <option value="direct_pool">Customer selects this market directly</option>
+                  <option value="router_selected">Customer’s router must select this market</option>
+                </select></label>
+                <label>Minimum output for case {index + 1} · token base units
+                  <input name={`minimum${index}`} required inputmode="numeric" pattern="[1-9][0-9]*" />
+                </label>
+              {/if}
+            {/each}
             <label>
               Minimum minutes saved per case<input
                 type="number"
@@ -395,10 +430,15 @@
               name="stages"
               value="launch"
             />{#each catalog?.stages || [] as key}<label class="d-check">
-                <input type="checkbox" name="stages" value={key} checked disabled={key === 'launch'} />
+                <input type="checkbox" name="stages" value={key} checked disabled={key === 'launch'}
+                  onchange={(event) => { if (key === 'trade') assessTrade = event.currentTarget.checked; }} />
                 {labels[key] || pretty(key)}
               </label>{/each}
           </fieldset>
+          {#if assessTrade}<p class="d-muted">For each issuer, name the usual caller and the incumbent venue in
+            the measurement terms. Both must serve the same input in the same assets. A passing trade must
+            meet the minimum and match or exceed the incumbent proceeds. A direct swap leaves automatic route
+            selection unverified.</p>{/if}
           <button disabled={busy || available.length < 2}>Register trial</button>
         </form>
         {#if catalog && available.length < 2}<a href={url('commission')}>

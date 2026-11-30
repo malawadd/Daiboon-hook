@@ -41,12 +41,23 @@
   let message = $state('');
   let bad = $state(false);
   const id = $derived(params.get('id'));
+  const pairFields = ['network', 'token_in', 'token_out'];
+  const pair = $derived(pairFields.some(key => params.has(key))
+    ? Object.fromEntries(pairFields.map(key => [key, (params.get(key) || '').toLowerCase()])) : null);
   const source = $derived(carryWorkspaceSource(params, walletMode ? 'wallet' : 'trader'));
   const section = $derived(walletMode ? 'wallet' : 'trade');
   const draftKey = $derived(`daiboon.order-controls.${id}`);
   const from = $derived(direction === 'asset_to_quote' ? market?.symbol : market?.quote_symbol);
   const to = $derived(direction === 'asset_to_quote' ? market?.quote_symbol : market?.symbol);
   const recipient = $derived(walletMode ? wallet?.customer : market?.wallet?.address);
+  const marketPair = $derived(market ? {
+    network: market.network,
+    token_in: direction === 'asset_to_quote' ? market.asset : market.quote_token,
+    token_out: direction === 'asset_to_quote' ? market.quote_token : market.asset,
+  } : {});
+  const quoteSelection = $derived(pair && market
+    ? { ...marketPair, id, pool_id: market.pool_id }
+    : { id, direction });
   const selectedReceipt = $derived(
     receiptId && ((trade?.tx_hash === receiptId && trade.status === 'filled' && trade) ||
       (walletMode ? wallet?.orders : market?.orders)?.find((entry) => entry.tx_hash === receiptId)),
@@ -106,13 +117,29 @@
     }
   }
   async function load(reset = false) {
+    if (pair && (pairFields.some(key => params.getAll(key).length !== 1)
+      || !/^0x[0-9a-f]{64}$/.test(pair.network)
+      || ![pair.token_in, pair.token_out].every(token => /^0x[0-9a-f]{40}$/.test(token) && BigInt(token) > 0n)
+      || pair.token_in === pair.token_out)) throw new Error('This pair link needs a network identity and two different token contract addresses.');
     if (id) {
-      market = await api('trader-market', { params: { id } });
+      const selected = await api('trader-market', { params: { id } });
+      const linkedDirection = pair && pair.token_in === selected.asset.toLowerCase() ? 'asset_to_quote' : 'quote_to_asset';
+      if (pair) {
+        const [input, output] = linkedDirection === 'asset_to_quote'
+          ? [selected.asset, selected.quote_token] : [selected.quote_token, selected.asset];
+        if (selected.network.toLowerCase() !== pair.network || input.toLowerCase() !== pair.token_in ||
+            output.toLowerCase() !== pair.token_out) {
+          market = null;
+          hydrated = false;
+          throw new Error('This market does not serve the network and token pair in the link.');
+        }
+      }
+      market = selected;
       if (reset) {
         size = amount(market.suggested_amount, false);
-        direction = walletMode ? 'quote_to_asset' : 'asset_to_quote';
+        direction = pair ? linkedDirection : walletMode ? 'quote_to_asset' : 'asset_to_quote';
         const prior = readDraft(draftKey);
-        if (prior?.pool === market.pool_id && prior.network === market.network) {
+        if (prior?.pool === market.pool_id && prior.network === market.network && (!pair || prior.direction === linkedDirection)) {
           if (['asset_to_quote', 'quote_to_asset'].includes(prior.direction)) direction = prior.direction;
           if (typeof prior.size === 'string') size = prior.size;
           if (typeof prior.floor === 'string') floor = prior.floor;
@@ -123,7 +150,8 @@
           if (prior.walletDetails?.recipient?.toLowerCase() === address.toLowerCase()) walletDetails = prior.walletDetails;
         }
         const pending = readDraft(`daiboon.trader.${id}`);
-        if (!walletMode && pending?.ticket?.pool_id === market.pool_id) {
+        if (!walletMode && pending?.ticket?.pool_id === market.pool_id &&
+          (!pair || pending.ticket.input_token === (linkedDirection === 'asset_to_quote' ? 'asset' : 'quote'))) {
           direction = pending.ticket.input_token === 'asset' ? 'asset_to_quote' : 'quote_to_asset';
           size = amount(pending.ticket.amount, false);
           setQuote(pending.ticket);
@@ -134,7 +162,7 @@
         hydrated = true;
         if (walletMode && address) wallet = await sendWallet('state');
       }
-    } else catalog = await api('trader-markets');
+    } else catalog = await api('trader-markets', { params: pair || {} });
   }
   function setQuote(quote) {
     ticket = quote;
@@ -174,7 +202,7 @@
     event.preventDefault();
     return run(async () => {
       clearPreview();
-      const result = await api('trader-quote', { body: { id, direction, amount: raw(size, true) } });
+      const result = await api('trader-quote', { body: { ...quoteSelection, amount: raw(size, true) } });
       if (result.status !== 'quoted') throw new Error(refusal(result));
       setQuote(result);
     }, 'Simulating this customer order…');
@@ -187,7 +215,7 @@
       ];
       const results = [];
       for (const amount of sizes)
-        results.push(await api('trader-quote', { body: { id, direction, amount: String(amount) } }));
+        results.push(await api('trader-quote', { body: { ...quoteSelection, amount: String(amount) } }));
       depth = results;
     }, 'Checking each size against the pool…');
   }
@@ -325,7 +353,7 @@
     </p>
   </div>
   {#if id}<div class="d-row">
-      {#if walletMode}<a class="d-btn d-secondary" href={url('trade', { id, ...source })}>Back to market</a>{/if}
+      {#if walletMode}<a class="d-btn d-secondary" href={url('trade', { id, ...(pair && marketPair), ...source })}>Back to market</a>{/if}
       <a class="d-btn d-secondary" href={url('history',{id,wallet:walletMode ? wallet?.customer : undefined})}>Explore order history</a>
       <a class="d-btn d-secondary" href={url(section, source)}>All markets</a>
     </div>{/if}
@@ -334,10 +362,13 @@
 {#if !id}
   <section class="d-panel">
     <div class="d-row d-between">
-      <h2>Market directory</h2>
+      <h2>{pair ? 'Open markets for this pair' : 'Market directory'}</h2>
       <button class="d-secondary" onclick={() => run(load)} disabled={busy}>Refresh</button>
     </div>
-    <div class="d-fields">
+    {#if pair}
+      <p><code title={pair.token_in}>{short(pair.token_in)}</code> → <code title={pair.token_out}>{short(pair.token_out)}</code>
+        · <a href={url(section, source)}>View all markets</a></p>
+    {:else}<div class="d-fields">
       <label>
         Search market<input type="search" bind:value={query} placeholder="Market, symbol, or pool ID" />
       </label><label>
@@ -347,18 +378,18 @@
           </option>
         </select>
       </label>
-    </div>
+    </div>{/if}
     <div class="d-stack d-list">
       {#each filtered as entry (entry.id)}<article class="d-row d-between">
           <div>
-            <h3><a href={url(section, { id: entry.id, ...source })}>{entry.title}</a></h3>
+            <h3><a href={url(section, { id: entry.id, ...pair, ...source })}>{entry.title}</a></h3>
             <small>{entry.symbol} / {entry.quote_symbol || 'dUSD'} · {short(entry.pool_id)}</small>
           </div>
           <span class="d-pill" data-tone={entry.open ? 'active' : 'outage'}>
             {entry.open ? 'Open' : 'Unavailable'}
           </span>
         </article>{:else}<p class="d-empty">
-          {catalog ? 'No markets match this selection.' : 'Loading the market directory…'}
+          {bad ? '' : catalog ? (pair ? 'No open market serves this pair on this network.' : 'No markets match this selection.') : 'Loading the market directory…'}
         </p>{/each}
     </div>
   </section>
@@ -610,7 +641,8 @@
           ['Router', market.router],
         ]}
       />
-      {#if !walletMode}<a class="d-btn d-secondary" href={url('wallet', { id, ...source })}>
+      <a href={url(section, { ...marketPair, ...source })}>Find markets for this pair</a>
+      {#if !walletMode}<a class="d-btn d-secondary" href={url('wallet', { id, ...(pair && marketPair), ...source })}>
           Use an independent wallet
         </a>{/if}<button class="d-secondary" onclick={() => run(load)} disabled={busy}>Refresh market</button>
     </aside>{/if}

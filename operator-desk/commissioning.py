@@ -324,12 +324,13 @@ class Commissioning:
         return {'requests':[dict(id=w['id'],revision=w['revision'],title=w['request']['title'],status=w['status'],
                                  issuer=w['request']['issuer']) for w in rows]}
 
-    def get(self,identifier):
+    def get(self,identifier,*,history=True):
         with closing(self._db()) as db:
             row=db.execute('SELECT state FROM commissions WHERE id=?',(identifier,)).fetchone()
             if not row:raise KeyError('Unknown commission')
             w=json.loads(row[0])
             pending=db.execute("SELECT token FROM commission_commands WHERE commission_id=? AND status='pending'",(identifier,)).fetchone()
+        if not history:w.pop('history',None)
         return dict(_public(w),pending_token=pending[0] if pending else None)
 
     def comparison(self,identifier,digest):
@@ -791,8 +792,8 @@ class _ConvexCommissioning(Commissioning):
     def list(self):
         return {'requests':list(self.journal.summaries())}
 
-    def get(self,identifier):
-        raw,pending=self.journal.read_state(identifier)
+    def get(self,identifier,*,history=True):
+        raw,pending=self.journal.read_state(identifier,history=history)
         if raw is None:raise KeyError('Unknown commission')
         return dict(_public(json.loads(raw)),pending_token=pending)
 

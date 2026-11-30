@@ -14,17 +14,24 @@ from provider_offers import wallet_address
 
 
 ID = re.compile(r"[0-9a-f]{32}")
+BYTES32 = re.compile(r"0x[0-9a-fA-F]{64}")
+TOKEN = re.compile(r"0x[0-9a-fA-F]{40}")
+PAIR_FIELDS = {'network', 'token_in', 'token_out'}
 DIRECTIONS = {'asset_to_quote': 'quoteOut', 'quote_to_asset': 'quoteIn'}
 TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 
 
 def _view(w):
     m = w['market']
+    expiry = m['policy'].get('validUntil')
+    observed_at = m.get('blockTimestamp')
     reason = None
     if w['status'] != 'active':
         reason = 'The issuer has closed this market or has yet to open trading.'
     elif m['policy']['paused']:
         reason = 'The hook has paused the market.'
+    elif expiry is not None and observed_at is not None and int(observed_at) >= int(expiry):
+        reason = 'The issuer’s trading policy had expired at the observed block.'
     elif int(m['pool']['activeLiquidity']) == 0:
         reason = 'There is no active liquidity at the current price.'
     return dict(id=w['id'], title=w['request']['title'], status=w['status'], symbol=m['symbol'],
@@ -34,6 +41,22 @@ def _view(w):
                 asset=m['contracts']['asset']['address'], quote_token=m['contracts']['quote']['address'],
                 block=m['blockNumber'], block_hash=m['blockHash'], remaining_outflow=m['policy']['remainingAllowance'],
                 lp_fee=m['pool']['lpFee'], wallet=m['balances']['trader'], quote_symbol='dUSD')
+
+
+def _pair(network, token_in, token_out):
+    if not isinstance(network,str) or not BYTES32.fullmatch(network):
+        raise ValueError('Supply the network identity from the local market catalogue')
+    if any(not isinstance(token,str) or not TOKEN.fullmatch(token) or not int(token,16)
+           for token in (token_in,token_out)):
+        raise ValueError('Supply two nonzero ERC20 token addresses')
+    token_in,token_out=token_in.lower(),token_out.lower()
+    if token_in==token_out:
+        raise ValueError('Input and output tokens must differ')
+    return dict(network=network.lower(),token_in=token_in,token_out=token_out)
+
+
+def _can_supply_output(candidate):
+    return candidate['customer_direction'] == 'quote_to_asset' or int(candidate['remaining_outflow']) > 0
 
 
 def _trade(row):
@@ -85,14 +108,40 @@ class TraderMarket:
             raise KeyError('Unknown trader quote')
         return saved[0]
 
-    def markets(self):
-        result=[]
+    def _listed(self):
         for entry in self.commissions.list()['requests']:
-            w=self.commissions.get(entry['id'])
+            w=self.commissions.get(entry['id'],history=False)
             if w['market']:
-                result.append(_view(w))
+                yield w,_view(w)
+
+    def markets(self):
+        result=[view for _,view in self._listed()]
         result.sort(key=lambda m:(not m['open'],m['title'].casefold()))
         return {'connected':self.node is not None,'markets':result}
+
+    def _pair_matches(self,pair):
+        matches=[]
+        sent=(pair['token_in'],pair['token_out'])
+        for w,view in self._listed():
+            if not view['open'] or view['network'].lower()!=pair['network']:
+                continue
+            forward=(view['asset'].lower(),view['quote_token'].lower())
+            if sent==forward:
+                direction='asset_to_quote'
+            elif sent==forward[::-1]:
+                direction='quote_to_asset'
+            else:
+                continue
+            candidate={field:view[field] for field in ('id','title','symbol','open','network','pool_id','router','asset','quote_token','block','block_hash')}
+            candidate.update(customer_direction=direction,remaining_outflow=view['remaining_outflow'],
+                             market_url='/api/trader-market?id='+view['id'])
+            matches.append((w,view,candidate))
+        return sorted(matches,key=lambda match:(match[2]['title'].casefold(),match[2]['id']))
+
+    def pair_markets(self,network,token_in,token_out):
+        pair=_pair(network,token_in,token_out)
+        return {'connected':self.node is not None,**pair,'markets':[
+            candidate for _,_,candidate in self._pair_matches(pair) if _can_supply_output(candidate)]}
 
     def market(self,identifier):
         if not isinstance(identifier,str) or not ID.fullmatch(identifier):raise ValueError('Invalid market ID')
@@ -121,16 +170,54 @@ class TraderMarket:
         return record
 
     def quote(self,body):
-        if not isinstance(body,dict) or set(body)!={'id','direction','amount'}:
-            raise ValueError('Specify one market, direction and input amount')
+        if not isinstance(body,dict):
+            raise ValueError('Specify a market and direction or a network and token pair, with an input amount')
+        pair_fields = PAIR_FIELDS | {'amount'}
+        selected_fields = pair_fields | {'id', 'pool_id'}
+        if set(body) in (pair_fields, selected_fields):
+            pair=_pair(**{field:body[field] for field in PAIR_FIELDS})
+            amount=_uint(body['amount'],'input amount')
+            matches=self._pair_matches(pair)
+            if 'id' in body:
+                if not isinstance(body['id'], str) or not ID.fullmatch(body['id']):
+                    raise ValueError('Invalid market ID')
+                if not isinstance(body['pool_id'], str) or not BYTES32.fullmatch(body['pool_id']):
+                    raise ValueError('Invalid pool ID')
+                matches = [match for match in matches if match[2]['id'] == body['id']
+                           and match[2]['pool_id'].lower() == body['pool_id'].lower()]
+            if not matches:
+                return {**pair,'status':'refused','code':'NO_MATCHING_MARKET',
+                        'reason':'No open market matches this selection on the specified local network.'}
+            available = [match for match in matches if _can_supply_output(match[2])]
+            if not available:
+                reason = 'The remaining quote outflow was zero at the observed block for every matching pool.'
+                if len(matches) == 1:
+                    w, _, candidate = matches[0]
+                    request = dict(amount=amount, direction=candidate['customer_direction'])
+                    return {**pair, **self._refused_quote(w, request, 'OUTFLOW_LIMIT', reason),
+                            'customer_direction': candidate['customer_direction']}
+                return {**pair, 'status':'refused', 'code':'OUTFLOW_LIMIT', 'reason':reason}
+            matches = available
+            if len(matches)>1:
+                return {**pair,'status':'choose_market','markets':[
+                    {**candidate,'quote_request':dict(pair, id=candidate['id'], pool_id=candidate['pool_id'], amount=amount)}
+                    for _,_,candidate in matches]}
+            w,view,candidate=matches[0]
+            selection=dict(id=w['id'],direction=candidate['customer_direction'],amount=amount)
+            result=self._quote_market(w,view,selection,amount,require_current_revision=True)
+            return {**result,**pair,'customer_direction':selection['direction']}
+        if set(body)!={'id','direction','amount'}:
+            raise ValueError('Specify a market and direction or a network and token pair, with an input amount')
         if not isinstance(body['id'],str) or not ID.fullmatch(body['id']):raise ValueError('Invalid market ID')
         amount=_uint(body['amount'],'input amount')
-        if body['direction'] not in DIRECTIONS:
+        if not isinstance(body['direction'],str) or body['direction'] not in DIRECTIONS:
             raise ValueError('Choose a supported trade direction')
-        w=self.commissions.get(body['id'])
+        w=self.commissions.get(body['id'],history=False)
         if not w['market']:
             raise ValueError('This request has no deployed pool')
-        view=_view(w)
+        return self._quote_market(w,_view(w),body,amount)
+
+    def _quote_market(self,w,view,body,amount,*,require_current_revision=False):
         if not self.node:
             raise ValueError('Start the private commissioning chain to obtain an executable quote')
         if not view['open']:
@@ -150,6 +237,16 @@ class TraderMarket:
             return self._refused_quote(w,body,'PARTIAL_INPUT','The available route can fill only part of this exact input.')
         if q['route']['poolId']!=view['pool_id'] or q['route']['router'].lower()!=view['router'].lower():
             raise Conflict('Quoted pool or router differs from the selected market')
+        if require_current_revision:
+            observed=response.get('market') or {}
+            expected_tokens = ('asset','quote') if body['direction']=='asset_to_quote' else ('quote','asset')
+            if (q.get('inputToken'),q.get('outputToken')) != expected_tokens:
+                raise Conflict('The quote did not confirm the selected token direction')
+            if (observed.get('networkIdentity'),observed.get('blockNumber'),observed.get('blockHash'))!=(
+                    view['network'],q['blockNumber'],q['blockHash']):
+                raise Conflict('The quote did not confirm the selected network and block')
+            if self.commissions.get(w['id'],history=False)['revision']!=w['revision']:
+                raise Conflict('The selected market changed during quoting. Request a fresh quote.')
         now=int(time.time())
         ticket=dict(id=uuid4().hex,commission_id=w['id'],revision=w['revision'],market_id=view['market_id'],
                     pool_id=view['pool_id'],network=view['network'],router=view['router'],direction=direction,

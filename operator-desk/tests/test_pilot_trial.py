@@ -149,6 +149,64 @@ class PilotTests(unittest.TestCase):
         with self.assertRaisesRegex(Conflict,'checksum'):
             self.app.get(self.trial['id'])
 
+    def record_trader_cases(self, second_entry, incumbent_outputs=('99', '101'), second_network='net'):
+        from market_finance import SWAP, TRANSFER
+        cases = [dict(entry, delivery=dict(normal_entry=mode, minimum_output_raw='90'))
+                 for entry, mode in zip(self.form['issuers'], ('direct_pool', second_entry))]
+        self.trial = self.app.create(dict(self.form, token='customer-test', issuers=cases, stages=['launch', 'trade']))
+        self.assertEqual(self.trial['schema'], 'omo.buyer-trial.v2')
+        self.assertEqual(self.app.get(self.trial['id']), self.trial)
+        for case in (0, 1):
+            self.journal(case)
+            identifier = self.rows[case]['id']
+            saved = self.read_workspace(identifier)
+            launch = saved['history'][-1]
+            asset, quote, router, manager, wallet = ('0x' + digit * 40 for digit in '12345')
+            saved['market']['contracts'] = {name: dict(address=address) for name, address in
+                                            zip(('asset', 'quote', 'router', 'manager'), (asset, quote, router, manager))}
+            def topic(address):
+                return '0x' + address[2:].rjust(64, '0')
+            amount = self.rows[case]['request']['trade_size']
+            tx = '0x' + 'ed' * 32
+            logs = [
+                dict(index=0, address=manager, topics=[SWAP, saved['market']['poolId'], topic(router)], data='0x'),
+                dict(index=1, address=asset, topics=[TRANSFER, topic(wallet), topic(manager)], data=hex(int(amount))),
+                dict(index=2, address=quote, topics=[TRANSFER, topic(manager), topic(wallet)], data=hex(100)),
+            ]
+            receipt = dict(launch['receipts'][0], transactionHash=tx, signer=wallet, logs=logs)
+            saved['history'].append(dict(launch, requestId=identifier + ':trade', revision=3, action='trade',
+                                         body=dict(minimum_out='90'), receipts=[receipt],
+                                         result=dict(exactInput=True, inputToken='asset', outputToken='quote', direction='quoteOut',
+                                                     amountIn=amount, amountOut='100', receipt=dict(transactionHash=tx))))
+            with closing(sqlite3.connect(self.db)) as db, db:
+                db.execute('UPDATE commissions SET state=? WHERE id=?', (json.dumps(saved), identifier))
+            self.add(case, 'incumbent', delivered_output_raw=incumbent_outputs[case],
+                     delivered_output_token=quote, delivered_network='net' if not case else second_network)
+            self.add(case, 'omo')
+        return self.trial['decision']
+
+    def test_saving_effort_cannot_outweigh_worse_trader_delivery(self):
+        decision = self.record_trader_cases('direct_pool')
+        self.assertEqual(decision['status'], 'thresholds_missed')
+        self.assertEqual([p['trader_delivery']['passed'] for p in decision['pairs']], [True, False])
+        self.assertEqual(decision['pairs'][1]['trader_delivery']['credited_raw'], '100')
+
+    def test_pinned_receipt_cannot_satisfy_customer_router_selection(self):
+        decision = self.record_trader_cases('router_selected')
+        self.assertEqual(decision['status'], 'inconclusive')
+        self.assertEqual(len(decision['pairs']), 1)
+        self.assertIn('registered customer route', decision['gaps'][0])
+
+    def test_failed_delivery_decides_trial_with_other_route_still_unknown(self):
+        decision = self.record_trader_cases('router_selected', ('101', '101'))
+        self.assertEqual(decision['status'], 'thresholds_missed')
+        self.assertIn('registered customer route', decision['gaps'][0])
+
+    def test_same_token_address_on_another_network_is_incomparable(self):
+        decision = self.record_trader_cases('direct_pool', second_network='different local chain')
+        self.assertEqual(decision['status'], 'inconclusive')
+        self.assertIn('same network and output token', decision['gaps'][0])
+
     def test_predecessor_settlement_requires_final_matched_payment(self):
         from pilot_trial import _paid_predecessor, CLAIMED, TRANSFER
         provider, escrow, token = ('0x' + c*40 for c in '123')
