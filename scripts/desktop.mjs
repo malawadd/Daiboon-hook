@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { getV14Runtime } from '../runtime-v14/bridge.mjs';
 import { startLocalConvex } from '../worker/start-local.mjs';
+import { budgetPreview } from './budget-preview.mjs';
 import { createWorkspaceClient } from '../worker/client.ts';
 import { journal, monitor } from '../chain-adapter/indexer.mjs';
 
@@ -135,7 +136,7 @@ try {
   const workerEnv = { ...process.env, DAIBOON_WORKER_KEY: convex.workerKey };
   for (const name of ['DAIBOON_DESK_KEY', 'DAIBOON_JOURNAL_KEY', 'CONVEX_DEPLOY_KEY', 'CONVEX_SELF_HOSTED_ADMIN_KEY']) delete workerEnv[name];
   for (let slot = 0; slot < workerCount; slot++) void superviseWorker(workerEnv);
-  globalThis[Symbol.for('daiboon.desktop')] = { runtime, origins, ports, root, convex: { url: convex.url, deskKey: convex.deskKey }, workspace };
+  globalThis[Symbol.for('daiboon.desktop')] = { runtime, origins, ports, root, budgetPreview, convex: { url: convex.url, deskKey: convex.deskKey }, workspace };
   process.chdir(web);
   if (process.argv.includes('--production')) {
     // Keep this server's HTML and hashed assets together while another rehearsal builds the app.

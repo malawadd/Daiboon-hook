@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Pairs from './Pairs.svelte';
+  import ServiceCheck from './ServiceCheck.svelte';
   import Workflow from './Workflow.svelte';
   import { carryWorkspaceSource } from '#lib/workspace-navigation.mjs';
   import {
@@ -283,11 +284,14 @@
         signedPacket = null;
         const order = { direction, amount: raw(size, true) };
         if (floor.trim()) order.minimum_out = raw(floor, true);
-        intent = await sendWallet('prepare', order);
+        const prepared = await sendWallet('prepare', order);
+        const { reviewWalletTicket } = await import('./wallet-order-review.mjs');
+        const encodedMinimum = reviewWalletTicket(prepared, wallet, order);
+        intent = prepared;
         if (intent.step === 'swap') {
-          floor = amount(intent.minimum, false);
+          if (!floor.trim()) floor = amount(encodedMinimum, false);
           walletDetails = { recipient: intent.customer, expires: intent.expiresAt, deadline: intent.deadline,
-            block: intent.sourceNumber, intent: intent.id };
+            block: intent.sourceNumber, intent: intent.id, encodedMinimum };
         }
       },
       'Simulating the wallet transaction…',
@@ -479,7 +483,7 @@
                 rows={[
                   ['Input', `${amount(intent.amount)} ${from}`],
                   ['Expected output', intent.output == null ? null : `${amount(intent.output)} ${to}`],
-                  ['Minimum output', intent.minimum == null ? null : `${amount(intent.minimum)} ${to}`],
+                  ['Minimum enforced by the transaction', intent.step === 'swap' ? `${amount(walletDetails.encodedMinimum)} ${to}` : null],
                   ['Recipient', intent.customer],
                   ['Source block', intent.sourceNumber],
                   ['Signing ticket expires', textDate(intent.expiresAt)],
@@ -575,6 +579,7 @@
         </section>
       {/if}
       {/if}
+      {#if !walletMode && !receiptView}{#key market.id}<ServiceCheck marketId={market.id} assetSymbol={market.symbol} quoteSymbol={market.quote_symbol} />{/key}{/if}
       {#if trade?.status === 'filled' || selectedReceipt}
         {@const settled = selectedReceipt || trade}
         {@const hasTransfers = settled.input_debited != null && settled.output_credited != null && settled.verified_at_execution === true}

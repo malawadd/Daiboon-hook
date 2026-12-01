@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@uniswap/smart-order-router": "4.31.10",
+    "@uniswap/router-sdk": "2.8.0"
+  }
+}

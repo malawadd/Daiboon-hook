@@ -139,6 +139,7 @@ class Desk:
             return {"connected": bool(self.commission_node), "chain_id": 31337 if self.commission_node else None}
         raise KeyError("Unknown endpoint")
     def post(self,path,body):
+        if path == "/api/service-check":return self.product("trading").service_check(body)
         if path == "/api/issuer-accounts":return self.product("accounts").create(body)
         if path == "/api/platform-examples":
             if not self.examples:raise ValueError("Start a live commissioning platform to create examples.")

@@ -21,6 +21,7 @@
     "test:role-journeys": "node --test --test-concurrency=1 web/test/role-journeys.test.mjs web/test/safe-conversion.test.mjs",
     "test:chain": "node --test chain-adapter/standard.test.mjs",
     "test:adoption": "python adoption/verify.py",
+    "test:holder-service": "node tests/adoption/holder-service/execution.mjs",
     "test:staging": "node scripts/staging.test.mjs",
     "test:worker": "node worker/lifecycle.test.mjs",
     "test:concurrency": "node worker/concurrency.test.mjs",

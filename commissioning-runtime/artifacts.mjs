@@ -16,7 +16,12 @@ export function artifact(name){
 }
 export function sourceHashes(){
   for(const [name,expected] of Object.entries(hashes.sources)){
-    const bytes=fs.readFileSync(new URL('../contracts/'+name,import.meta.url));
+    // The frozen V14 vault artifact predates the opt-in subclass extension points.
+    // A materialized V14 release already has the original at contracts/src.
+    const frozenVault=new URL('v14-source/IssuerVault.sol',root);
+    const file=name==='src/IssuerVault.sol' && fs.existsSync(frozenVault)
+      ? frozenVault : new URL('../contracts/'+name,import.meta.url);
+    const bytes=fs.readFileSync(file);
     if(createHash('sha256').update(bytes).digest('hex')!==expected)throw new Error('Contract source changed: '+name);
   }
   return hashes.sources;

@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte';
+  import BuyerAdoption from './BuyerAdoption.svelte';
   import Pairs from './Pairs.svelte';
+  import ServiceCheck from './ServiceCheck.svelte';
   import { api, command, download, fields, pretty, textDate, url } from './client.js';
   let { params } = $props();
   let catalog = $state(null);
@@ -138,6 +140,17 @@
       await open(result.id);
     }, 'Observation recorded.');
   }
+  function reportAdoption(values) {
+    return run(async () => {
+      record = await command('buyer-trial-observation', {
+        ...values,
+        id: record.id,
+        revision: record.revision,
+      });
+      const summary = catalog.trials.find((entry) => entry.id === record.id);
+      if (summary) summary.adoption_report_count = record.adoption_evidence.length;
+    }, 'Outside report recorded.');
+  }
   function timeWindow() {
     const local = (value) => new Date(+value - value.getTimezoneOffset() * 60000).toISOString().slice(0, 23);
     started = local(new Date(record.registered_at));
@@ -159,6 +172,7 @@
   <div>
 
     <h1>Buyer trials</h1>
+    <a href="/desk/trials?view=routing">Compare launch pricing and holder proceeds →</a>
     <p>
       Register a matched comparison with an incumbent, then collect operating evidence against the agreed
       thresholds.
@@ -221,6 +235,9 @@
           <pre>{JSON.stringify({ protocol: record.protocol, sha256: record.protocol_sha256 }, null, 2)}</pre>
         </details>
       </section>
+      {#key `${record.id}:${record.revision}`}
+        <BuyerAdoption {record} {busy} onreport={reportAdoption} />
+      {/key}
       <section class="d-panel">
         <h2>Matched issuer cases</h2>
         <div class="d-stack d-list">
@@ -245,6 +262,13 @@
                   </span>{/each}
               </div>
               <a href={url('commission', { id: entry.request_id })}>Open commissioning record</a>
+              {#if entry.delivery?.normal_entry === 'direct_pool' && requests.some((market) => market.id === entry.request_id && !['requested', 'selected'].includes(market.status))}
+                <details>
+                  <summary>Simulate the registered holder order</summary>
+                  <ServiceCheck marketId={entry.request_id} assetSymbol={entry.terms.symbol || 'asset'}
+                    registered={{ direction: entry.terms.direction, trade_size: entry.terms.trade_size, minimum_out: entry.delivery.minimum_output_raw }} />
+                </details>
+              {/if}
             </article>{/each}
         </div>
       </section>
@@ -451,7 +475,10 @@
     <div class="d-stack d-list">
       {#each catalog?.trials || [] as entry (entry.id)}<article>
           <a href={url('trials', { id: entry.id })}>{entry.buyer || entry.protocol?.buyer || entry.id}</a>
-          <p><small>{entry.observation_count} observations</small></p>
+          <p><small>
+            {entry.observation_count} observations
+            {#if entry.adoption_report_count} · {entry.adoption_report_count} outside {entry.adoption_report_count === 1 ? 'report' : 'reports'}{/if}
+          </small></p>
         </article>{:else}<p class="d-muted">No registered trials.</p>{/each}
     </div>
     {#if record}<button

@@ -32,7 +32,7 @@
   {:else if data.section === 'queue'}<Queue />
   {:else if data.section === 'guide'}<RoleGuide />
   {:else if data.section === 'api-guide'}<ApiGuide />
-  {:else}<Desk section={data.section} {params} />{/if}
+  {:else}<Desk section={data.section} {params} routing={data.routing} />{/if}
 {/key}
 
 <style>

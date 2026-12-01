@@ -105,6 +105,13 @@ async function renewal(meta,req){
   return {...meta.commission,additionalFunding:String(additional),primaryTotal:String(primaryTotal),standbyTotal:String(standbyTotal),netOutflowPreserved:true,priorClaimsPreserved:true,acceptanceRequired:true};
 }
 async function action(req){
+  if(req.action==='serviceCheck'){
+    await net.load(ctx);
+    const meta=net.marketMeta(ctx,req.marketId);
+    const {serviceCheck,serviceWindow}=await import('./service_check.mjs');
+    const observe=req.window ? serviceWindow : serviceCheck;
+    return {marketId:meta.id,market:null,result:await observe(ctx,meta,net.bind(ctx,meta).c,req)};
+  }
   if(req.action==='registerIssuer'){
     const address=await wallet.namedIssuer(req.issuerRole,true);
     return {result:{role:req.issuerRole,address,scope:'Detached local test signer'},marketId:null,market:null};
@@ -201,7 +208,7 @@ async function action(req){
 async function main(){
   let input='';for await(const part of process.stdin)input+=part;
   const req=JSON.parse(input),url=new URL(rpc);
-  invariant(!readOnly||['state','quote'].includes(req.action),'This action requires exclusive chain access');
+  invariant(!readOnly||['state','quote','serviceCheck'].includes(req.action),'This action requires exclusive chain access');
   invariant(url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&!url.password&&!url.username,'Commissioning requires loopback HTTP');
   provider=new JsonRpcProvider(rpc,31337,{cacheTimeout:-1,staticNetwork:true,pollingInterval:40});
   const [id,client]=await Promise.all([provider.send('eth_chainId',[]),provider.send('web3_clientVersion',[])]);

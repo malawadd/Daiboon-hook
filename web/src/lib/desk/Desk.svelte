@@ -9,11 +9,12 @@
   import Evidence from './Evidence.svelte';
   import Evaluation from './Evaluation.svelte';
   import Trials from './Trials.svelte';
+  import RoutingTrials from './RoutingTrials.svelte';
   import Trade from './Trade.svelte';
   import Supplier from './Supplier.svelte';
   import IssuerWallet from './IssuerWallet.svelte';
 
-  let { section = 'portfolio', params = new URLSearchParams() } = $props();
+  let { section = 'portfolio', params = new URLSearchParams(), routing = null } = $props();
 </script>
 
 <div class="desk-ui" class:desk-activity={section === 'activity'}>
@@ -28,6 +29,7 @@
     {:else if section === 'templates'}<Templates {params} />
     {:else if section === 'finance'}<Evidence {params} />
     {:else if section === 'evaluation'}<Evaluation {params} />
+    {:else if section === 'trials' && routing}<RoutingTrials overview={routing} {params} />
     {:else if section === 'trials'}<Trials {params} />
     {:else if section === 'trade' || section === 'wallet'}<Trade {params} walletMode={section === 'wallet'} />
     {:else if section === 'supplier'}<Supplier />

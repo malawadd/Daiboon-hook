@@ -119,6 +119,23 @@ test(
       const secondCase = await comparison.json();
       assert.equal(comparison.status, 200, JSON.stringify(secondCase).slice(0, 300));
       await page.goto(origins.issuer + '/desk/trials');
+      await page.getByRole('link', {name:'Compare launch pricing and holder proceeds'}).click();
+      await page.getByRole('combobox', {name:'Market', exact:true}).selectOption('VITA-FAST/VITA');
+      await page.getByRole('combobox', {name:'Holder order'}).selectOption('baselineDepth/sell');
+      await expect(page.getByRole('heading', {name:'Only the incumbent filled this order'})).toBeVisible();
+      await page.getByRole('combobox', {name:'Holder order'}).selectOption('expandedDepth/sell');
+      await page.getByRole('link', {name:'Link to this comparison'}).click();
+      await page.waitForURL(current => current.searchParams.get('order') === 'expandedDepth/sell');
+      await page.reload();
+      await expect(page.getByRole('heading', {name:/incumbent delivered 5\.315426 VITA more/})).toBeVisible();
+      const proofPath = await page.getByRole('link', {name:/Inspect signed transactions/}).getAttribute('href');
+      const proof = await (await page.request.get(origins.issuer + proofPath)).json();
+      assert.equal(proof.order.trials.v4.credit, '102539528358520421145');
+      await page.getByRole('link', {name:'← Buyer trials'}).click();
+      await page.waitForURL(current => current.pathname === '/desk/trials' && !current.search, {timeout:10000})
+        .catch(error => { throw new Error('Return from the comparison ended at ' + page.url(), {cause:error}); });
+      await expect(page.getByRole('heading',{name:'Buyer trials',exact:true})).toBeVisible();
+      await expect(page.getByLabel('Buyer or team')).toBeVisible();
       await page.getByLabel('Buyer or team').fill('Local integration evaluator');
       await page.getByLabel('Incumbent process or provider').fill('Existing launch service');
       await page.getByLabel('Observer', { exact: true }).fill('Local evaluator');
@@ -144,6 +161,40 @@ test(
       await page.getByLabel('Evidence SHA-256').fill('ab'.repeat(32));
       await page.getByRole('button', { name: 'Save observation' }).click();
       await expect(page.getByText('Observation recorded.')).toBeVisible();
+      const buyerTrialId = new URL(page.url()).searchParams.get('id');
+      const outside = page.getByRole('region', { name: 'Outside buyer evidence' });
+      await expect(outside.getByRole('list').getByText('First purchase', { exact: true })).toBeVisible();
+      await outside.getByText('Record an outside result', { exact: true }).click();
+      await expect(outside.getByRole('option', { name: 'Second purchase' })).toHaveCount(0);
+      await outside.getByLabel('Milestone').selectOption('first_purchase');
+      await outside.getByLabel('Registered market').selectOption(id);
+      await outside.getByLabel('Payment date and time').fill(await page.evaluate(() => {
+        const now = new Date();
+        return new Date(+now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 23);
+      }));
+      await outside.getByLabel('Budget owner').fill('Synthetic acceptance buyer');
+      await outside.getByLabel('External chain ID').fill('1');
+      await outside.getByLabel('External v4 pool ID').fill('0x' + 'ed'.repeat(32));
+      await outside.getByLabel('Amount paid').fill('2500');
+      await outside.getByLabel('Budget decision reference').fill('Synthetic budget decision');
+      await outside.getByLabel('Agreed service terms reference').fill('Synthetic service terms');
+      await outside.getByLabel('Payment evidence reference').fill('Synthetic payment fixture');
+      await outside.getByLabel('Evidence SHA-256').fill('dc'.repeat(32));
+      assert.deepEqual(await outside.locator('form :invalid').evaluateAll(
+        controls => controls.map(control => [control.name, control.validationMessage]),
+      ), []);
+      await outside.getByRole('button', { name: 'Save outside report' }).click();
+      await expect(page.getByText('Outside report recorded.')).toBeVisible();
+      await page.reload();
+      const trialEvidence = await (await fetch(origins.issuer + '/api/buyer-trial?id=' + buyerTrialId)).json();
+      assert.equal(trialEvidence.adoption_evidence[0].verification, 'unverified');
+      assert.equal(trialEvidence.adoption_evidence[0].paid_minor, 2500);
+      assert.deepEqual(trialEvidence.admitted_external_outcomes, []);
+      await outside.getByText('Record an outside result', { exact: true }).click();
+      await outside.getByLabel('Milestone').selectOption('second_purchase');
+      assert.deepEqual(await outside.getByLabel('Registered market').locator('option').evaluateAll(
+        options => options.filter(option => !option.disabled).map(option => option.value),
+      ), [secondCase.id]);
       for (const [action, role, extra] of [
         [
           'review',

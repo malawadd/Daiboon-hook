@@ -1,4 +1,6 @@
 import { error } from '@sveltejs/kit';
+import { desktop } from '#lib/server/host.js';
+import { launchOverview } from '#lib/server/launch-routing.js';
 const titles = {
   portfolio: 'Market portfolio',
   market: 'Market investigation',
@@ -21,7 +23,11 @@ const titles = {
   resources: 'Resources',
   connections: 'Market observations',
 };
-export function load({ params }) {
+export async function load({ params, url, locals }) {
+  if (params.section === 'trials' && url.searchParams.get('view') === 'routing') {
+    if (locals.surface !== 'issuer') error(403, 'Open the issuer workspace.');
+    return {section:'trials', title:'Launch routing trials', routing:await launchOverview(desktop().root)};
+  }
   if (params.section === 'guide' || params.section === 'api-guide')
     return { section: params.section, title: params.section === 'guide' ? 'Role guide' : 'API guide' };
   if (params.section === 'queue') return { section: 'queue', title: 'Command queue' };

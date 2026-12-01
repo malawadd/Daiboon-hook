@@ -58,13 +58,15 @@ class TraderHandler(BaseHTTPRequestHandler):
                 if set(params)!={'id'} or len(params['id'])!=1:raise ValueError('Specify one market ID')
                 return self.reply(200,self.server.trading.market(params['id'][0]))
             wallet_ops={'/api/customer-wallet/'+s:s for s in ('state','fund','prepare','submit')}
-            if post and (parsed.path in ('/api/trader-quote','/api/trader-order') or parsed.path in wallet_ops) and not parsed.query:
+            if post and (parsed.path in ('/api/trader-quote','/api/trader-order','/api/service-check') or parsed.path in wallet_ops) and not parsed.query:
                 size=int(self.headers.get('Content-Length','-1'))
                 if self.headers.get_content_type()!='application/json' or not 1<=size<=12000:
                     raise ValueError('Send a bounded JSON order or quote request')
                 body=json.loads(self.rfile.read(size))
                 if parsed.path in wallet_ops:
                     return self.reply(200,self.server.trading.wallet(wallet_ops[parsed.path],body))
+                if parsed.path == '/api/service-check':
+                    return self.reply(200,self.server.trading.service_check(body))
                 action=self.server.trading.quote if parsed.path=='/api/trader-quote' else self.server.trading.order
                 return self.reply(200,action(body))
             raise KeyError('Unknown customer endpoint')

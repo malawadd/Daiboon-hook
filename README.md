@@ -45,6 +45,12 @@ For the new two-store workspace, stop the desktop and run `npm run backup -- cre
 
 ## Verification
 
+The [treasury upgrade report](docs/treasury-upgrade-trials.md) compares the optional banded vault and issuer registration path with stock V14 on Ethereum forks of Fluence and VitaDAO. It includes the independent router choice, passive reserve comparison, compensation terms and buyer evidence requirements. In **Commission → Capital**, compare spending limits against a sequence of holder orders before funding. In **Operations → Holder execution**, use **Check this order across a period** to inspect changes in execution and operator identity.
+
+In **Buyer trials → Compare launch pricing and holder proceeds**, compare the incumbent with each tested fee and funding level. Every row opens the exact order, gas and wallet evidence. The [launch and routing report](docs/launch-pricing-and-routing.md) covers issuer-approved V3 reference pricing, execution costs and the observed-size treasury experiment.
+
+The [holder execution and competing hook trials](docs/holder-execution-trial.md) compare the same holder sales under Daiboon and Leash, replay a guarded vault alternative, and test a signed liquidity requirement for operator plans. In **Operations → Holder execution**, enter the holder's size and minimum proceeds to inspect the direct pool at a specific block. The same check is available on the invited supplier and trader screens. Run `npm run test:holder-service` for a fresh wallet settlement on a disposable private market.
+
 The [adoption decision record](adoption/DECISIONS.md) links the frozen buyer comparison, its settlement evidence and the outstanding commercial questions. Run the [matched hook and vault experiment](adoption/runner/README.md) on private Anvil, or run `node adoption/rehearse-wallet.mjs` for an isolated customer-wallet rehearsal with native Convex. The wallet rehearsal downloads the signer from the local customer HTTP service.
 
 The [treasury fork rehearsal](adoption/runner/README.md#rehearse-with-an-existing-treasury) uses Fluence's historical 2-of-4 Safe, original FLT and WETH contracts, and deployed Uniswap router. It compares an actual holder's minimum payout with two local issuer budgets and verifies operator handover and recovery.

@@ -86,6 +86,24 @@ class TraderPairTest(unittest.TestCase):
             'route': {'poolId': w['market']['poolId'], 'router': ROUTER},
         }}
 
+    def test_holder_check_binds_evidence_to_wallet_pair_order_and_requested_block(self):
+        pinned = '0x' + 'ac' * 32
+        order = dict(id=self.market_id, direction='quote_to_asset', amount='100', minimum_out='95',
+                     block_hash=pinned, wallet=TRADER)
+        observed = dict(network=NETWORK, pool_id=workspace(1)['market']['poolId'], router=ROUTER, wallet=TRADER,
+                        direction='quote_to_asset', requested_in='100', minimum_out='95', token_in=QUOTE,
+                        token_out=ASSET, block_hash=pinned, status='met', code='FULL_INPUT')
+        self.node.run.side_effect = None
+        self.node.run.return_value = {'ok': True, 'result': observed}
+        self.assertEqual(self.trader.service_check(order)['evidence'], 'block_simulation')
+        for field, value in [('wallet', OTHER_ASSET), ('token_in', ASSET), ('block_hash', NETWORK),
+                             ('block_hash', None), ('minimum_out', '1')]:
+            with self.subTest(field=field), self.assertRaises(Conflict):
+                self.node.run.return_value = {'ok': True, 'result': dict(observed, **{field: value})}
+                self.trader.service_check(order)
+        self.node.run.return_value = {'ok': True, 'result': dict(observed, status='unknown', code='BLOCK_UNAVAILABLE', block_hash=None)}
+        self.assertEqual(self.trader.service_check(order)['status'], 'unknown')
+
     def test_matching_exact_pair_selects_market_and_keeps_existing_ticket(self):
         self.commissions.add(workspace(2, asset=OTHER_ASSET))
         match = self.trader.pair_markets(NETWORK.upper().replace('0X', '0x'), ASSET.upper().replace('0X', '0x'), QUOTE)

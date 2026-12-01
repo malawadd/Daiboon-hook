@@ -109,6 +109,10 @@ contract IssuerVault is IUnlockCallback {
     }
 
     function launch(uint160 sqrtPriceX96, uint24 fee) external onlyIssuer nonReentrant {
+        _launch(sqrtPriceX96, fee);
+    }
+
+    function _launch(uint160 sqrtPriceX96, uint24 fee) internal {
         if (launched) revert BadConfiguration();
         if (operator == address(0) || !registry.approved(operator) || operatorTermsHash != termsHash()
             || !serviceEscrow.covers(serviceAgreementId, poolId, operator)) revert NotOperating();
@@ -127,7 +131,8 @@ contract IssuerVault is IUnlockCallback {
             if ((fallbackOperator != address(0) || proposedFallback != address(0)) && fallbackAgreementId != serviceAgreementId)
                 serviceEscrow.cancelAgreement(fallbackAgreementId);
         }
-        if (operator != address(0)) { emit OperatorRevoked(operator, ++operatorEpoch); }
+        address previous = operator;
+        if (previous != address(0)) { emit OperatorRevoked(previous, ++operatorEpoch); }
         operator = address(0);
         proposedOperator = address(0);
         fallbackOperator = address(0);
@@ -135,6 +140,7 @@ contract IssuerVault is IUnlockCallback {
         operatorTermsHash = bytes32(0);
         serviceEscrow = escrow_;
         serviceAgreementId = agreementId;
+        _afterOperatorChange(previous);
         emit ServiceConfigured(address(escrow_), agreementId);
     }
 
@@ -154,6 +160,7 @@ contract IssuerVault is IUnlockCallback {
         operatorTermsHash = proposedTermsHash;
         proposedOperator = address(0);
         ++operatorEpoch;
+        _afterOperatorChange(previous);
         emit OperatorAccepted(previous, operator, operatorEpoch);
     }
 
@@ -191,6 +198,7 @@ contract IssuerVault is IUnlockCallback {
         fallbackOperator = address(0);
         proposedOperator = address(0);
         ++operatorEpoch;
+        _afterOperatorChange(previous);
         emit OperatorAccepted(previous, operator, operatorEpoch);
     }
 
@@ -200,11 +208,13 @@ contract IssuerVault is IUnlockCallback {
         operator = address(0);
         proposedOperator = address(0);
         ++operatorEpoch;
+        _afterOperatorChange(previous);
         emit OperatorRevoked(previous, operatorEpoch);
     }
 
     function setFee(uint24 fee) external nonReentrant {
         _authorizedOperator();
+        _enforceOperatorPositionPolicy();
         hook.updateFee(key, fee);
     }
 
@@ -214,7 +224,9 @@ contract IssuerVault is IUnlockCallback {
         // The issuer can always remove liquidity for recovery. Positive changes still
         // need the hook's live mandate, including while made by the issuer.
         if (msg.sender != issuer && !hook.isOperating(poolId)) revert NotOperating();
-        return manager.unlock(abi.encode(changes));
+        bytes memory result = manager.unlock(abi.encode(changes));
+        _enforceOperatorPositionPolicy();
+        return result;
     }
 
     /// @notice An atomic typed agent plan. The caller remains the accepted operator;
@@ -228,6 +240,7 @@ contract IssuerVault is IUnlockCallback {
             || expectedNonce != planNonce || block.timestamp > deadline || changes.length > 16) revert NotOperating();
         hook.updateFee(key, fee);
         if (changes.length > 0) result = manager.unlock(abi.encode(changes));
+        _enforceOperatorPositionPolicy();
         emit PlanExecuted(planId, msg.sender, planNonce++);
     }
 
@@ -286,7 +299,7 @@ contract IssuerVault is IUnlockCallback {
 
     function positionCount() external view returns (uint256) { return positionIds.length; }
 
-    function getPositions() external view returns (PositionView[] memory result) {
+    function getPositions() public view returns (PositionView[] memory result) {
         result = new PositionView[](positionIds.length);
         for (uint256 i; i < result.length; ++i) {
             bytes32 id = positionIds[i];
@@ -311,10 +324,14 @@ contract IssuerVault is IUnlockCallback {
         return _termsHashFor(serviceAgreementId);
     }
 
-    function _termsHashFor(uint256 agreementId) private view returns (bytes32) {
+    function _termsHashFor(uint256 agreementId) internal view virtual returns (bytes32) {
         bytes32 serviceTerms = address(serviceEscrow) == address(0) ? bytes32(0) : serviceEscrow.termsHash(agreementId);
         return keccak256(abi.encode(hook.termsHash(poolId), address(this), minimumTick, maximumTick, liquidityLimit, minimumFunding0, minimumFunding1, serviceTerms));
     }
+
+    function _afterOperatorChange(address previous) internal virtual {}
+
+    function _enforceOperatorPositionPolicy() internal view virtual {}
 
     function _authorizedOperator() private view {
         if (msg.sender != issuer && (msg.sender != operator || !registry.approved(msg.sender) || operatorTermsHash != termsHash()

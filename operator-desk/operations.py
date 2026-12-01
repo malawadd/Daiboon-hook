@@ -59,6 +59,7 @@ def market_summary(w, newest):
         return item
 
     block = int(market["blockNumber"])
+    item["asset_symbol"] = market.get("symbol") or request.get("symbol")
     chain_time = int(market["blockTimestamp"])
     block_lag = newest[market["networkIdentity"]] - block
     service, vault = w["service"], market["vault"]

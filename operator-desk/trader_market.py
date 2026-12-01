@@ -119,6 +119,63 @@ class TraderMarket:
         result.sort(key=lambda m:(not m['open'],m['title'].casefold()))
         return {'connected':self.node is not None,'markets':result}
 
+    def service_check(self, body):
+        required = {'id', 'direction', 'amount', 'minimum_out'}
+        if not isinstance(body, dict) or not required <= body.keys() <= required | {'wallet', 'block_hash', 'window'}:
+            raise ValueError('Specify a market, direction, exact input and minimum output')
+        if not isinstance(body['id'], str) or not ID.fullmatch(body['id']):
+            raise ValueError('Invalid market ID')
+        if not isinstance(body['direction'], str) or body['direction'] not in DIRECTIONS:
+            raise ValueError('Choose a supported trade direction')
+        request = dict(action='serviceCheck', direction=body['direction'],
+                       amount=_uint(body['amount'], 'exact input'), minimum_out=_uint(body['minimum_out'], 'minimum output'))
+        if 'wallet' in body:
+            request['wallet'] = wallet_address(body['wallet'])
+        if 'window' in body:
+            window = body['window']
+            if ('block_hash' in body or not isinstance(window, dict) or window.keys() != {'first', 'last', 'count'}
+                    or any(type(n) is not int for n in window.values())
+                    or not 0 <= window['first'] < window['last'] <= 2**40
+                    or not 2 <= window['count'] <= min(12, 1 + window['last'] - window['first'])):
+                raise ValueError('Choose 2 to 12 distinct samples across a committed block interval')
+            request['window'] = window
+        if 'block_hash' in body:
+            if not isinstance(body['block_hash'], str) or not BYTES32.fullmatch(body['block_hash']):
+                raise ValueError('Supply a 32-byte block hash')
+            request['block_hash'] = body['block_hash'].lower()
+        w = self.commissions.get(body['id'], history=False)
+        if not w['market']:
+            raise ValueError('A deployed market is required')
+        if not self.node:
+            raise Conflict('The private chain is offline. No service observation is available.')
+        view = _view(w)
+        request['marketId'] = view['market_id']
+        response = self.node.run(request)
+        if not response.get('ok'):
+            raise Conflict('The private chain could not verify a stable observation. Check again.')
+        observed = response['result']
+        pair = (view['asset'], view['quote_token'])
+        if request['direction'] == 'quote_to_asset':
+            pair = pair[::-1]
+        if (observed['network'] != view['network'] or observed['pool_id'] != view['pool_id']
+                or observed['router'].lower() != view['router'].lower()
+                or (observed['token_in'].lower(), observed['token_out'].lower()) != tuple(token.lower() for token in pair)):
+            raise Conflict('The observed deployment differs from the registered market.')
+        wallet = request.get('wallet') or view['wallet']['address']
+        if (observed['wallet'].lower() != wallet.lower() or observed['direction'] != request['direction']
+                or observed['requested_in'] != request['amount'] or observed['minimum_out'] != request['minimum_out']
+                or ('window' not in request and observed.get('block_hash') is None and observed['status'] != 'unknown')
+                or (request.get('block_hash') and observed.get('block_hash') not in (None, request['block_hash']))):
+            raise Conflict('The simulation differs from the requested holder order.')
+        if 'window' in request:
+            sample = request['window']
+            expected = [sample['first'] + i * (sample['last'] - sample['first']) // (sample['count'] - 1)
+                        for i in range(sample['count'])]
+            if [row['block'] for row in observed['samples']] != expected:
+                raise Conflict('The sampled blocks differ from the requested period.')
+            return dict(observed, commission_id=w['id'], evidence='sampled_block_simulations')
+        return dict(observed, commission_id=w['id'], evidence='block_simulation')
+
     def _pair_matches(self,pair):
         matches=[]
         sent=(pair['token_in'],pair['token_out'])

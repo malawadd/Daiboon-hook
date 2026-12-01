@@ -148,6 +148,8 @@ def run_server(filename):
     original_post = desk.post
 
     def post(self, path, body):
+        if path == '/api/service-check':
+            return self.product('trading').service_check(body)
         if path != '/api/commission-index-command':
             return original_post(self, path, body)
         if body.keys() != {'operation', 'parameters'} or not isinstance(body['parameters'], dict):

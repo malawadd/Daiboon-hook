@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from server import Desk
 from supplier_gateway import supplier_listener
 from test_commissioning import request
+from trader_gateway import trader_listener
 
 
 class SupplierListenerTests(unittest.TestCase):
@@ -67,6 +68,19 @@ class SupplierListenerTests(unittest.TestCase):
         with closing(self.gateway.db()) as conn,conn:
             conn.execute("UPDATE supplier_invitations SET expires=0 WHERE id=?",(another["invitation_id"],))
         self.assertEqual(self.fetch("/api/supplier-request",another)[0],403)
+
+    def test_buyer_adoption_reports_stay_in_the_issuer_desk(self):
+        paths = (('/api/buyer-trials', None), ('/api/buyer-trial?id=guess', None),
+                 ('/api/buyer-trial-observation', {'milestone': 'first_purchase'}))
+        with trader_listener(self.desk) as trader:
+            for path, body in paths:
+                with self.subTest(path=path):
+                    self.assertEqual(self.fetch(path, self.invite, body)[0], 404)
+                    with closing(http.client.HTTPConnection('127.0.0.1', trader.port, timeout=5)) as client:
+                        client.request('GET' if body is None else 'POST', path,
+                                       body=None if body is None else json.dumps(body),
+                                       headers={'Content-Type': 'application/json'})
+                        self.assertEqual(client.getresponse().status, 404)
 
 if __name__ == "__main__":
     unittest.main()

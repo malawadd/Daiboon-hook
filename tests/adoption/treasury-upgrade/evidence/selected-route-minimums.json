@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "archive": "selected-fluence.json.gz",
+      "sha256": "3bb9b01ee5301fb9a444fc48d30ecfad0cb720b2eaba540c86094da57f77d34a",
+      "profile": "fluence",
+      "routeMinimums": [
+        {
+          "arm": "stock",
+          "launch": "FLT/WETH",
+          "mode": "default",
+          "transactionHash": "0xdb1f035ca61880e99b23bf51ffda27665d86a8082e1ef92873826624f94304b0",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "stock",
+          "launch": "FLT/WETH",
+          "mode": "v4-enabled",
+          "transactionHash": "0xca84e20bf05c029cb81ee30cfa9eda80834612da2b2469251da81cb760775029",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "stock",
+          "launch": "FLT/WETH repeat",
+          "mode": "default",
+          "transactionHash": "0x6c3ec47fbe08e09447201028764c260a03e151912c051473d0ae4f4c951c9252",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "stock",
+          "launch": "FLT/WETH repeat",
+          "mode": "v4-enabled",
+          "transactionHash": "0x222a1f4196169ea10dc79e95fe0d8fd76091738e5e818428b03e080cf1f5e5cb",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "improved",
+          "launch": "FLT/WETH",
+          "mode": "default",
+          "transactionHash": "0x0a4c4f8b28f603835aa2f5cbd24da38dff1ca2ba10809c06169028b47385122c",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "improved",
+          "launch": "FLT/WETH",
+          "mode": "v4-enabled",
+          "transactionHash": "0x9ef70db34b94add42ec03df22ce384f2649f0829ec3c094f16b72eaa560f3464",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "improved",
+          "launch": "FLT/WETH repeat",
+          "mode": "default",
+          "transactionHash": "0x978ba3e7201365914625b97216417460ea7ece6b25066e4644f878bbed6150a7",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        },
+        {
+          "arm": "improved",
+          "launch": "FLT/WETH repeat",
+          "mode": "v4-enabled",
+          "transactionHash": "0x978ba3e7201365914625b97216417460ea7ece6b25066e4644f878bbed6150a7",
+          "tradeModelMinimum": "199684943767257",
+          "calldataMinimum": "199679951643663"
+        }
+      ]
+    },
+    {
+      "archive": "selected-vitadao.json.gz",
+      "sha256": "b70c4d092946029ceffa8f2b4e8a7c02b695aa871b472faf1c01cd2a7070d3b7",
+      "profile": "vitadao",
+      "routeMinimums": [
+        {
+          "arm": "stock",
+          "launch": "VITA-FAST/VITA",
+          "mode": "default",
+          "transactionHash": "0x4265398d3165315ee3338b383b92495eced09f753dca6b2d892458aa9b1c26b1",
+          "tradeModelMinimum": "49402443441754470",
+          "calldataMinimum": "49401208380668426"
+        },
+        {
+          "arm": "stock",
+          "launch": "VITA-FAST/VITA",
+          "mode": "v4-enabled",
+          "transactionHash": "0xd400d052c73d46a723d369f82f0366818e1b2ccc304665d799ece385c413e4bd",
+          "tradeModelMinimum": "49402443441754470",
+          "calldataMinimum": "49401208380668426"
+        },
+        {
+          "arm": "stock",
+          "launch": "VITARNA/VITA",
+          "mode": "default",
+          "transactionHash": "0xa39cee2ec29ca11b30983869c76bd5368a7b590964d36630d94d7c4eb56f589a",
+          "tradeModelMinimum": "49273710985278220",
+          "calldataMinimum": "49272479142503588"
+        },
+        {
+          "arm": "stock",
+          "launch": "VITARNA/VITA",
+          "mode": "v4-enabled",
+          "transactionHash": "0xaac91dc55303c3541e3e903b20ee2bae369175b6870195e935dfbbcac3a25a43",
+          "tradeModelMinimum": "49273710985278220",
+          "calldataMinimum": "49272479142503588"
+        },
+        {
+          "arm": "improved",
+          "launch": "VITA-FAST/VITA",
+          "mode": "default",
+          "transactionHash": "0x60a4ac1f4ebac4f6af5aa9213b0e615ec1ccd83510569b75c48cc677c29b8bf5",
+          "tradeModelMinimum": "49402443441754470",
+          "calldataMinimum": "49401208380668426"
+        },
+        {
+          "arm": "improved",
+          "launch": "VITA-FAST/VITA",
+          "mode": "v4-enabled",
+          "transactionHash": "0x60a4ac1f4ebac4f6af5aa9213b0e615ec1ccd83510569b75c48cc677c29b8bf5",
+          "tradeModelMinimum": "49402443441754470",
+          "calldataMinimum": "49401208380668426"
+        },
+        {
+          "arm": "improved",
+          "launch": "VITARNA/VITA",
+          "mode": "default",
+          "transactionHash": "0x8916e1d5d354891bbdd3945dbeb02db822c6f258e5b80113ee1aff346a4d4965",
+          "tradeModelMinimum": "49273710985278220",
+          "calldataMinimum": "49272479142503588"
+        },
+        {
+          "arm": "improved",
+          "launch": "VITARNA/VITA",
+          "mode": "v4-enabled",
+          "transactionHash": "0x8916e1d5d354891bbdd3945dbeb02db822c6f258e5b80113ee1aff346a4d4965",
+          "tradeModelMinimum": "49273710985278220",
+          "calldataMinimum": "49272479142503588"
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { runCommissionCommand } from './workspace.js';
 const roles = {
   supplier: new Set([
     'supplier-request',
+    'supplier-service-check',
     'supplier-receipt',
     'provider-offer-challenge',
     'provider-offer-submit',
@@ -14,6 +15,7 @@ const roles = {
   trader: new Set([
     'trader-markets',
     'trader-market',
+    'service-check',
     'trader-quote',
     'trader-order',
     'customer-wallet/state',

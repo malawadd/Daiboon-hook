@@ -1,0 +1,7 @@
+{
+  "registeredAtUtc": "2026-11-30T21:28:26.8355919Z",
+  "registrationFile": "execution-registration.md",
+  "registrationSha256": "00fee29e0df9ba81b383158f6e586e02ee82324dec210a8055550ecc1f198ec6",
+  "openingGitCommit": "6e0e0e48a7314258463dc7e7749d149515d2710b",
+  "custody": "Workload and required outcome types frozen before the execution consumer ran."
+}

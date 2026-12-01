@@ -1,0 +1,11 @@
+# Launch pricing and customer routing comparison
+
+Use the retained Fluence and VitaDAO fork pins. The archived stale-price runs remain the historical control. Use original ERC-20 contracts, fresh synthetic holders, the canonical V3 reference pool, and the V4 PoolManager. Record how the holders acquired their test balances and how those purchases affected the reference price. Compare alternatives from the same post-funding state within each cohort.
+
+## What counts as a fix
+
+- A reference-priced launch must use the live canonical pool price for the same two currencies and fee tier. The issuer sets an anchor, maximum drift and deadline before signing. A moved price inside the bound must be picked up at execution. An out-of-bound price or expired authorization must leave the new market unopened. The original synthetic fixed-price launch remains separately identified.
+- A competitive holder result requires a full debit and the requested output guarantee for an exact order. Compare the wallet’s actual credit after estimated or measured gas denominated in the same output token. Identify the payer, exchange rate, approval assumptions and whether either route declined. Preserve raw output. Compare buys, sells, multiple sizes and issuer limits on the direct paths. Record the venue actually chosen in the SDK run separately from the two direct counterfactuals.
+- A lower fee is useful to the issuer only if the improved execution merits its cost at the order sizes the issuer funds. Report opening capital, effective fees and spending allowance. Keep unchanged risk limits as part of the comparison. A price or fee win in one scenario supports that scenario only.
+- A local SDK selection establishes behavior within its candidate set. A historical wrapper receipt establishes that particular caller, contract and pool path. Count hosted eligibility, hosted selection and an external protocol integration only with evidence specific to that step.
+- At signing, independently decode the calldata. Require the expected recipient, currencies, exact input and a guaranteed minimum at least as large as the holder’s request. If the guarantee falls short, preserve the original terms, refuse the ticket and require a new quote. A protocol’s normal entry point stays a separate question.

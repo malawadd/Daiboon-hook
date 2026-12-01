@@ -32,6 +32,14 @@ Use `/api/commission-adapters` and `/api/commission-adapter-check` for deploymen
 - Activity supports `lane`, `role`, `action`, `kind` and `status` filters and `cursor` pagination. `GET /api/activity-event?id=ID&event=KEY` opens a single record from any page. Add `log=INDEX` to select a receipt log by its onchain index, including zero.
 - `GET /api/market-handoff?id=ID` exports the market terms, settlements and a receipt verifier.
 
+### Report outside buyer evidence
+
+From the issuer desk, post to `/api/buyer-trial-observation` with the trial `id`, current `revision`, stable `token`, `scope: "external_operation"` and a `milestone` of `independent_integration`, `first_purchase` or `second_purchase`. Include an issuer `request_id` from the frozen trial, the external `chain_id` and v4 `pool_id`, the named `actor`, and `observed_at` as an ISO 8601 timestamp with a time zone. The report needs an `evidence_reference` and the artifact's lowercase `evidence_sha256`. Give each report its own proof.
+
+For an integration, send positive integer `minutes` for active effort and a `route_reference` identifying the normal caller or route. The evidence should document actual execution by the independent integrator. For either purchase, send positive integer `paid_minor` in the trial currency, plus the buyer's `decision_reference` and agreed `terms_reference`. The evidence should identify an attributable payment. A second purchase must follow the first for the same registered buyer and cover the other registered request and its distinct external market, with its own budget decision and payment evidence.
+
+`GET /api/buyer-trial?id=ID` includes these reports in `adoption_evidence` with `verification: "unverified"`. The service records the issuer desk's report and a checksum. Independent verification of the underlying material is a separate step. The matched comparison continues to use its own reported observations and its private-chain receipt checks.
+
 ## Supplier and trader
 
 ### Find an open market from a token pair
@@ -59,6 +67,30 @@ async function quotePair(network, tokenIn, tokenOut, rawAmount) {
 - To list matching market identities without issuing a ticket, use `GET /api/trader-markets?network=NETWORK&token_in=TOKEN_IN&token_out=TOKEN_OUT`. A browser can use the same query on `/desk/trade` or `/desk/wallet`. Selecting a market carries the pair and buying or selling direction into that workspace.
 - `POST /api/trader-order` settles the quoted ticket from the desk-funded test trader. For an independently controlled wallet, use `commission_id` from the quote and `customer_direction` when preparing the customer's own transaction. Inspect the wallet's fresh output and minimum before signing. The downloaded wallet kit includes the signing instructions.
 
+### Check a holder's direct order
+
+On the issuer or trader origin send `POST /api/service-check`. On the supplier origin send `POST /api/supplier-service-check` with the invitation bearer and its commission ID. The read evaluates the named wallet on the registered V14 private market. Size and minimum are positive decimal integer strings in the respective token's base units. Both demo tokens have six decimals.
+
+```js
+const response = await fetch('/api/service-check', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    id: commissionId, direction: 'asset_to_quote',
+    amount: '25000000', minimum_out: '24800000',
+    wallet: holderAddress, block_hash: observedBlockHash
+  })
+})
+if (!response.ok) throw new Error((await response.json()).error)
+const observation = await response.json()
+```
+
+Use `quote_to_asset` to test a purchase. Omit `block_hash` for the committed head and `wallet` for the funded demo trader. The response identifies the actual wallet, tokens, deployment, router and block. A `met` result requires the requested debit in full and at least the required credit. A `missed` includes a cause such as a partial fill, an insufficient payout or the outflow limit. `unknown` preserves unavailable block or simulation evidence. A conflicting or offline workspace can return an HTTP error. The call creates a point-in-time observation. Settlement requires a fresh order and wallet signature. Automatic routing requires evidence from that router. [Verification and examples](holder-execution-trial.md)
+
+For a period, send `"window":{"first":40,"last":50,"count":4}` in place of `block_hash`. The same role and market permissions apply. The service samples both endpoints and up to ten intervening blocks. The exported `preimage` is UTF-8 JSON, and `digest` is its Keccak-256 hash. Each sample carries its own block, operator, remaining allowance and order result. Unobserved intervals and missing historical state remain open.
+
+Issuers can call `POST /api/budget-preview` on the desktop or staging web host. Supply `asset` and `quote` as positive inventory strings in six-decimal base units, integer `deploy_bps`, two to four distinct `caps` in quote base units, and up to 32 ordered `{side,amount,minimum}` entries. Valid sides are `buy` and `sell`. The host needs the contract dependencies and Foundry. Each arm returns realized proceeds or the refusal for each order, remaining allowance and both token amounts recovered by the simulated issuer. The opening price, fee and range appear in the response.
+
 ### Market history
 
 All three origins serve `GET /api/market-history`. The issuer can compare its commissioned markets. The supplier sends the invitation bearer from its own origin and sees that commission and wallet. The trading origin exposes customer order history. A selected public wallet scopes its history further. The server resolves each scope before querying Convex.
@@ -70,6 +102,8 @@ All three origins serve `GET /api/market-history`. The issuer can compare its co
 - On the issuer origin, `source=base`, `source=safe` and `source=routes` select the archived integration records. The source label and dates travel with the overview. An external price observation has no settlement receipt.
 
 ### Role workspaces
+
+The issuer can open `/desk/trials?view=routing` to compare historical Ethereum fork orders by market, launch terms, size and direction. `GET /api/launch-routing` returns compact comparisons and identifies missing captures. The evidence link supplies `profile`, `pair`, `arm`, `cohort` and `order` to the same endpoint for one exact order, its signed transactions, balances, gas valuation, review and settlement logs. These records use local synthetic wallets at the displayed historical block.
 
 The supplier invitation lets the provider read the request, submit a signed offer, prepare acceptance and management transactions, and verify receipts. The provider signs prepared transactions with its own wallet and submits the signed envelope. The invitation-scoped request includes its wallet’s signed action hashes, revision and block in `signed_receipts`. Looking up one of those hashes on `/api/supplier-receipt` returns the canonical transaction, its block and the decoded contract events. The trader listener serves market state, executable quotes, orders and a separate wallet flow.
 

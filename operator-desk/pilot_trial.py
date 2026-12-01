@@ -16,8 +16,10 @@ STAGES = ('provision', 'launch', 'operate', 'trade', 'replace', 'renew', 'settle
 TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 CLAIMED = '0x4ec90e965519d92681267467f775ada5bd214aa92c0dc93d90a5e880ce9ed026'
 SCOPES = ('private_rehearsal', 'external_operation')
+ADOPTION_MILESTONES = ('independent_integration', 'first_purchase', 'second_purchase')
 THRESHOLDS = ('min_minutes_saved', 'min_cost_saved_minor', 'max_waivers')
 RECEIPT_HASH = re.compile(r'0x[0-9a-fA-F]{64}')
+EVIDENCE_DIGEST = re.compile(r'[0-9a-f]{64}')
 SOURCE_NOTE = (
     'Workload, effort, costs, waivers and external references are reported by the observer. '
     'OMO stage receipts come from the local commissioning journal. A paired rehearsal '
@@ -304,7 +306,8 @@ class PilotTrials:
             records = (json.loads(row[0]) for row in db.execute('SELECT state FROM buyer_trials ORDER BY rowid DESC'))
             trials = [{'id': r['id'], 'revision': r['revision'], 'buyer': r['protocol']['buyer'],
                        'incumbent': r['protocol']['incumbent'], 'registered_at': r['registered_at'],
-                       'observation_count': len(r['observations'])} for r in records]
+                       'observation_count': len(r['observations']),
+                       'adoption_report_count': len(r.get('adoption_evidence', []))} for r in records]
         return {'trials': trials, 'stages': list(STAGES), 'scope_options': list(SCOPES)}
 
     def _evidence(self, record):
@@ -318,15 +321,23 @@ class PilotTrials:
             evidence[identifier] = _project(record['protocol'], slot, workspace, record['registered_at'])
         return evidence
 
-    def _export(self, record):
+    @staticmethod
+    def _verify_frozen(record):
         if _hash(record['protocol']) != record['protocol_sha256']:
             raise Conflict('Frozen protocol checksum mismatch')
-        for obs in record['observations']:
-            payload = {k: v for k, v in obs.items() if k != 'observation_sha256'}
-            if obs['protocol_sha256'] != record['protocol_sha256'] or _hash(payload) != obs['observation_sha256']:
-                raise Conflict('Saved observation checksum mismatch')
+        for entries, label in ((record['observations'], 'observation'),
+                               (record.get('adoption_evidence', []), 'adoption report')):
+            for entry in entries:
+                payload = {key: value for key, value in entry.items() if key != 'observation_sha256'}
+                if (entry.get('protocol_sha256') != record['protocol_sha256']
+                        or _hash(payload) != entry.get('observation_sha256')):
+                    raise Conflict(f'Saved {label} checksum mismatch')
+
+    def _export(self, record):
+        self._verify_frozen(record)
         evidence = self._evidence(record)
         result = dict(record, omo_evidence=evidence, decision=_evaluate(record, evidence),
+                      adoption_evidence=record.get('adoption_evidence', []),
                       scope=SOURCE_NOTE, admitted_external_outcomes=[])
         result['export_sha256'] = _hash(result)
         return result
@@ -400,7 +411,81 @@ class PilotTrials:
                 'protocol': protocol, 'protocol_sha256': _hash(protocol), 'observations': []}
 
     def observe(self, body):
+        if isinstance(body, dict) and 'milestone' in body:
+            return self._mutate('report_adoption', body, self._report_adoption)
         return self._mutate('observe', body, self._observe)
+
+    def _report_adoption(self, db, body):
+        milestone = body['milestone']
+        if milestone not in ADOPTION_MILESTONES or body.get('scope') != 'external_operation':
+            raise ValueError('Choose an outside adoption milestone')
+        purchase = milestone in ('first_purchase', 'second_purchase')
+        details = ('paid_minor', 'decision_reference', 'terms_reference') if purchase else ('minutes', 'route_reference')
+        _fields(body, ('token', 'id', 'revision', 'milestone', 'scope', 'request_id', 'chain_id', 'pool_id',
+                       'actor', 'observed_at', 'evidence_reference', 'evidence_sha256', *details), 'adoption report')
+        record = self._read(db, _text(body['id'], 'trial ID', 128))
+        if type(body['revision']) is not int or record['revision'] != body['revision']:
+            raise Conflict('The trial changed. Reopen it before submitting this report')
+        self._verify_frozen(record)
+        request_id = _text(body['request_id'], 'request ID', 128)
+        slot = next((slot for slot in record['protocol']['issuers'] if slot['request_id'] == request_id), None)
+        if slot is None:
+            raise ValueError('Choose a market request registered in this trial')
+        observed = _time(body['observed_at'])
+        if not _time(record['registered_at']) <= observed <= datetime.now(timezone.utc):
+            raise ValueError('The observation date must follow registration and be at or before now')
+        chain_id = _number(body['chain_id'], 'chain ID', 1, 2**53 - 1)
+        pool_id = body['pool_id']
+        if not isinstance(pool_id, str) or not RECEIPT_HASH.fullmatch(pool_id) or int(pool_id, 16) == 0:
+            raise ValueError('Supply the external market’s 32-byte pool ID')
+        if chain_id == 31337:
+            raise ValueError('The private commissioning chain belongs in the rehearsal comparison')
+        market = {'chain_id': chain_id, 'pool_id': pool_id.lower()}
+        digest = body['evidence_sha256']
+        if not isinstance(digest, str) or not EVIDENCE_DIGEST.fullmatch(digest) or digest == '0' * 64:
+            raise ValueError('Supply the lowercase SHA-256 digest of the external evidence')
+        reference = _text(body['evidence_reference'], 'external evidence reference', 1000)
+
+        reports = record.get('adoption_evidence', [])
+        if any(report['milestone'] == milestone for report in reports):
+            raise Conflict('A report is already frozen for this milestone')
+        bound_market = next((report['market'] for report in reports if report['request_id'] == request_id), None)
+        if ((bound_market is not None and bound_market != market)
+                or any(report['request_id'] != request_id and report['market'] == market for report in reports)):
+            raise ValueError('Each registered request must keep its own external market identity')
+        if milestone == 'second_purchase':
+            first = next((report for report in reports if report['milestone'] == 'first_purchase'), None)
+            if first is None or observed <= _time(first['observed_at']):
+                raise ValueError('The second purchase must occur after the reported first purchase')
+            if first['request_id'] == request_id:
+                raise ValueError('The second purchase must cover the other registered market')
+
+        # Search the current transaction snapshot so concurrent reports cannot reuse proof.
+        for (raw,) in db.execute('SELECT state FROM buyer_trials'):
+            other = json.loads(raw)
+            for entry in other['observations'] + other.get('adoption_evidence', []):
+                if digest == entry['evidence_sha256'] or reference.casefold() == entry['evidence_reference'].casefold():
+                    raise Conflict('This evidence has already been used in a buyer trial')
+
+        report = dict(milestone=milestone, scope='external_operation', provenance='observer_reported',
+                      verification='unverified', request_id=request_id, market=market, issuer=slot['issuer'],
+                      buyer=record['protocol']['buyer'], actor=_text(body['actor'], 'report subject', 160),
+                      observed_at=observed.isoformat(), recorded_at=_now(), evidence_reference=reference,
+                      evidence_sha256=digest, protocol_sha256=record['protocol_sha256'])
+        if purchase:
+            decision = _text(body['decision_reference'], 'budget decision reference', 1000)
+            if any(decision.casefold() == entry.get('decision_reference', '').casefold() for entry in reports):
+                raise ValueError('Supply a separate budget decision for this purchase')
+            report.update(paid_minor=_number(body['paid_minor'], 'paid amount in currency minor units', 1, 10**12),
+                          currency=record['protocol']['currency'], decision_reference=decision,
+                          terms_reference=_text(body['terms_reference'], 'service terms reference', 1000))
+        else:
+            report.update(minutes=_number(body['minutes'], 'integration person-minutes', 1, 10**12),
+                          route_reference=_text(body['route_reference'], 'integration route reference', 1000))
+        report['observation_sha256'] = _hash(report)
+        record['adoption_evidence'] = [*reports, report]
+        record['revision'] += 1
+        return record
 
     def _observe(self, db, b):
         record = self._read(db, _text(b.get('id'), 'trial ID', 128))
@@ -418,7 +503,7 @@ class PilotTrials:
             raise ValueError('Invalid observation side, environment or outcome')
         if any(o['request_id'] == identifier and o['side'] == side for o in record['observations']):
             raise Conflict('An observation is already frozen for this issuer and side')
-        if not isinstance(b['evidence_sha256'], str) or not re.fullmatch('[0-9a-f]{64}', b['evidence_sha256']):
+        if not isinstance(b['evidence_sha256'], str) or not EVIDENCE_DIGEST.fullmatch(b['evidence_sha256']):
             raise ValueError('Supply the lowercase SHA-256 digest of the observer evidence')
         if not isinstance(b['waivers'], list) or len(b['waivers']) > 100:
             raise ValueError('Supply a list of waived requirements')

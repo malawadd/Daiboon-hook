@@ -5,6 +5,7 @@
   import Command from './Command.svelte';
   import Pairs from './Pairs.svelte';
   import Workflow from './Workflow.svelte';
+  import BudgetPreview from './BudgetPreview.svelte';
   import {
     api,
     apiUrl,
@@ -762,6 +763,10 @@
                 required
               />
             </label>
+            <BudgetPreview asset={values.asset_inventory} quote={values.quote_inventory} deployBps={values.max_deploy_bps}
+              budget={values.flow_budget} apply={(limit) => values.flow_budget = limit} />
+            <a class="d-wide" href="/desk/trials?view=routing" target="_blank" rel="noreferrer">Compare historical fork fills before choosing a fee ↗</a>
+            <a class="d-wide" href="/api/performance-terms-guide" download>Review optional liquidity bands and performance pay · operator guide</a>
           {/if}
           {#if mode === 'self-serve' || step === 2}
             <label>
@@ -847,6 +852,11 @@
       </form>
     </section>
     <aside class="d-stack">
+      <section class="d-panel">
+        <h2>Launch from your wallet or Safe</h2>
+        <p class="d-muted">Register your own vault and approve an opening price against a live Uniswap V3 pool.</p>
+        <a href="/api/issuer-registration-guide" download>Download registration and launch guide</a>
+      </section>
       <section class="d-panel">
         <h2>Capital owners</h2>
         <p class="d-muted">

@@ -1,0 +1,55 @@
+# Daiboon treasury upgrade trials
+
+The [launch and routing follow-up](launch-pricing-and-routing.md) repeats the route comparison after correcting opening prices and tests the effect of fees, funding and signing checks.
+
+**Decision. Keep stock V14 available. Offer a binding band to an issuer who wants an operator to rearrange liquidity while preserving executable depth over an agreed price interval.** A passive issuer-owned reserve matched the band for the single fixed-depth requirement tested here. Two Ethereum treasury rehearsals also showed that ordinary holder proceeds were already reproducible on stock V14. The band earns its cost in the tested case where a provider’s permitted range change would otherwise interrupt a second holder sale. [Matched band and reserve trials](../contracts/test/BindingMandate.t.sol)
+
+Two findings limit a broader rollout. The issuer Safe needed one additional approval transaction per market, and the published routing SDK settled all 16 open-choice fork orders on V3. Every V4-only control successfully quoted the new pool. An issuer can therefore buy a stronger constraint on its operator while holders continue using an incumbent venue. [Treasury and routing measurements](../tests/adoption/treasury-upgrade/README.md)
+
+## What the issuer can enforce
+
+The optional `BandedIssuerVault` records a lower tick, upper tick and minimum position liquidity in both providers’ accepted terms. After an operator’s complete position change, fee change or plan, the vault checks the band across all its ranges. The same rule applies to an incoming standby. The issuer retains pause and recovery authority. Stock V14’s swap callback still accounts for quote outflow, and both stock contracts compile to the archived creation bytecode. The creation-bytecode SHA-256 hashes are `389c4100575fd14e2cdd24cc451a4586b1fb015b12b952be0a8b959966a545b3` for MandateHook and `c5f729403601d5a1e7334e9a16640be6cf4131427d2050920ae260fa56a2b259` for IssuerVault. [Banded vault](../contracts/src/BandedIssuerVault.sol)
+
+In a private canonical PoolManager test, each holder submitted two sales of 1,500 assets, each requiring 1,400 quote. Stock V14 admitted the operator’s proposed ranges. The holder received 1,484.400396 on the first sale. After the price moved, the second sale failed its minimum with zero wallet movement. With the band, the vault refused the range change. The same holder received 1,488.081911 and 1,473.392191. A compliant plan cost 6,086 extra gas in the measured call. The ordinary 35-asset sale returned 34.846927 in both arms with identical swap-call gas. These measurements apply at the specified capital, initial price and order floors. [Operator and holder measurements](../contracts/test/BindingMandate.t.sol)
+
+An equal-capital reserve on stock V14 restricted both operators from removing the issuer’s fixed range. Following handover it paid the same 1,488.081911 on one 1,500-asset sale as the band. Handover used 58,394 gas for the reserve and 149,052 for the banded variant in the instrumented calls. The reserve is a tested comparison implementation. A fixed band and a reserve can both cease to serve an order outside the covered prices or when the issuer’s spending limit binds. [Reserve comparison](../contracts/test/BindingMandate.t.sol)
+
+## What changed for a treasury
+
+The matched fork runs used Fluence DAO at Ethereum block 22,020,616 and VitaDAO at 26,530,214. A freshly created Safe reproduced each historical signing threshold. Local actors bought the underlying tokens on the fork. Each arm started from the same checkpoint, capital, provider terms, fee, order sizes and minimums. Fluence repeated FLT/WETH. VitaDAO commissioned VITA-FAST/VITA and VITARNA/VITA. Across both designs there were eight launches and 24 direct Universal Router settlements. Transfers and v4 swap logs reconciled to holder balances. The treasury amounts and repeated purchases in the rehearsal belong to synthetic participants. [Profiles, raw receipts and offline verifier](../tests/adoption/treasury-upgrade/README.md)
+
+- **Commissioning.** Per market, total transactions fell from 23 to 21. Issuer Safe executions rose from 13 to 14. This added two signatures per market to the 2-of-4 Safe and three to the 3-of-4 Safe. Per-market gas rose by about 147,000 on Fluence and 153,500 on VitaDAO. The expanded reusable platform cost about 8.055 million gas to initialize against 1.399 million for stock. The independent factory moves initial registration authority to the issuer. Fixed-service escrow setup and directory publication remain separate steps in the measured full workflow. [Registration guide](issuer-market-registration.md)
+- **Execution.** All four launch pairs delivered identical direct-route proceeds and issuer recovery. The Fluence initial sale returned 0.000197752777572133 WETH for 6.563917124402799014 FLT. The first VitaDAO market returned 0.049437873111742943 VITA for 0.019210075367078415 VITA-FAST. All four banded markets refused a range relocation that stock V14 permitted, while the matched ordinary trades ran from restored snapshots. [Fork comparison](../tests/adoption/treasury-upgrade/README.md)
+- **Service compensation.** The fixed reserves and payouts matched in both fork arms. A separate opt-in performance escrow accepts an evidence digest for a registered provider and time window. Only a matched issuer/provider attestation or an appointed verifier can credit a successful window. In the private contract trial a matched window earned 50 quote and 450 unused quote returned to the issuer. In the tested policy, a pause classified as excused and an unresolved window earned zero. The contract enforces who can attest and which operator term covers the window. The attestors determine whether the evidence warrants payment. Existing standby compensation and vested claims remain accountable separately. A buyer still has to specify who verifies delivery and pays the cost of review. [Performance terms and tests](../contracts/test/ServicePerformanceEscrow.t.sol)
+
+## Which pool the router chose
+
+On a bounded fork index of the relevant V3 pool and newly commissioned V4 pools, Uniswap Smart Order Router 4.31.10 selected the incumbent V3 venue in all 16 executed trades. The result held for both treasury profiles, both contract designs and both default and explicitly V4-enabled runs. Eight V4-only controls successfully quoted the exact new pool. In Fluence, V3 delivered 0.000200683368486094 WETH where the direct Daiboon path delivered 0.000197752777572133 WETH. V3 also delivered more VITA on both VitaDAO pairs. These numbers establish selection and execution for the tested SDK and candidate index. A hosted Uniswap frontend and a specific buyer’s normal entry point remain unverified. [SDK configuration and venue receipts](../tests/adoption/treasury-upgrade/README.md)
+
+For the selected FLT trade, the SDK model reported a minimum of 199,684,943,767,257 wei of WETH. The signed router calldata enforced 199,679,951,643,663 wei. The holder received 200,683,368,486,094 wei. The offline check decodes the actual floor from each transaction and verifies realized proceeds against it. Both values are retained alongside the original archives. [Per-transaction minimums](../tests/adoption/treasury-upgrade/evidence/selected-route-minimums.json)
+
+## What someone can measure on the desk
+
+In **Commission**, open **Compare spending limits before funding**. For five sells of five units with a 4.75 minimum, caps of 5, 10 and 20 dUSD filled one, two and four orders. Alternating buys and sells filled all five at each cap. Raising the holder’s floor to 5.5 refused every order at every cap. The tool replays each sequence through a disposable v4 market and measures the issuer’s recovered token balances. Its opening 1:1 price, 0.30% fee, six-decimal currencies and fixed starting range are explicit scenario assumptions. [Exact order outcomes](../tests/adoption/treasury-upgrade/budget-results.json)
+
+Under **Holder execution**, specify an order, wallet and block range from the issuer, invited supplier or trader workspace. In the captured 12-point series from block 43 through 63, only blocks 53 and 55 met the order. Earlier results identified missing liquidity, wallet balance or allowance. The last three samples recorded a pause. Each sample was individually replayed at its canonical block, and the capture includes the holder’s separate signed settlements. Intervening blocks remain unobserved. The download provides the exact preimage and digest for an attestor. [Coverage evidence](../tests/adoption/treasury-upgrade/evidence/holder-window.json.gz)
+
+## Adoption decision
+
+The deployed desktop was restarted with the same six market IDs, statuses and revisions. On the restored Aster market, block 189 met the example order while historical state at three earlier sampled blocks could not establish its result. The UI preserves these unknowns. The independently retained local run above demonstrates how fully available historical state can be checked sample by sample. A service-level claim that spans a restart needs an execution node retaining the relevant historical state.
+
+The local trials support operator constraints, repeatable issuer-controlled registration and auditable holder-service measurement. A price-independent promise of better execution, reduced treasury labor, automatic customer routing or commercial renewal still requires different evidence. A customer evaluation can now register its usual entry point, required holder order, incumbent and spending limit before launch. The Buyer Trials ledger distinguishes reports of outside integration, first purchase and a second purchase on another market. Procurement and signed renewal decisions require an actual external party. [Registered evaluation](../tests/adoption/treasury-upgrade-registration.md)
+
+## Recheck the results
+
+Run from the repository root on a machine with the pinned contract and app dependencies. The first two commands verify retained evidence offline. The next three rerun the simulated order tapes, Solidity suite and browser journeys.
+
+```sh
+node tests/adoption/treasury-upgrade/verify.mjs tests/adoption/treasury-upgrade/evidence/fluence.json.gz tests/adoption/treasury-upgrade/evidence/vitadao.json.gz tests/adoption/treasury-upgrade/evidence/selected-fluence.json.gz tests/adoption/treasury-upgrade/evidence/selected-vitadao.json.gz
+node tests/adoption/holder-service/execution-verify.mjs tests/adoption/treasury-upgrade/evidence/holder-window.json.gz --self-test
+node tests/adoption/treasury-upgrade/budget-trial.mjs
+npm run test:contracts
+npm run build && npm run test:role-journeys
+```
+
+The [fork runner](../tests/adoption/treasury-upgrade/README.md) creates new local wallets and markets against historical Ethereum state. The [operator guide](banded-service-pilot.md) explains how to register bonus terms and prepare unsigned attestations. The historical incumbent scorer reads the executable sources from the frozen V14 release and verifies their original hashes before scoring.

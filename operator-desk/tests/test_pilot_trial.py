@@ -1,4 +1,5 @@
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sqlite3
@@ -64,6 +65,97 @@ class PilotTests(unittest.TestCase):
         form = self.form_obs(case, side, **changes)
         self.trial = self.app.observe(form)
         return form
+
+    def form_report(self, milestone, case=0, **changes):
+        details = (dict(minutes=42, route_reference='fixture caller and release') if milestone == 'independent_integration'
+                   else dict(paid_minor=25000, decision_reference=f'fixture decision {milestone}',
+                             terms_reference=f'fixture agreement {milestone}'))
+        digest = {'independent_integration': 'ef', 'first_purchase': 'ac', 'second_purchase': 'de'}[milestone]
+        return dict(dict(token=uuid4().hex, id=self.trial['id'], revision=self.trial['revision'],
+                         milestone=milestone, scope='external_operation', request_id=self.rows[case]['id'],
+                         chain_id=1, pool_id='0x' + ('1a' if case == 0 else '2b') * 32,
+                         actor='Fixture outside subject', observed_at=_now(),
+                         evidence_reference=f'fixture evidence {milestone}', evidence_sha256=digest * 32,
+                         **details), **changes)
+
+    def test_outside_reports_are_frozen_separately_from_rehearsal(self):
+        decision = self.trial['decision']
+        self.add(0, 'incumbent')
+        workflow = self.trial['observations']
+        first = self.form_report('first_purchase', observed_at=self.trial['registered_at'])
+        self.trial = self.app.observe(first)
+        integration = self.form_report('independent_integration')
+        self.trial = self.app.observe(integration)
+        second = self.form_report('second_purchase', 1)
+        self.trial = self.app.observe(second)
+        restored = PilotTrials(self.db, self.desk.get)
+        self.assertEqual(restored.observe(second), self.trial)
+        self.assertEqual(restored.get(self.trial['id']), self.trial)
+        self.assertEqual(self.trial['observations'], workflow)
+        self.assertEqual(self.trial['admitted_external_outcomes'], [])
+        self.assertEqual(self.trial['decision']['status'], decision['status'])
+        self.assertEqual(self.trial['decision']['external_buyer_gate'], 'unverified')
+        reports = self.trial['adoption_evidence']
+        self.assertEqual([r['milestone'] for r in reports], ['first_purchase', 'independent_integration', 'second_purchase'])
+        self.assertEqual({r['verification'] for r in reports}, {'unverified'})
+        self.assertEqual({r['buyer'] for r in reports}, {'Test buyer'})
+        self.assertEqual(reports[0]['currency'], 'USD')
+        self.assertEqual(self.app.list()['trials'][0]['adoption_report_count'], 3)
+        with self.assertRaisesRegex(Conflict, 'already frozen'):
+            self.app.observe(self.form_report('first_purchase'))
+        with closing(sqlite3.connect(self.db)) as db, db:
+            saved = json.loads(db.execute('SELECT state FROM buyer_trials WHERE id=?', (self.trial['id'],)).fetchone()[0])
+            saved['adoption_evidence'][2]['paid_minor'] += 1
+            db.execute('UPDATE buyer_trials SET state=? WHERE id=?', (json.dumps(saved), self.trial['id']))
+        with self.assertRaisesRegex(Conflict, 'adoption report checksum'):
+            restored.get(self.trial['id'])
+
+    def test_outside_reports_require_dated_evidence_registered_markets_and_positive_metrics(self):
+        future = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        for field, invalid in (
+            ('scope', 'private_rehearsal'), ('request_id', 'unregistered-market'), ('chain_id', 31337),
+            ('observed_at', '2020-01-01T00:00:00Z'), ('observed_at', future), ('observed_at', '2026-12-01'),
+            ('pool_id', 'another-pool'), ('actor', ' '), ('evidence_reference', ''),
+            ('evidence_sha256', '0'*64), ('minutes', 0), ('minutes', True),
+        ):
+            with self.subTest(field=field, invalid=invalid), self.assertRaises(ValueError):
+                self.app.observe(self.form_report('independent_integration', **{field: invalid}))
+        with self.assertRaisesRegex(ValueError, 'paid amount'):
+            self.app.observe(self.form_report('first_purchase', paid_minor=0))
+        with self.assertRaisesRegex(ValueError, 'budget decision'):
+            self.app.observe(self.form_report('first_purchase', decision_reference=''))
+        with self.assertRaisesRegex(ValueError, 'service terms'):
+            self.app.observe(self.form_report('first_purchase', terms_reference=''))
+        with self.assertRaisesRegex(ValueError, 'first purchase'):
+            self.app.observe(self.form_report('second_purchase', 1))
+        first = self.form_report('first_purchase', observed_at=self.trial['registered_at'])
+        self.trial = self.app.observe(first)
+        with self.assertRaisesRegex(Conflict, 'trial changed'):
+            self.app.observe(self.form_report('second_purchase', 1, revision=1))
+        with self.assertRaisesRegex(ValueError, 'after the reported first purchase'):
+            self.app.observe(self.form_report('second_purchase', 1, observed_at=first['observed_at']))
+        with self.assertRaisesRegex(ValueError, 'other registered market'):
+            self.app.observe(self.form_report('second_purchase'))
+        with self.assertRaisesRegex(ValueError, 'its own external market identity'):
+            self.app.observe(self.form_report('second_purchase', 1, pool_id=first['pool_id'].upper().replace('0X', '0x')))
+        with self.assertRaisesRegex(ValueError, 'separate budget decision'):
+            self.app.observe(self.form_report('second_purchase', 1, decision_reference=first['decision_reference']))
+        with self.assertRaisesRegex(ValueError, 'its own external market identity'):
+            self.app.observe(self.form_report('independent_integration', pool_id='0x' + 'f0'*32))
+        self.assertEqual(self.app.get(self.trial['id']), self.trial)
+
+    def test_external_proof_cannot_be_reused_across_milestones_or_trials(self):
+        self.add(0, 'incumbent')
+        row = self.trial['observations'][0]
+        with self.assertRaisesRegex(Conflict, 'already been used'):
+            self.app.observe(self.form_report('first_purchase', evidence_sha256=row['evidence_sha256']))
+        first = self.form_report('first_purchase')
+        self.trial = self.app.observe(first)
+        with self.assertRaisesRegex(Conflict, 'already been used'):
+            self.app.observe(self.form_report('independent_integration', evidence_reference=first['evidence_reference'].upper()))
+        self.trial = self.app.create(dict(self.form, token='register-separate-trial'))
+        with self.assertRaisesRegex(Conflict, 'already been used'):
+            self.app.observe(self.form_report('first_purchase', evidence_sha256=first['evidence_sha256']))
 
     def test_pre_registration_and_retries_survive_restart(self):
         self.assertEqual(self.trial, self.app.create(self.form))

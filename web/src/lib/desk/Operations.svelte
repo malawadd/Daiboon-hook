@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Pairs from './Pairs.svelte';
   import Workflow from './Workflow.svelte';
+  import ServiceCheck from './ServiceCheck.svelte';
   import { amount, api, command, fields, pretty, short, stage, textDate, url } from './client.js';
   import { roleLabel } from './commission.js';
 
@@ -23,6 +24,7 @@
   let error = $state(false);
   const tabs = [
     ['coverage', 'Coverage'],
+    ['execution', 'Holder execution'],
     ['offers', 'Offer reviews'],
     ['cases', 'Incidents'],
     ['history', 'Timeline'],
@@ -366,6 +368,10 @@
       </div>
     </section>
   </div>
+{:else if view === 'execution'}
+  {#if marketId && markets[0]?.block != null}
+    {#key marketId}<ServiceCheck {marketId} assetSymbol={markets[0].asset_symbol || 'asset'} />{/key}
+  {:else}<p class="d-panel">Select a funded market above to check the holder’s order.</p>{/if}
 {:else if view === 'offers'}
   <div class="d-split">
     <section class="d-panel">

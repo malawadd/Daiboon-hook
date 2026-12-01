@@ -119,6 +119,10 @@ class Gateway:
         return str(offer.get("provider_wallet") or provenance.get("provider_wallet") or "").lower()
 
     def dispatch(self,invite,path,body):
+        if path == "/api/supplier-service-check":
+            if body.get("id") != invite["commission_id"]:
+                raise PermissionError("Invitation does not cover this market")
+            return self.desk.product("trading").service_check(body)
         service=self.desk.commission_service()
         if path==OFFER_CHALLENGE:
             if body.get("id")!=invite["commission_id"] or address(body.get("provider_wallet"))!=invite["wallet"]:
@@ -198,7 +202,7 @@ class SupplierHandler(BaseHTTPRequestHandler):
             if not post and path.path=="/api/supplier-receipt":
                 q=parse_qs(path.query,max_num_fields=1)
                 return self.reply(200,gate.receipt(invite,q.get("hash",[None])[0]))
-            if not post or path.query or path.path not in (OFFER_CHALLENGE,OFFER_SUBMIT,PREPARE,SUBMIT):
+            if not post or path.query or path.path not in (OFFER_CHALLENGE,OFFER_SUBMIT,PREPARE,SUBMIT,"/api/supplier-service-check"):
                 raise KeyError("Unknown supplier endpoint")
             size=int(self.headers.get("Content-Length", "-1"))
             if self.headers.get_content_type()!="application/json" or not 1<=size<=96000:raise ValueError("Send a bounded JSON object")

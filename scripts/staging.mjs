@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { budgetPreview } from './budget-preview.mjs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -39,7 +40,7 @@ const runtime={urls:await identity.json(),async request(role,path,options={}){
   headers.set('x-daiboon-service-key',serviceKey);headers.set('x-daiboon-runtime-role',role);
   return fetch(new URL(path,backend),{...options,headers,redirect:'manual'});
 }};
-globalThis[Symbol.for('daiboon.desktop')]={root,origins,runtime,convex,workspace,staging:true};
+globalThis[Symbol.for('daiboon.desktop')]={root,origins,runtime,convex,workspace,staging:true,budgetPreview};
 process.env.PROTOCOL_HEADER='x-daiboon-protocol';
 process.env.BODY_SIZE_LIMIT='17M';
 const {handler}=await import(pathToFileURL(resolve(root,'web/build/handler.js')).href);

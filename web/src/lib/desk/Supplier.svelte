@@ -2,6 +2,7 @@
   import { getContext, onMount, tick } from 'svelte';
   import { workspaceNavigationKey } from '#lib/workspace-navigation.mjs';
   import Pairs from './Pairs.svelte';
+  import ServiceCheck from './ServiceCheck.svelte';
   import Workflow from './Workflow.svelte';
   import { amount, api, download, fields, personalSign, pretty, raw, short, stage, textDate, url } from './client.js';
   import { termPairs } from './commission.js';
@@ -336,6 +337,8 @@
       <Pairs rows={termPairs(record.request, record.term ?? record.request)} />
     </details>
   </section>
+  {#if record.market}{#key record.id}<ServiceCheck marketId={record.id} assetSymbol={record.market.symbol || record.market.config?.symbol || 'asset'} {bearer} />{/key}{/if}
+  {#if record.market}<a href="/api/performance-terms-guide" download>Review optional liquidity bands and performance pay · operator guide</a>{/if}
   <div class="d-split">
     <div class="d-stack">
       {#if record.status === 'requested'}<section class="d-panel">

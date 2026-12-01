@@ -1,0 +1,375 @@
+{
+  "selling": {
+    "source": "isolated_v4_simulation",
+    "initial_price": "1",
+    "fee_ppm": 3000,
+    "range_ticks": [
+      -6000,
+      6000
+    ],
+    "input": {
+      "asset": "100000000000",
+      "quote": "100000000000",
+      "deploy_bps": 8000,
+      "caps": [
+        "5000000",
+        "10000000",
+        "20000000"
+      ],
+      "orders": [
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        }
+      ]
+    },
+    "arms": [
+      {
+        "cap": "5000000",
+        "orders": [
+          {
+            "result": "filled",
+            "proceeds": "4984919"
+          },
+          {
+            "result": "budget"
+          },
+          {
+            "result": "budget"
+          },
+          {
+            "result": "budget"
+          },
+          {
+            "result": "budget"
+          }
+        ],
+        "asset": "100004999998",
+        "quote": "99995015080",
+        "allowance": "15081"
+      },
+      {
+        "cap": "10000000",
+        "orders": [
+          {
+            "result": "filled",
+            "proceeds": "4984919"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984758"
+          },
+          {
+            "result": "budget"
+          },
+          {
+            "result": "budget"
+          },
+          {
+            "result": "budget"
+          }
+        ],
+        "asset": "100009999998",
+        "quote": "99990030321",
+        "allowance": "30323"
+      },
+      {
+        "cap": "20000000",
+        "orders": [
+          {
+            "result": "filled",
+            "proceeds": "4984919"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984758"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984597"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984436"
+          },
+          {
+            "result": "budget"
+          }
+        ],
+        "asset": "100019999998",
+        "quote": "99980061287",
+        "allowance": "61290"
+      }
+    ]
+  },
+  "alternating": {
+    "source": "isolated_v4_simulation",
+    "initial_price": "1",
+    "fee_ppm": 3000,
+    "range_ticks": [
+      -6000,
+      6000
+    ],
+    "input": {
+      "asset": "100000000000",
+      "quote": "100000000000",
+      "deploy_bps": 8000,
+      "caps": [
+        "5000000",
+        "10000000",
+        "20000000"
+      ],
+      "orders": [
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "buy",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "buy",
+          "amount": "5000000",
+          "minimum": "4750000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "4750000"
+        }
+      ]
+    },
+    "arms": [
+      {
+        "cap": "5000000",
+        "orders": [
+          {
+            "result": "filled",
+            "proceeds": "4984919"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4985080"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984917"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4985080"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984917"
+          }
+        ],
+        "asset": "100005029836",
+        "quote": "99995045242",
+        "allowance": "45247"
+      },
+      {
+        "cap": "10000000",
+        "orders": [
+          {
+            "result": "filled",
+            "proceeds": "4984919"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4985080"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984917"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4985080"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984917"
+          }
+        ],
+        "asset": "100005029836",
+        "quote": "99995045242",
+        "allowance": "5045247"
+      },
+      {
+        "cap": "20000000",
+        "orders": [
+          {
+            "result": "filled",
+            "proceeds": "4984919"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4985080"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984917"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4985080"
+          },
+          {
+            "result": "filled",
+            "proceeds": "4984917"
+          }
+        ],
+        "asset": "100005029836",
+        "quote": "99995045242",
+        "allowance": "15045247"
+      }
+    ]
+  },
+  "high-floor": {
+    "source": "isolated_v4_simulation",
+    "initial_price": "1",
+    "fee_ppm": 3000,
+    "range_ticks": [
+      -6000,
+      6000
+    ],
+    "input": {
+      "asset": "100000000000",
+      "quote": "100000000000",
+      "deploy_bps": 8000,
+      "caps": [
+        "5000000",
+        "10000000",
+        "20000000"
+      ],
+      "orders": [
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "5500000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "5500000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "5500000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "5500000"
+        },
+        {
+          "side": "sell",
+          "amount": "5000000",
+          "minimum": "5500000"
+        }
+      ]
+    },
+    "arms": [
+      {
+        "cap": "5000000",
+        "orders": [
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          }
+        ],
+        "asset": "99999999999",
+        "quote": "99999999999",
+        "allowance": "5000000"
+      },
+      {
+        "cap": "10000000",
+        "orders": [
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          }
+        ],
+        "asset": "99999999999",
+        "quote": "99999999999",
+        "allowance": "10000000"
+      },
+      {
+        "cap": "20000000",
+        "orders": [
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          },
+          {
+            "result": "minimum"
+          }
+        ],
+        "asset": "99999999999",
+        "quote": "99999999999",
+        "allowance": "20000000"
+      }
+    ]
+  }
+}
