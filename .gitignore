@@ -32,5 +32,7 @@ test-wallets.json
 /agentic-referance/
 /demo
 /adoption
-/tests/adoption
+/tests/adoption/*
+!/tests/adoption/mandate-options/
+!/tests/adoption/treasury-breadth/
 /tests/adoption

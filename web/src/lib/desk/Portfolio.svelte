@@ -259,7 +259,7 @@
 
 <section class="register-section" aria-labelledby="register-title">
   <div class="register-toolbar">
-    <div><h2 id="register-title">{historyOnly ? 'Compare recorded markets' : 'Market coverage'}</h2>
+    <div><h2 id="register-title" data-tour="desk-market-register">{historyOnly ? 'Compare recorded markets' : 'Market coverage'}</h2>
       {#if !historyOnly}<small>{runtime?.connected ? 'Private chain ' + runtime.chain_id : runtime ? 'Saved records' : 'Connecting to workspace'}</small>{/if}
     </div>
     <div class="filter-tools">

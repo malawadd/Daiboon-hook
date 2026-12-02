@@ -7,6 +7,16 @@ import { commissionTables } from './commissionTables';
 import { productJournalTables } from './productJournalTables';
 
 export default defineSchema({
+  demoForkOwners: defineTable({ instance: v.string(), session: v.string(), capability: v.string() })
+    .index('by_instance', ['instance']).index('by_session', ['session']).index('by_capability', ['capability']),
+  demoIntents: defineTable({ session: v.string(), environment: v.string(), request: v.any(), prepared: v.any(),
+    role: v.string(), mode: v.string(), stage: v.string(), created: v.number(), hash: v.optional(v.string()),
+    raw: v.optional(v.string()), result: v.optional(v.any()), failure: v.optional(v.string()) })
+      .index('by_session', ['session', 'created']).index('by_env', ['environment', 'created'])
+      .index('by_session_environment', ['session','environment','created']),
+  demoGasWindows: defineTable({ bucket: v.string(), reserved: v.string() }).index('by_bucket', ['bucket']),
+  demoIssuedMarkets: defineTable({ environment: v.string(), market: v.string(), origin: v.string(), entry:v.any() })
+    .index('by_market',['environment','market']),
   ...historyTables,
   ...chainTables,
   ...commissionTables,

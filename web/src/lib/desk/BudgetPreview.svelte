@@ -1,9 +1,9 @@
 <script>
   import { amount, api, download, raw } from './client.js';
-  let { asset, quote, deployBps, budget, apply } = $props();
+  let { asset, quote, deployBps, budget, fee = 3000, apply } = $props();
   let limits = $state(''), tape = $state('sell 5 4.75\nsell 5 4.75\nsell 5 4.75\nbuy 1 0.9');
   let busy = $state(false), error = $state(''), report = $state(null), verifiedInputs = $state('');
-  const identity = $derived(JSON.stringify([asset, quote, deployBps, budget, limits, tape]));
+  const identity = $derived(JSON.stringify([asset, quote, deployBps, budget, fee, limits, tape]));
   const shown = $derived(identity === verifiedInputs ? report : null);
   async function compare() {
     if (busy) return;
@@ -19,14 +19,14 @@
         return { side, amount: raw(input, true), minimum: raw(floor) };
       });
       report = await api('budget-preview', { body: { asset: raw(String(asset), true), quote: raw(String(quote), true),
-        deploy_bps: Number(deployBps), caps, orders } });
+        deploy_bps: Number(deployBps), fee_ppm:fee, caps, orders } });
       verifiedInputs = version;
     } catch (cause) { error = cause.message; }
     finally { busy = false; }
   }
 </script>
 <details class="budget d-wide"><summary>Compare spending limits before funding</summary>
-  <p>Replay a sequence of holder orders on a private v4 pool with your inventory and deployment limit. The scenario opens at 1 dUSD per asset with a 0.30% fee and one range from tick −6000 to 6000.</p>
+  <p>Replay a sequence of holder orders on a private v4 pool with your inventory and deployment limit. The scenario opens at 1 dUSD per asset with a {fee} ppm fee and one range from tick −6000 to 6000.</p>
   <label>Limits to compare · dUSD<input bind:value={limits} placeholder="Half, current and double the proposed limit" /></label>
   <label>Holder orders · side, input, minimum proceeds<textarea rows="4" bind:value={tape}></textarea></label>
   <button type="button" class="d-secondary" onclick={compare} disabled={busy}>{busy ? 'Replaying holder orders…' : 'Compare budgets'}</button>

@@ -12,6 +12,7 @@ import type * as chainJournal from "../chainJournal.js";
 import type * as chainTables from "../chainTables.js";
 import type * as commissionJournal from "../commissionJournal.js";
 import type * as commissionTables from "../commissionTables.js";
+import type * as demo from "../demo.js";
 import type * as domain from "../domain.js";
 import type * as executionVolume from "../executionVolume.js";
 import type * as history from "../history.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   chainTables: typeof chainTables;
   commissionJournal: typeof commissionJournal;
   commissionTables: typeof commissionTables;
+  demo: typeof demo;
   domain: typeof domain;
   executionVolume: typeof executionVolume;
   history: typeof history;

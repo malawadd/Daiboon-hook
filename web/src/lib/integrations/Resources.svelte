@@ -29,7 +29,7 @@
 <div class="content">
   <header class="page-heading">
     <div>
-      <h1>Resources</h1>
+      <h1 data-tour="desk-resources-title">Resources</h1>
       <p class="intro">The clients, guides, and original evidence that accompany the platform.</p>
     </div>
   </header>

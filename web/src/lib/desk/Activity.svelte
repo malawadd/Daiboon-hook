@@ -331,7 +331,7 @@
     <section class="activity-timeline" aria-labelledby="activity-timeline-heading">
       <div class="activity-timeline-head">
         <div>
-          <h2 id="activity-timeline-heading" tabindex="-1" bind:this={timelineHeading}>Timeline</h2>
+          <h2 id="activity-timeline-heading" data-tour="desk-activity-timeline" tabindex="-1" bind:this={timelineHeading}>Timeline</h2>
           {#if feed}<span>{entries.length} of {feed.matched} events</span>{/if}
         </div>
         <div class="activity-lanes" role="group" aria-label="Activity lanes">

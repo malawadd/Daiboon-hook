@@ -6,7 +6,7 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from commissioning import Commissioning, _project
+from commissioning import Commissioning, _project, _config
 from mandates import Conflict
 
 
@@ -26,13 +26,26 @@ class CommissionTests(unittest.TestCase):
         self.w=self.app.create(request())
 
     def act(self,action,role,**inputs):
-        b={'token':str(self.w['revision'])+action,'revision':self.w['revision'],'action':action,'role':role,**inputs}
+        b={'token':self.w['id']+str(self.w['revision'])+action,'revision':self.w['revision'],'action':action,'role':role,**inputs}
         self.w=self.app.act(self.w['id'],b)
         return b
 
     def selected(self):
         self.act('review','curator',offer_id='inventory',decision='approve',rationale='Adaptive range within budget')
         self.act('select','issuer2',offer_id='inventory')
+
+    def test_fee_terms_reach_registration_and_legacy_defaults_are_preserved(self):
+        self.selected()
+        prior = _config(self.w)
+        self.assertEqual((prior['minFee'],prior['initialFee'],prior['maxFee']),(500,3000,10000))
+        self.w=self.app.create(request(token='bounded',lp_fee_terms=dict(minimum=200,opening=400,maximum=500)))
+        self.selected()
+        selected = _config(self.w)
+        self.assertEqual((selected['minFee'],selected['initialFee'],selected['maxFee']),(200,400,500))
+        for bounds in [dict(minimum=200,opening=501,maximum=500),dict(minimum=-1,opening=300,maximum=500),
+                       dict(minimum=200,opening=True,maximum=500),dict(opening=200)]:
+            with self.assertRaises(ValueError):
+                self.app.create(request(token='bad-fees',lp_fee_terms=bounds))
 
     def test_create_and_decision_replay_persist_in_same_slot_and_protect_stale_authority(self):
         self.assertEqual(self.app.create(request()),self.w)

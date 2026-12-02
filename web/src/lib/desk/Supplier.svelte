@@ -5,7 +5,7 @@
   import ServiceCheck from './ServiceCheck.svelte';
   import Workflow from './Workflow.svelte';
   import { amount, api, download, fields, personalSign, pretty, raw, short, stage, textDate, url } from './client.js';
-  import { termPairs } from './commission.js';
+  import { defaultSupplierFee, termPairs } from './commission.js';
   let bearer = $state('');
   let record = $state(null);
   let archivedMarket = $state(null);
@@ -25,7 +25,7 @@
   let receiptTrigger;
   let receiptScroll;
   let invitationChecked = $state(false);
-  let feePips = $state(3000);
+  let feeOverride = $state(undefined);
   let deploymentBps = $state(8000);
   let ceilingBps = $state(9000);
   let rawTransaction = $state('');
@@ -135,6 +135,9 @@
   }
   function apply(data) {
     archivedMarket = null;
+    if (record?.id !== data.id || record?.revision !== data.revision || record?.market?.blockHash !== data.market?.blockHash) {
+      feeOverride = undefined;
+    }
     record = data;
     navigation?.setSupplierMarket(record.id);
     if (!steps.includes(step)) step = steps[0] || '';
@@ -280,7 +283,7 @@
 <header class="d-head">
   <div>
 
-    <h1>{record?.request.title || archivedMarket?.label || 'Supplier portal'}</h1>
+    <h1 data-tour="desk-supplier-portal">{record?.request.title || archivedMarket?.label || 'Supplier portal'}</h1>
     <p>
       {record?.request.objective || (archivedMarket ? 'Your invitation covers the retained service records for this market.' :
         'Use the issuer’s invitation to review the market and sign with your own wallet.')}
@@ -293,9 +296,13 @@
   {/if}
 </header>
 {#if message}<p class="d-notice" data-error={bad} role={bad ? 'alert' : 'status'}>{message}</p>{/if}
-{#snippet policyControls()}{#each policyFields as [key, label, initial]}<label>
-      {label}<input name={key} type="number" value={initial} required oninput={(event) => {
-        if (key === 'fee') feePips = event.currentTarget.valueAsNumber;
+{#snippet policyControls(operating)}
+  {@const feePips = feeOverride ?? defaultSupplierFee(record, operating)}
+  {#each policyFields as [key, label, initial]}<label>
+      {label}<input name={key} type="number" value={key === 'fee' ? feePips : initial}
+        min={key === 'fee' ? (record?.request?.lp_fee_terms?.minimum ?? 500) : undefined}
+        max={key === 'fee' ? (record?.request?.lp_fee_terms?.maximum ?? 10000) : undefined} required oninput={(event) => {
+        if (key === 'fee') feeOverride = event.currentTarget.valueAsNumber;
         if (key === 'deployBps') deploymentBps = event.currentTarget.valueAsNumber;
       }} />
       {#if key === 'fee' && Number.isFinite(feePips)}<small>{feePips / 10000}% per swap</small>
@@ -395,9 +402,9 @@
               </label>
               <label class="d-wide">
                 Operating policy<textarea name="policy" required rows="2"></textarea>
-              </label>{@render policyControls()}
+              </label>{@render policyControls(false)}
             </div>
-            <button disabled={busy}>Prepare offer for signature</button>
+            <button data-tour="desk-supplier-offer" disabled={busy}>Prepare offer for signature</button>
           </form>
         </section>{/if}
       {#if challenge}<section class="d-panel">
@@ -445,7 +452,7 @@
                 {#each steps as key}<option value={key}>{stepNames[key] || pretty(key)}</option>{/each}
               </select>
             </label>
-            {#if step === 'operate'}<div class="d-fields">{@render policyControls()}</div>
+            {#if step === 'operate'}<div class="d-fields">{@render policyControls(true)}</div>
               <label>Reason for the operation<textarea name="rationale" required></textarea></label>{/if}
             {#if step === 'claim'}<label>
                 Service agreement<select name="agreement" required>

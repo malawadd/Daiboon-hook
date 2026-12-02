@@ -18,6 +18,7 @@
   import Radio from '@lucide/svelte/icons/radio';
   import GitPullRequestArrow from '@lucide/svelte/icons/git-pull-request-arrow';
   import CornerUpLeft from '@lucide/svelte/icons/corner-up-left';
+  import GuidedTour from '#lib/tour/GuidedTour.svelte';
   import {
     marketId,
     rememberWorkspace,
@@ -36,6 +37,12 @@
   import './desktop.css';
   let { data, children } = $props();
   let navigationReady = $state(false);
+  let meetingReturn = $derived.by(() => {
+    const path=page.url.pathname;
+    if(!navigationReady || path==='/demo') return '/demo';
+    try {const saved=sessionStorage.getItem('daiboon:meeting-return');if(saved?.startsWith('/demo?')) return saved;}catch{}
+    return '/demo';
+  });
   onMount(() => {
     navigationReady = true;
     if (
@@ -82,6 +89,7 @@
     ],
   ];
   let name = $derived(page.params.section || (page.url.pathname === '/desk/history' ? 'history' : ''));
+  let isDemo = $derived(page.url.pathname === '/demo');
   let visibleUrl = $derived(page.shallow?.url || page.url);
   let historyReturn = $derived.by(() => {
     const path = visibleUrl.searchParams.get('historyReturn');
@@ -171,6 +179,13 @@
   </div>{/snippet}
 {#if data.phone}
   {@render phoneNotice()}
+{:else if isDemo}
+  <div class="compact-notice">{@render phoneNotice()}</div>
+  <div class="demo-shell">
+    <a class="skip-link" href="#demo-main">Skip to workspace</a>
+    {@render children()}
+    <GuidedTour mode="demo" surface={data.surface} origins={data.origins} tradeMarket={data.tradeMarket} />
+  </div>
 {:else}
   <div class="compact-notice">{@render phoneNotice()}</div>
   <div class="app-shell">
@@ -234,7 +249,11 @@
             {/if}
           {/each}
         </nav>
-        <span class="env-label">Synthetic funds</span>
+        <div class="context-tools">
+          <span class="env-label">Synthetic funds</span>
+          {#if !data.staging && data.surface==='issuer'}<a href={meetingReturn}>Testnet &amp; forks</a>{/if}
+          <GuidedTour surface={data.surface} origins={data.origins} tradeMarket={data.tradeMarket} />
+        </div>
       </header>
       <main id="desk-main" tabindex="-1">
         {#if historyReturn}<a class="history-return" href={historyReturn}><CornerUpLeft size={15}/> Return to market history</a>{/if}

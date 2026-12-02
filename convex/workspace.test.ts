@@ -67,7 +67,7 @@ describe('Daiboon Convex workspace', () => {
     const draft = await t.mutation(api.workspace.saveDraft, { ...desk, revision: 0, token: 'save-display',
       title: 'Saved display terms', fields: { title: 'Saved display terms', asset_inventory: '1' }, mode: 'self-serve', step: 0 });
     const submission = { ...desk, id: draft.id, revision: draft.revision, token: 'submit-normalized',
-      terms: { ...terms, title: 'Updated market terms', asset_inventory: '1250000' } };
+      terms: { ...terms, title: 'Updated market terms', asset_inventory: '1250000', lp_fee_terms: { minimum: 0, opening: 200, maximum: 500 } } };
     const accepted = await t.mutation(api.workspace.submitDraft, submission);
     expect(await t.mutation(api.workspace.submitDraft, submission)).toEqual(accepted);
     await expect(t.mutation(api.workspace.submitDraft, { ...submission, terms: { ...submission.terms, asset_inventory: '2000000' } }))

@@ -15,11 +15,13 @@ function units(value, zero = false) {
 }
 function terms(body) {
   const bps = body?.deploy_bps, orders = body?.orders, caps = body?.caps;
+  const fee = body?.fee_ppm === undefined ? 3000 : body.fee_ppm;
+  if (!Number.isInteger(fee) || fee < 0 || fee > 100000) invalid('LP fee must be between 0 and 100,000 ppm.');
   if (!Number.isInteger(bps) || bps < 1 || bps > 10000) invalid('Deployment must be 1 to 10,000 basis points.');
   if (!Array.isArray(caps) || caps.length < 2 || caps.length > 4 || new Set(caps).size !== caps.length)
     invalid('Compare two to four different spending limits.');
   if (!Array.isArray(orders) || orders.length < 1 || orders.length > 32) invalid('Enter 1 to 32 holder orders.');
-  return { asset: units(body.asset), quote: units(body.quote), deploy_bps: bps, caps: caps.map(cap => units(cap, true)),
+  return { asset: units(body.asset), quote: units(body.quote), deploy_bps: bps, fee_ppm:fee, caps: caps.map(cap => units(cap, true)),
     orders: orders.map(order => {
       if (!['buy', 'sell'].includes(order?.side)) invalid('Each order must buy or sell the asset.');
       return { side: order.side, amount: units(order.amount), minimum: units(order.minimum, true) };
@@ -32,7 +34,7 @@ async function replay(input) {
     '--match-test', '^testBudgetPreview', '--color', 'never', '-vv'], {
     cwd: contracts, timeout: 120000, windowsHide: true, maxBuffer: 1024 * 1024,
     env: { ...process.env, [prefix+'CUSTOM']: 'true', [prefix+'ASSET']: input.asset, [prefix+'QUOTE']: input.quote,
-      [prefix+'BPS']: String(input.deploy_bps), [prefix+'CAPS']: input.caps.join(','),
+      [prefix+'BPS']: String(input.deploy_bps), [prefix+'FEE']:String(input.fee_ppm), [prefix+'CAPS']: input.caps.join(','),
       [prefix+'ORDERS']: input.orders.map(o => o.amount).join(','), [prefix+'FLOORS']: input.orders.map(o => o.minimum).join(','),
       [prefix+'BUYS']: input.orders.map(o => o.side === 'buy' ? '1' : '0').join(',') },
   });
@@ -47,7 +49,7 @@ async function replay(input) {
   if (arms.length !== input.caps.length || arms.some((arm, i) => arm.cap !== input.caps[i] ||
     !arm.asset || !arm.quote || !arm.allowance || arm.orders.length !== input.orders.length))
     throw new Error('Incomplete budget simulation');
-  return { source: 'isolated_v4_simulation', initial_price: '1', fee_ppm: 3000, range_ticks: [-6000, 6000], input, arms };
+  return { source: 'isolated_v4_simulation', initial_price: '1', fee_ppm: input.fee_ppm, range_ticks: [-6000, 6000], input, arms };
 }
 
 export async function budgetPreview(body) {

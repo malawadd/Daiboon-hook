@@ -96,6 +96,7 @@ function returnPath(workspace, url) {
   // Retain role-local UI state. A wallet or invitation fragment never leaves its page.
   query.delete('resume');
   query.delete('from');
+  query.delete('tour');
   if (workspace === 'supplier') return url.pathname;
   return url.pathname + (query.size ? '?' + query : '');
 }

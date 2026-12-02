@@ -18,6 +18,16 @@ export function reviewWalletTicket(intent, wallet, order) {
       intent.direction !== (buy ? 'quoteIn' : 'quoteOut') || intent.amount !== order.amount) {
     throw new Error('This ticket differs from your wallet or order. Prepare a fresh quote.');
   }
+  if (order.requested_amount) {
+    const terms = intent.cap_authorization;
+    if (!terms || terms.requested_amount !== order.requested_amount || terms.amount !== order.amount ||
+        terms.minimum_out !== order.minimum_out || terms.block_hash !== order.source_block_hash ||
+        terms.original_minimum_out !== order.original_minimum_out ||
+        intent.sourceBlock !== order.source_block_hash || terms.block !== intent.sourceNumber ||
+        BigInt(terms.unfilled_amount) !== BigInt(order.requested_amount) - BigInt(order.amount)) {
+      throw new Error('The ticket differs from the reduced sale you authorized. Prepare a fresh quote.');
+    }
+  }
   if (intent.step === 'approve') {
     if (!same(tx.to, input) || tx.data !== token.encodeFunctionData('approve', [wallet.router,order.amount]))
       throw new Error('The approval differs from the selected token, spender or input. Prepare a fresh ticket.');
@@ -34,6 +44,9 @@ export function reviewWalletTicket(intent, wallet, order) {
     [priceDirection, -BigInt(order.amount), limit], order.amount, minimum, deadline]);
   if (minimum <= 0n || minimum < BigInt(order.minimum_out ?? '0') || minimum > BigInt(intent.output)) {
     throw new Error('The encoded output guarantee does not meet your order. Prepare a fresh quote.');
+  }
+  if (order.requested_amount && String(minimum) !== order.minimum_out) {
+    throw new Error('The encoded minimum differs from your reduced sale minimum. Prepare a fresh quote.');
   }
   if (tx.data !== expectedBytes || String(minimum) !== intent.minimum || deadline !== BigInt(intent.deadline)) {
     throw new Error('The signing ticket differs from its calldata. Prepare a fresh quote.');

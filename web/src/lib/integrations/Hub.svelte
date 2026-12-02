@@ -91,7 +91,7 @@
       <h1>Integration workspaces</h1>
       <p class="intro">Open a private execution workspace or inspect the retained evidence for an existing pool.</p>
     </div>
-    <a class="button-quiet" href="/desk/rights">Check market rights <ArrowUpRight size={15} /></a>
+    <a data-tour="desk-integration-rights" class="button-quiet" href="/desk/rights">Check market rights <ArrowUpRight size={15} /></a>
   </header>
   {#if err}<p class="error" role="alert">{err}</p>{/if}
   <div class="pair-grid">

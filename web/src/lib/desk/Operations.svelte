@@ -233,6 +233,7 @@
   <div class="d-row">
     {#each tabs as [key, label]}<button
         class="d-secondary"
+        data-tour={'desk-operations-' + key}
         aria-pressed={view === key}
         onclick={() => changeView(key)}
         disabled={busy}
@@ -242,6 +243,7 @@
   </div>
   <label>
     Market scope<select
+      data-tour="desk-operations-scope"
       bind:value={marketId}
       onchange={() => {
         caseDoc = null;

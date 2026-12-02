@@ -17,7 +17,8 @@ export async function createForNamedIssuer(ctx,wallet,config,expectedAddress){
   for(const k of ['assetInventory','quoteInventory','flowBudget','tradeSize','serviceBudget']){
     if(!/^[0-9]+$/.test(config[k])||BigInt(config[k])>=2n**96n||(k!=='flowBudget'&&BigInt(config[k])===0n))throw new Error('Invalid market amount');
   }
-  if(config.minTick!==-12000||config.maxTick!==12000||config.initialFee!==3000||config.minFee!==500||config.maxFee!==10000||
+  if(config.minTick!==-12000||config.maxTick!==12000||![config.minFee,config.initialFee,config.maxFee].every(Number.isInteger)||
+     config.minFee<0||config.maxFee>100000||config.initialFee<config.minFee||config.initialFee>config.maxFee||
      !Number.isInteger(config.serviceSeconds)||config.serviceSeconds<600||config.serviceSeconds>2592000)throw new Error('Unexpected commissioned market constraints');
   (ctx.network.namedIssuers??={})[role]=issuer;
   ctx.network.roles={...ctx.roles};

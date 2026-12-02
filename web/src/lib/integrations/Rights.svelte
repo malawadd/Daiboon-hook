@@ -66,7 +66,7 @@
         }}
         oninput={() => (result = null)}
       >
-        <h2>Offer requirements</h2>
+        <h2 data-tour="desk-rights-form">Offer requirements</h2>
         <div class="form-grid">
           <label>
             Deployment<select bind:value={profile}>

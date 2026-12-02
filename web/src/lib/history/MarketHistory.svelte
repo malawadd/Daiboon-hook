@@ -438,7 +438,7 @@
 <div class="mh-page">
   <header class="mh-heading">
     <div>
-      <h1>Market history</h1>
+      <h1 data-tour="desk-history-title">Market history</h1>
       <p>Trace trades, funds and operating authority across recorded markets.</p>
     </div>
     <button type="button" class="mh-compare-toggle" aria-pressed={showCompare} onclick={showPeriods} disabled={!catalog || choosingRelationship}>

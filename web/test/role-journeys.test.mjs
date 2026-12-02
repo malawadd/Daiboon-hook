@@ -86,12 +86,25 @@ test('Commission, supplier, wallet and incident paths share decisions and canoni
     const supplierName = 'Role journey supplier';
     await issuer.goto(origins.issuer + '/desk/commission?mode=self-serve');
     await issuer.getByLabel('Market name').fill(name);
+    await issuer.getByText('Set the LP fee and compare issuer income', {exact:true}).click();
+    await issuer.getByLabel('Compare a measured workload').selectOption({label:'ENS / USDC · Ethereum'});
+    await expect(issuer.getByText('The held-out orders did not establish a repeatable income gain.')).toBeVisible();
+    await issuer.getByLabel('Compare a measured workload').selectOption({label:'AERO / USDC · Base · 200 ppm baseline'});
+    await expect(issuer.getByText(/Compared routes .*Aerodrome/)).toBeVisible();
+    await expect(issuer.getByText('1 → 0 of 4 orders won')).toBeVisible();
+    await expect(issuer.getByRole('button', {name: 'Use 350 ppm and the tested bounds in this request'})).toHaveCount(0);
+    await issuer.getByText('Compare what each held-out holder receives after gas').click();
+    await expect(issuer.getByRole('row', {name: /sell-asset-2500/})).toContainText('2487.802313');
+    await issuer.getByLabel('Compare a measured workload').selectOption({label:'BAL / WETH · Ethereum'});
+    await issuer.getByRole('button',{name:'Use 500 ppm and the tested bounds in this request'}).click();
+    await expect(issuer.getByLabel('Opening fee in ppm')).toHaveValue('500');
     await issuer.getByText('Compare spending limits before funding', { exact: true }).click();
     await issuer.getByLabel('Limits to compare').fill('5,10,20');
     await issuer.getByLabel('Holder orders · side, input, minimum proceeds').fill(Array(5).fill('sell 5 4.75').join('\n'));
     const budgetReply = issuer.waitForResponse(r => new URL(r.url()).pathname === '/api/budget-preview', {timeout:125_000});
     await issuer.getByRole('button', { name: 'Compare budgets' }).click();
     const budgets = await (await budgetReply).json();
+    assert.equal(budgets.fee_ppm,500);
     assert.deepEqual(budgets.arms.map(arm => arm.orders.filter(order => order.result === 'filled').length), [1,2,4]);
     await expect(issuer.getByText('4 of 5 full orders', {exact:true})).toBeVisible();
     await issuer.getByText('Compare spending limits before funding', { exact: true }).click();
@@ -101,6 +114,8 @@ test('Commission, supplier, wallet and incident paths share decisions and canoni
     await issuer.getByRole('button', { name: 'Compare offers' }).click();
     await issuer.waitForURL((current) => current.searchParams.has('id'), { timeout: 30_000 });
     const id = new URL(issuer.url()).searchParams.get('id');
+    const created = await (await issuer.request.get(origins.issuer+'/api/commission?id='+id)).json();
+    assert.deepEqual(created.request.lp_fee_terms,{minimum:200,opening:500,maximum:500});
     await expect(issuer.getByRole('region', { name: 'Commissioning progress' })).toContainText('The issuer can invite a supplier. The curator reviews');
 
     await issuer.getByText('Supplier invitations', { exact: true }).click();
@@ -159,6 +174,8 @@ test('Commission, supplier, wallet and incident paths share decisions and canoni
     await issuer.getByRole('button', { name: 'Accept provider terms', exact: true }).click();
     await issuer.getByRole('button', { name: 'Open the market', exact: true }).click();
     await expect(issuer.getByRole('region', { name: 'Commissioning progress' })).toContainText('maintain provider coverage');
+    const launched = await (await issuer.request.get(origins.issuer + '/api/commission?id=' + id)).json();
+    assert.equal(launched.market.pool.lpFee, 500);
     await supplier.getByRole('button', { name: 'Refresh', exact: true }).click();
     await settleSupplier('operate');
 
@@ -383,6 +400,185 @@ test('Commission, supplier, wallet and incident paths share decisions and canoni
     await expect(supplierAppointment).toContainText('Former supplier');
     await expect(supplierAppointment).toContainText('Operating authority has passed to another operator.');
     assert.deepEqual(browserErrors, []);
+  } catch (error) {
+    throw new Error(error.message + '\n' + logs, { cause: error });
+  } finally {
+    await browser?.close();
+    if (app.connected) app.send('shutdown');
+    if (app.exitCode === null) await exited;
+    await rm(workspace, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test('Cap-aware trade screens settle a smaller sale with each holder wallet', { timeout: 240_000 }, async () => {
+  const workspace = await mkdtemp(join(tmpdir(), 'daiboon-cap-browser-'));
+  const ports = await localPorts();
+  const origins = Object.fromEntries(Object.entries(ports).map(([role, port]) => [role, 'http://127.0.0.1:' + port]));
+  const env = {
+    ...process.env,
+    DAIBOON_CONVEX_DATA_DIR: join(workspace, 'convex'),
+    DAIBOON_V14_DATA_DIR: join(workspace, 'v14'),
+  };
+  for (const [role, port] of Object.entries(ports)) env['DAIBOON_' + role.toUpperCase() + '_PORT'] = String(port);
+  for (const key of ['DAIBOON_CONVEX_URL', 'DAIBOON_DESK_KEY', 'DAIBOON_WORKER_KEY', 'DAIBOON_JOURNAL_KEY', 'ORIGIN', 'HOST_HEADER', 'PORT_HEADER'])
+    delete env[key];
+  const app = spawn(process.execPath, [resolve('scripts/desktop.mjs'), ...(process.env.DAIBOON_TEST_DEV === '1' ? [] : ['--production'])], {
+    env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true,
+  });
+  let logs = '';
+  for (const stream of [app.stdout, app.stderr]) stream.on('data', (chunk) => { logs = (logs + chunk).slice(-8000); });
+  const exited = once(app, 'exit');
+  let browser;
+  try {
+    for (let attempt = 0; attempt < 900 && !logs.includes('Daiboon desktop ready'); attempt++) {
+      if (app.exitCode !== null) throw new Error(logs);
+      await delay(100);
+    }
+    assert.match(logs, /Daiboon desktop ready/);
+    const systemChrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+    browser = await chromium.launch({
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (existsSync(systemChrome) ? systemChrome : undefined),
+    });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+
+    async function post(path, data) {
+      const response = await fetch(origins.issuer + path, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      assert.equal(response.status, 200, JSON.stringify(result).slice(0, 600));
+      return result;
+    }
+    let market = await post('/api/commissions', {
+      token: 'browser-cap-market', title: 'Cap browser market', issuer: 'issuer', objective: 'Serve bounded private sales.',
+      asset_inventory: '100000000000', quote_inventory: '100000000000', flow_budget: '5000000',
+      service_budget: '1000000000', term_seconds: 86400, trade_size: '25000000',
+      direction: 'asset_to_quote', max_deploy_bps: 9000, fee_rights: 'issuer',
+      exit_right: 'issuer_recall', reference: 'One synthetic dollar per asset.',
+    });
+    const id = market.id;
+    for (const [action, role, extra] of [
+      ['review', 'curator', { offer_id: 'range', decision: 'approve', rationale: 'Terms fit the browser rehearsal.' }],
+      ['select', 'issuer', { offer_id: 'range' }], ['provision', 'issuer', {}],
+      ['accept', 'operator', {}], ['accept', 'fallback', {}], ['launch', 'issuer', {}], ['operate', 'operator', {}],
+    ]) {
+      market = await post('/api/commission-action', {
+        id, revision: market.revision, action, role, token: 'browser-cap-' + action + '-' + role, ...extra,
+      });
+    }
+    const trader = await context.newPage();
+    const customer = Wallet.createRandom();
+    await trader.goto(origins.trader + '/desk/wallet?id=' + id);
+    await trader.getByLabel('Public test wallet address').fill(customer.address);
+    await trader.getByRole('button', { name: 'Load customer wallet' }).click();
+    const descriptor = await exportedJson(trader, 'Download market descriptor');
+    await attachPacket(trader, 'Signed faucet JSON', {
+      wallet: customer.address, signature: await customer.signMessage(descriptor.faucetMessage),
+    });
+    await trader.getByRole('button', { name: 'Request test funds' }).click();
+    await trader.getByLabel('Direction').selectOption('quote_to_asset');
+    await trader.getByLabel(/Exact input/).fill('10');
+    for (const step of ['approve','swap']) {
+      await trader.getByRole('button', { name: 'Prepare wallet transaction' }).click();
+      const intent = await exportedJson(trader, 'Download signing ticket');
+      assert.equal(intent.step, step);
+      await attachPacket(trader, 'Signed transaction packet', {
+        wallet: customer.address, intent_id: intent.id, raw_transaction: await customer.signTransaction(intent.unsignedTransaction),
+      });
+      const submitted = trader.waitForResponse(r => new URL(r.url()).pathname === '/api/customer-wallet/submit');
+      await trader.getByRole('button', { name: 'Relay signed transaction' }).click();
+      const result = await (await submitted).json();
+      assert.equal(result.status, step === 'approve' ? 'approved' : 'filled', JSON.stringify(result));
+      await expect(trader.getByRole('button', { name: 'Download signing ticket' })).toHaveCount(0);
+    }
+    const receipt = trader.getByRole('region', { name: 'Confirmed order receipt' });
+    const demo = await context.newPage();
+    await demo.goto(origins.trader + '/desk/trade?id=' + id);
+    await demo.getByLabel('Direction').selectOption('asset_to_quote');
+    await demo.getByLabel(/Exact input/).fill('25');
+    const demoPreview = demo.waitForResponse(r => new URL(r.url()).pathname === '/api/trader-quote');
+    await demo.getByRole('button', { name: 'Request live quote' }).click();
+    const demoOption = (await (await demoPreview).json()).cap_option;
+    const demoOffer = demo.getByRole('form', { name: 'Review a smaller sale' });
+    await expect(demoOffer).toContainText('You keep');
+    await expect(demoOffer.getByRole('textbox')).toHaveValue('');
+    const priceReference = await (await demo.request.post(origins.trader + '/api/trader-quote', { data: {
+      id, direction: 'asset_to_quote', amount: '5000000',
+    } })).json();
+    const rateMinimum = BigInt(priceReference.amount_out) * 5n - 1n;
+    const asTokens = raw => `${raw / 1000000n}.${String(raw % 1000000n).padStart(6,'0')}`;
+    const originalFloor = demo.getByLabel(/Minimum for the full sale/);
+    await originalFloor.fill(asTokens(rateMinimum));
+    const pricedPreview = demo.waitForResponse(r => new URL(r.url()).pathname === '/api/trader-quote');
+    await demo.getByRole('button', { name: 'Request live quote' }).click();
+    const pricedOption = (await (await pricedPreview).json()).cap_option;
+    assert.ok(BigInt(pricedOption.amount) < BigInt(demoOption.amount));
+    const preserved = (rateMinimum * BigInt(pricedOption.amount) + 24999999n) / 25000000n;
+    assert.equal(pricedOption.minimum_out,String(preserved));
+    assert.ok(BigInt(pricedOption.amount_out) >= preserved);
+    await expect(demoOffer).toContainText('The minimum that preserves your original rate');
+    // Confirm a different original order without a rate floor for the rest of the browser workload.
+    await originalFloor.fill('');
+    await demo.getByRole('button', { name: 'Request live quote' }).click();
+    await expect(demoOffer.getByRole('textbox')).toHaveValue('');
+    await demoOffer.getByRole('textbox').fill('14');
+    await demoOffer.getByRole('button', { name: 'Quote this smaller sale' }).click();
+    await expect(demo.getByLabel(/Minimum output/)).toHaveAttribute('readonly', '');
+    await expect(demo.getByLabel(/Minimum output/)).toHaveValue('14');
+    await demo.getByRole('button', { name: 'Settle test order' }).click();
+    const demoReceipt = demo.getByRole('region', { name: 'Confirmed order receipt' });
+    await expect(demoReceipt).toContainText('Unspent original input', { timeout: 45_000 });
+    const demoResult = await exportedJson(demo, 'Download receipt');
+    assert.equal(demoResult.input_debited, demoOption.amount);
+    assert.equal(demoResult.minimum_out, '14000000');
+
+    const replenish = await (await demo.request.post(origins.trader + '/api/trader-quote', { data: {
+      id, direction: 'quote_to_asset', amount: '4000000',
+    } })).json();
+    const replenished = await (await demo.request.post(origins.trader + '/api/trader-order', { data: {
+      quote_id: replenish.id, minimum_out: '1',
+    } })).json();
+    assert.equal(replenished.status, 'filled');
+
+    await trader.getByLabel('Direction').selectOption('asset_to_quote');
+    await trader.getByLabel(/Exact input/).fill('9');
+    await trader.getByLabel(/Minimum output/).fill('8');
+    await trader.getByRole('button', { name: 'Prepare wallet transaction' }).click();
+    const walletOffer = trader.getByRole('form', { name: 'Review a smaller sale' });
+    await expect(walletOffer).toContainText('You keep');
+    await expect(walletOffer).toContainText('The minimum that preserves your original rate');
+    await walletOffer.getByRole('textbox').fill('3.9');
+    await walletOffer.getByRole('button', { name: 'Prepare smaller sale for signing' }).click();
+    let approvedInput, approvalBlock;
+    for (const step of ['approve', 'swap']) {
+      if (step === 'swap') await trader.getByRole('button', { name: 'Prepare wallet transaction' }).click();
+      const intent = await exportedJson(trader, 'Download signing ticket');
+      assert.equal(intent.step, step);
+      assert.equal(intent.cap_authorization.requested_amount, '9000000');
+      assert.equal(intent.cap_authorization.original_minimum_out, '8000000');
+      assert.equal(intent.cap_authorization.minimum_out, '3900000');
+      if (step === 'approve') {
+        approvedInput = intent.amount;
+        approvalBlock = intent.sourceBlock;
+      } else {
+        assert.equal(intent.amount, approvedInput);
+        assert.notEqual(intent.sourceBlock, approvalBlock);
+        assert.equal(intent.minimum, '3900000');
+      }
+      await attachPacket(trader, 'Signed transaction packet', {
+        wallet: intent.customer, intent_id: intent.id,
+        raw_transaction: await customer.signTransaction(intent.unsignedTransaction),
+      });
+      const submitted = trader.waitForResponse(r => new URL(r.url()).pathname === '/api/customer-wallet/submit');
+      await trader.getByRole('button', { name: 'Relay signed transaction' }).click();
+      const result = await (await submitted).json();
+      assert.equal(result.status, step === 'approve' ? 'approved' : 'filled', JSON.stringify(result));
+    }
+    await expect(receipt).toContainText('Unspent original input');
+    const walletResult = await exportedJson(trader, 'Download receipt');
+    assert.equal(walletResult.input_debited, approvedInput);
+    assert.equal(walletResult.minimum_out, '3900000');
+
   } catch (error) {
     throw new Error(error.message + '\n' + logs, { cause: error });
   } finally {

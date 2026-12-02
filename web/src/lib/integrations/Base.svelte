@@ -230,7 +230,7 @@
   <header class="page-heading">
     <div>
       <a href="/desk/integrations">Integration workspaces</a>
-      <h1>Existing Base pools</h1>
+      <h1 data-tour="desk-base-title">Existing Base pools</h1>
       <p class="intro">Commission and manage the issuer’s position inside a Flaunch or Doppler pool.</p>
     </div>
     {#if status}<a class="button-quiet" href="/api/lab/base/export" download>Export fork record</a>{/if}

@@ -208,7 +208,7 @@
 {#if feedback}<p class="d-notice" data-error={failed} role={failed ? 'alert' : 'status'}>{feedback}</p>{/if}
 {#if marketId}<a href={graphReturn}>{sameInvestigation ? 'Return to market investigation' : 'Investigate this market'}</a>{/if}
 {#if catalog.length}
-  <details class="finance-filters"><summary>Statement filters · {selected?.title || 'Select a market'}</summary>
+  <details class="finance-filters"><summary data-tour="desk-finance-filters">Statement filters · {selected?.title || 'Select a market'}</summary>
     <div class="d-fields">
       <label>
           Issuer<select

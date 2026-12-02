@@ -1,0 +1,3969 @@
+[
+  {
+    "name": "ENS / USDC",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0xc18360217d8f7ab5e7c516566761ea12ce7f9d72",
+    "quote": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": "6",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249588416",
+            "incumbentNet": "248876865",
+            "issuerFee": "49999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249580118",
+            "incumbentNet": "248874117",
+            "issuerFee": "49999"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249563436",
+            "incumbentNet": "248876865",
+            "issuerFee": "74999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249555138",
+            "incumbentNet": "248874117",
+            "issuerFee": "74999"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249538457",
+            "incumbentNet": "248876865",
+            "issuerFee": "99999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249530159",
+            "incumbentNet": "248874117",
+            "issuerFee": "99999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249513478",
+            "incumbentNet": "248876865",
+            "issuerFee": "124999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249505180",
+            "incumbentNet": "248874117",
+            "issuerFee": "124999"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2488979612",
+            "incumbentNet": "2490942166",
+            "issuerFee": "499999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2488982886",
+            "incumbentNet": "2490941880",
+            "issuerFee": "499999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2488235757",
+            "incumbentNet": "2490942166",
+            "issuerFee": "1249999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2488239026",
+            "incumbentNet": "2490941880",
+            "issuerFee": "1249999"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "AAVE / USDC",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+    "quote": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": "6",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249577259",
+            "incumbentNet": "248885559",
+            "issuerFee": "49999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249569982",
+            "incumbentNet": "249195208",
+            "issuerFee": "49999"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249552280",
+            "incumbentNet": "248885559",
+            "issuerFee": "74999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249545003",
+            "incumbentNet": "249195208",
+            "issuerFee": "74999"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249527302",
+            "incumbentNet": "248885559",
+            "issuerFee": "99999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249520025",
+            "incumbentNet": "249195208",
+            "issuerFee": "99999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249502323",
+            "incumbentNet": "248885559",
+            "issuerFee": "124999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249495046",
+            "incumbentNet": "249195208",
+            "issuerFee": "124999"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2488528506",
+            "incumbentNet": "2490908913",
+            "issuerFee": "499999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2488533715",
+            "incumbentNet": "2491681899",
+            "issuerFee": "499999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2487784916",
+            "incumbentNet": "2490908913",
+            "issuerFee": "1249999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2487790125",
+            "incumbentNet": "2491681899",
+            "issuerFee": "1249999"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "UNI / USDC",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+    "quote": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": "6",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249586089",
+            "incumbentNet": "249161123",
+            "issuerFee": "49999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249577719",
+            "incumbentNet": "248907108",
+            "issuerFee": "49999"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249561110",
+            "incumbentNet": "249161123",
+            "issuerFee": "74999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249552740",
+            "incumbentNet": "248907108",
+            "issuerFee": "74999"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249536131",
+            "incumbentNet": "249161123",
+            "issuerFee": "99999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249527761",
+            "incumbentNet": "248907108",
+            "issuerFee": "99999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249511153",
+            "incumbentNet": "249161123",
+            "issuerFee": "124999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249502783",
+            "incumbentNet": "248907108",
+            "issuerFee": "124999"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2488656203",
+            "incumbentNet": "2490943798",
+            "issuerFee": "499999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2488660281",
+            "incumbentNet": "2490932627",
+            "issuerFee": "499999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2487912546",
+            "incumbentNet": "2490943798",
+            "issuerFee": "1249999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2487916619",
+            "incumbentNet": "2490932627",
+            "issuerFee": "1249999"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "USDS / DAI",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+    "quote": "0x6b175474e89094c44da98b954eedeac495271d0f",
+    "quoteSymbol": "DAI",
+    "quoteDecimals": "18",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249606510746684538901",
+            "incumbentNet": "249809662805013214102",
+            "issuerFee": "49999999999999999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249592106512996075056",
+            "incumbentNet": "249846665617228462437",
+            "issuerFee": "49999999999999999"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249581531251855540486",
+            "incumbentNet": "249809662805013214102",
+            "issuerFee": "74999999999999999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249567127018167076641",
+            "incumbentNet": "249846665617228462437",
+            "issuerFee": "74999999999999999"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249556551754976773961",
+            "incumbentNet": "249809662805013214102",
+            "issuerFee": "99999999999999999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249542147521288310116",
+            "incumbentNet": "249846665617228462437",
+            "issuerFee": "99999999999999999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249531572256048239074",
+            "incumbentNet": "249809662805013214102",
+            "issuerFee": "124999999999999999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249517168022359775229",
+            "incumbentNet": "249846665617228462437",
+            "issuerFee": "124999999999999999"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2489043517506405482707",
+            "incumbentNet": "2499809662805013214102",
+            "issuerFee": "499999999999999999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2489041624199970568005",
+            "incumbentNet": "2499846665617228462437",
+            "issuerFee": "499999999999999999"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "wstETH / WETH",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+    "quote": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+    "quoteSymbol": "WETH",
+    "quoteDecimals": "18",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67091712385476846",
+            "incumbentNet": "67051810899671640",
+            "issuerFee": "13439451496473"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67090552485476846",
+            "incumbentNet": "67250516846006230",
+            "issuerFee": "13439451496474"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67084998356814508",
+            "incumbentNet": "67051810899671640",
+            "issuerFee": "20159177244711"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67083838456814508",
+            "incumbentNet": "67250516846006230",
+            "issuerFee": "20159177244712"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67078284327582681",
+            "incumbentNet": "67051810899671640",
+            "issuerFee": "26878902992948"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67077124427582682",
+            "incumbentNet": "67250516846006230",
+            "issuerFee": "26878902992949"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67071570297781366",
+            "incumbentNet": "67051810899671640",
+            "issuerFee": "33598628741186"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67070410397781366",
+            "incumbentNet": "67250516846006230",
+            "issuerFee": "33598628741187"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "668936655383351144",
+            "incumbentNet": "670876974687096352",
+            "issuerFee": "134394514964748"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "668938879283351143",
+            "incumbentNet": "672859285245811849",
+            "issuerFee": "134394514964749"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "668736762835015150",
+            "incumbentNet": "670876974687096352",
+            "issuerFee": "335986287411873"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "668738986735015150",
+            "incumbentNet": "672859285245811849",
+            "issuerFee": "335986287411873"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "crvUSD / USDC",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+    "quote": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": "6",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249593727",
+            "incumbentNet": "249739782",
+            "issuerFee": "49999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249583208",
+            "incumbentNet": "249740323",
+            "issuerFee": "49999"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249568748",
+            "incumbentNet": "249739782",
+            "issuerFee": "74999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249558229",
+            "incumbentNet": "249740323",
+            "issuerFee": "74999"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249543769",
+            "incumbentNet": "249739782",
+            "issuerFee": "99999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249533250",
+            "incumbentNet": "249740323",
+            "issuerFee": "99999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249518791",
+            "incumbentNet": "249739782",
+            "issuerFee": "124999"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249508272",
+            "incumbentNet": "249740323",
+            "issuerFee": "124999"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2488633852",
+            "incumbentNet": "2499389577",
+            "issuerFee": "499999"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2488635901",
+            "incumbentNet": "2499640076",
+            "issuerFee": "499999"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "BAL / WETH",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0xba100000625a3754423978a60c9317c58a424e3d",
+    "quote": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+    "quoteSymbol": "WETH",
+    "quoteDecimals": "18",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67089489568989205",
+            "incumbentNet": null,
+            "issuerFee": "13439451496474"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67088712918989205",
+            "incumbentNet": "66609150335689181",
+            "issuerFee": "13439451496474"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67082775426320927",
+            "incumbentNet": null,
+            "issuerFee": "20159177244712"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67081998776320926",
+            "incumbentNet": "66609150335689181",
+            "issuerFee": "20159177244712"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67076061283094549",
+            "incumbentNet": null,
+            "issuerFee": "26878902992949"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67075284633094549",
+            "incumbentNet": "66609150335689181",
+            "issuerFee": "26878902992949"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "67069347139310072",
+            "incumbentNet": null,
+            "issuerFee": "33598628741187"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "67068570489310071",
+            "incumbentNet": "66609150335689181",
+            "issuerFee": "33598628741187"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "668990473335854101",
+            "incumbentNet": null,
+            "issuerFee": "134394514964749"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "668992742735854101",
+            "incumbentNet": "666337262999594427",
+            "issuerFee": "134394514964749"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "668790546973786904",
+            "incumbentNet": null,
+            "issuerFee": "335986287411873"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "668792816373786904",
+            "incumbentNet": "666337262999594427",
+            "issuerFee": "335986287411873"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "WBTC / USDC",
+    "chainId": 1,
+    "blockNumber": 23000000,
+    "blockHash": "0xe368c631c74a82c3043e6d44c4bef6e6139a6501b39c7700c2552554d10e6c3b",
+    "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+    "quote": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": "6",
+    "baselineFee": 200,
+    "minFee": 200,
+    "maxFee": 500,
+    "trainingIds": [
+      "sell-250",
+      "buy-250"
+    ],
+    "validationIds": [
+      "sell-2500",
+      "buy-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249592209",
+            "incumbentNet": "249642953",
+            "issuerFee": "49331"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249581781",
+            "incumbentNet": "249799769",
+            "issuerFee": "49999"
+          }
+        ]
+      },
+      {
+        "fee": 300,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249567563",
+            "incumbentNet": "249642953",
+            "issuerFee": "73997"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249557115",
+            "incumbentNet": "249799769",
+            "issuerFee": "74999"
+          }
+        ]
+      },
+      {
+        "fee": 400,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249541745",
+            "incumbentNet": "249642953",
+            "issuerFee": "99837"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249532449",
+            "incumbentNet": "249799769",
+            "issuerFee": "99999"
+          }
+        ]
+      },
+      {
+        "fee": 500,
+        "orders": [
+          {
+            "id": "sell-250",
+            "eligible": true,
+            "netOut": "249517099",
+            "incumbentNet": "249642953",
+            "issuerFee": "124503"
+          },
+          {
+            "id": "buy-250",
+            "eligible": true,
+            "netOut": "249506609",
+            "incumbentNet": "249799769",
+            "issuerFee": "124999"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-2500",
+            "eligible": true,
+            "netOut": "2488864846",
+            "incumbentNet": "2498052762",
+            "issuerFee": "499189"
+          },
+          {
+            "id": "buy-2500",
+            "eligible": true,
+            "netOut": "2488865191",
+            "incumbentNet": "2499369353",
+            "issuerFee": "499999"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Ethereum single routes, including native conversion and other venues where the order terms matched.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "WETH / USDC",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0x4200000000000000000000000000000000000006",
+    "quote": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 499,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249982963",
+            "incumbentNet": "249919862",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249982888",
+            "incumbentNet": "249991096",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999909679",
+            "incumbentNet": "999544282",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999909604",
+            "incumbentNet": "999752773",
+            "issuerFee": "50000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249970463",
+            "incumbentNet": "249919862",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249970388",
+            "incumbentNet": "249991096",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999859683",
+            "incumbentNet": "999544282",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999859608",
+            "incumbentNet": "999752773",
+            "issuerFee": "100000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249945464",
+            "incumbentNet": "249919862",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249945389",
+            "incumbentNet": "249991096",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999759690",
+            "incumbentNet": "999544282",
+            "issuerFee": "200000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999759615",
+            "incumbentNet": "999752773",
+            "issuerFee": "200000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249907964",
+            "incumbentNet": "249919862",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249907889",
+            "incumbentNet": "249991096",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999609702",
+            "incumbentNet": "999544282",
+            "issuerFee": "350000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999609627",
+            "incumbentNet": "999752773",
+            "issuerFee": "350000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249870715",
+            "incumbentNet": "249919862",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249870640",
+            "incumbentNet": "249991096",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999460713",
+            "incumbentNet": "999544282",
+            "issuerFee": "499000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999460638",
+            "incumbentNet": "999752773",
+            "issuerFee": "499000"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499963306",
+            "incumbentNet": "499804807",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499963231",
+            "incumbentNet": "499947691",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499634303",
+            "incumbentNet": "2498661383",
+            "issuerFee": "125000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499634238",
+            "incumbentNet": "2498915711",
+            "issuerFee": "125000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499938307",
+            "incumbentNet": "499804807",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499938232",
+            "incumbentNet": "499947691",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499509327",
+            "incumbentNet": "2498661383",
+            "issuerFee": "250000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499509262",
+            "incumbentNet": "2498915711",
+            "issuerFee": "250000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499888309",
+            "incumbentNet": "499804807",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499888234",
+            "incumbentNet": "499947691",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499259375",
+            "incumbentNet": "2498661383",
+            "issuerFee": "500000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499259310",
+            "incumbentNet": "2498915711",
+            "issuerFee": "500000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499813312",
+            "incumbentNet": "499804807",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499813237",
+            "incumbentNet": "499947691",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498884446",
+            "incumbentNet": "2498661383",
+            "issuerFee": "875000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498884381",
+            "incumbentNet": "2498915711",
+            "issuerFee": "875000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499738815",
+            "incumbentNet": "499804807",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499738740",
+            "incumbentNet": "499947691",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498512017",
+            "incumbentNet": "2498661383",
+            "issuerFee": "1247500"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498511952",
+            "incumbentNet": "2498915711",
+            "issuerFee": "1247500"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes and incumbent splits at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "USDbC / USDC",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca",
+    "quote": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 499,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249983805",
+            "incumbentNet": "249972083",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249983742",
+            "incumbentNet": "249975906",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999924184",
+            "incumbentNet": "999879258",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999924057",
+            "incumbentNet": "999905981",
+            "issuerFee": "50001"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249971306",
+            "incumbentNet": "249972083",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249971243",
+            "incumbentNet": "249975906",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999874186",
+            "incumbentNet": "999879258",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999874059",
+            "incumbentNet": "999905981",
+            "issuerFee": "100001"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249946306",
+            "incumbentNet": "249972083",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249946243",
+            "incumbentNet": "249975906",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999774191",
+            "incumbentNet": "999879258",
+            "issuerFee": "200000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999774064",
+            "incumbentNet": "999905981",
+            "issuerFee": "200001"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249908806",
+            "incumbentNet": "249972083",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249908743",
+            "incumbentNet": "249975906",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999624198",
+            "incumbentNet": "999879258",
+            "issuerFee": "350000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999624071",
+            "incumbentNet": "999905981",
+            "issuerFee": "350001"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249871557",
+            "incumbentNet": "249972083",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249871494",
+            "incumbentNet": "249975906",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999475205",
+            "incumbentNet": "999879258",
+            "issuerFee": "499000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999475078",
+            "incumbentNet": "999905981",
+            "issuerFee": "499001"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499966881",
+            "incumbentNet": "499942659",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499966818",
+            "incumbentNet": "499953261",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499725304",
+            "incumbentNet": "2499681323",
+            "issuerFee": "125000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499725178",
+            "incumbentNet": "2499748225",
+            "issuerFee": "125001"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499941882",
+            "incumbentNet": "499942659",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499941818",
+            "incumbentNet": "499953261",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499600318",
+            "incumbentNet": "2499681323",
+            "issuerFee": "250000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499600191",
+            "incumbentNet": "2499748225",
+            "issuerFee": "250001"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499891883",
+            "incumbentNet": "499942659",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499891819",
+            "incumbentNet": "499953261",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499350348",
+            "incumbentNet": "2499681323",
+            "issuerFee": "500000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499350221",
+            "incumbentNet": "2499748225",
+            "issuerFee": "500001"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499816885",
+            "incumbentNet": "499942659",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499816821",
+            "incumbentNet": "499953261",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498975392",
+            "incumbentNet": "2499681323",
+            "issuerFee": "875000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498975266",
+            "incumbentNet": "2499748225",
+            "issuerFee": "875001"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499742387",
+            "incumbentNet": "499942659",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499742323",
+            "incumbentNet": "499953261",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498602935",
+            "incumbentNet": "2499681323",
+            "issuerFee": "1247500"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498602810",
+            "incumbentNet": "2499748225",
+            "issuerFee": "1247501"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes, incumbent splits and Aerodrome routes at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "cbETH / WETH",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+    "quote": "0x4200000000000000000000000000000000000006",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 499,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249984410",
+            "incumbentNet": "249972690",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249984433",
+            "incumbentNet": "249972709",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999932155",
+            "incumbentNet": "999882510",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999932178",
+            "incumbentNet": "999882956",
+            "issuerFee": "50000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249971910",
+            "incumbentNet": "249972690",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249971933",
+            "incumbentNet": "249972709",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999882157",
+            "incumbentNet": "999882510",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999882180",
+            "incumbentNet": "999882956",
+            "issuerFee": "100000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249946910",
+            "incumbentNet": "249972690",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249946933",
+            "incumbentNet": "249972709",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999782160",
+            "incumbentNet": "999882510",
+            "issuerFee": "200000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999782183",
+            "incumbentNet": "999882956",
+            "issuerFee": "200000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249909410",
+            "incumbentNet": "249972690",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249909433",
+            "incumbentNet": "249972709",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999632165",
+            "incumbentNet": "999882510",
+            "issuerFee": "350000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999632188",
+            "incumbentNet": "999882956",
+            "issuerFee": "350000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249872161",
+            "incumbentNet": "249972690",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249872184",
+            "incumbentNet": "249972709",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999483169",
+            "incumbentNet": "999882510",
+            "issuerFee": "499000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999483192",
+            "incumbentNet": "999882956",
+            "issuerFee": "499000"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499968959",
+            "incumbentNet": "499944739",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499968982",
+            "incumbentNet": "499944757",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499774531",
+            "incumbentNet": "2499649870",
+            "issuerFee": "125000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499774554",
+            "incumbentNet": "2499650339",
+            "issuerFee": "125000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499943959",
+            "incumbentNet": "499944739",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499943982",
+            "incumbentNet": "499944757",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499649541",
+            "incumbentNet": "2499649870",
+            "issuerFee": "250000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499649564",
+            "incumbentNet": "2499650339",
+            "issuerFee": "250000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499893960",
+            "incumbentNet": "499944739",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499893983",
+            "incumbentNet": "499944757",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499399561",
+            "incumbentNet": "2499649870",
+            "issuerFee": "500000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499399584",
+            "incumbentNet": "2499650339",
+            "issuerFee": "500000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499818961",
+            "incumbentNet": "499944739",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499818984",
+            "incumbentNet": "499944757",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499024590",
+            "incumbentNet": "2499649870",
+            "issuerFee": "875000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499024613",
+            "incumbentNet": "2499650339",
+            "issuerFee": "875000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499744462",
+            "incumbentNet": "499944739",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499744485",
+            "incumbentNet": "499944757",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498652120",
+            "incumbentNet": "2499649870",
+            "issuerFee": "1247500"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498652143",
+            "incumbentNet": "2499650339",
+            "issuerFee": "1247500"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes and incumbent splits at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "AERO / USDC",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0x940181a94a35a4569e4529a3cdfb74e38fd98631",
+    "quote": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 499,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249578525",
+            "incumbentNet": "249467074",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249578444",
+            "incumbentNet": "249466991",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249566066",
+            "incumbentNet": "249467074",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249565985",
+            "incumbentNet": "249466991",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249541147",
+            "incumbentNet": "249467074",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249541066",
+            "incumbentNet": "249466991",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249503769",
+            "incumbentNet": "249467074",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249503688",
+            "incumbentNet": "249466991",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249466640",
+            "incumbentNet": "249467074",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249466559",
+            "incumbentNet": "249466991",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498348230",
+            "incumbentNet": "498201633",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498348150",
+            "incumbentNet": "498472075",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498323392",
+            "incumbentNet": "498201633",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498323312",
+            "incumbentNet": "498472075",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498273717",
+            "incumbentNet": "498201633",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498273637",
+            "incumbentNet": "498472075",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498199203",
+            "incumbentNet": "498201633",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498199123",
+            "incumbentNet": "498472075",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498125187",
+            "incumbentNet": "498201633",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498125107",
+            "incumbentNet": "498472075",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes, incumbent splits and Aerodrome routes at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "WETH / USDC",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0x4200000000000000000000000000000000000006",
+    "quote": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 200,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249982963",
+            "incumbentNet": "249919862",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249982888",
+            "incumbentNet": "249991096",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999909679",
+            "incumbentNet": "999544282",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999909604",
+            "incumbentNet": "999752773",
+            "issuerFee": "50000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249970463",
+            "incumbentNet": "249919862",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249970388",
+            "incumbentNet": "249991096",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999859683",
+            "incumbentNet": "999544282",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999859608",
+            "incumbentNet": "999752773",
+            "issuerFee": "100000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249945464",
+            "incumbentNet": "249919862",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249945389",
+            "incumbentNet": "249991096",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999759690",
+            "incumbentNet": "999544282",
+            "issuerFee": "200000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999759615",
+            "incumbentNet": "999752773",
+            "issuerFee": "200000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249907964",
+            "incumbentNet": "249919862",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249907889",
+            "incumbentNet": "249991096",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999609702",
+            "incumbentNet": "999544282",
+            "issuerFee": "350000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999609627",
+            "incumbentNet": "999752773",
+            "issuerFee": "350000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249870715",
+            "incumbentNet": "249919862",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249870640",
+            "incumbentNet": "249991096",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999460713",
+            "incumbentNet": "999544282",
+            "issuerFee": "499000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999460638",
+            "incumbentNet": "999752773",
+            "issuerFee": "499000"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499963306",
+            "incumbentNet": "499804807",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499963231",
+            "incumbentNet": "499947691",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499634303",
+            "incumbentNet": "2498661383",
+            "issuerFee": "125000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499634238",
+            "incumbentNet": "2498915711",
+            "issuerFee": "125000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499938307",
+            "incumbentNet": "499804807",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499938232",
+            "incumbentNet": "499947691",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499509327",
+            "incumbentNet": "2498661383",
+            "issuerFee": "250000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499509262",
+            "incumbentNet": "2498915711",
+            "issuerFee": "250000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499888309",
+            "incumbentNet": "499804807",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499888234",
+            "incumbentNet": "499947691",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499259375",
+            "incumbentNet": "2498661383",
+            "issuerFee": "500000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499259310",
+            "incumbentNet": "2498915711",
+            "issuerFee": "500000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499813312",
+            "incumbentNet": "499804807",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499813237",
+            "incumbentNet": "499947691",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498884446",
+            "incumbentNet": "2498661383",
+            "issuerFee": "875000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498884381",
+            "incumbentNet": "2498915711",
+            "issuerFee": "875000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499738815",
+            "incumbentNet": "499804807",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499738740",
+            "incumbentNet": "499947691",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498512017",
+            "incumbentNet": "2498661383",
+            "issuerFee": "1247500"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498511952",
+            "incumbentNet": "2498915711",
+            "issuerFee": "1247500"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes and incumbent splits at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "USDbC / USDC",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca",
+    "quote": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 200,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249983805",
+            "incumbentNet": "249972083",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249983742",
+            "incumbentNet": "249975906",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999924184",
+            "incumbentNet": "999879258",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999924057",
+            "incumbentNet": "999905981",
+            "issuerFee": "50001"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249971306",
+            "incumbentNet": "249972083",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249971243",
+            "incumbentNet": "249975906",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999874186",
+            "incumbentNet": "999879258",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999874059",
+            "incumbentNet": "999905981",
+            "issuerFee": "100001"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249946306",
+            "incumbentNet": "249972083",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249946243",
+            "incumbentNet": "249975906",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999774191",
+            "incumbentNet": "999879258",
+            "issuerFee": "200000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999774064",
+            "incumbentNet": "999905981",
+            "issuerFee": "200001"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249908806",
+            "incumbentNet": "249972083",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249908743",
+            "incumbentNet": "249975906",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999624198",
+            "incumbentNet": "999879258",
+            "issuerFee": "350000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999624071",
+            "incumbentNet": "999905981",
+            "issuerFee": "350001"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249871557",
+            "incumbentNet": "249972083",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249871494",
+            "incumbentNet": "249975906",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999475205",
+            "incumbentNet": "999879258",
+            "issuerFee": "499000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999475078",
+            "incumbentNet": "999905981",
+            "issuerFee": "499001"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499966881",
+            "incumbentNet": "499942659",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499966818",
+            "incumbentNet": "499953261",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499725304",
+            "incumbentNet": "2499681323",
+            "issuerFee": "125000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499725178",
+            "incumbentNet": "2499748225",
+            "issuerFee": "125001"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499941882",
+            "incumbentNet": "499942659",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499941818",
+            "incumbentNet": "499953261",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499600318",
+            "incumbentNet": "2499681323",
+            "issuerFee": "250000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499600191",
+            "incumbentNet": "2499748225",
+            "issuerFee": "250001"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499891883",
+            "incumbentNet": "499942659",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499891819",
+            "incumbentNet": "499953261",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499350348",
+            "incumbentNet": "2499681323",
+            "issuerFee": "500000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499350221",
+            "incumbentNet": "2499748225",
+            "issuerFee": "500001"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499816885",
+            "incumbentNet": "499942659",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499816821",
+            "incumbentNet": "499953261",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498975392",
+            "incumbentNet": "2499681323",
+            "issuerFee": "875000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498975266",
+            "incumbentNet": "2499748225",
+            "issuerFee": "875001"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499742387",
+            "incumbentNet": "499942659",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499742323",
+            "incumbentNet": "499953261",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498602935",
+            "incumbentNet": "2499681323",
+            "issuerFee": "1247500"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498602810",
+            "incumbentNet": "2499748225",
+            "issuerFee": "1247501"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes, incumbent splits and Aerodrome routes at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "cbETH / WETH",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+    "quote": "0x4200000000000000000000000000000000000006",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 200,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249984410",
+            "incumbentNet": "249972690",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249984433",
+            "incumbentNet": "249972709",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999932155",
+            "incumbentNet": "999882510",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999932178",
+            "incumbentNet": "999882956",
+            "issuerFee": "50000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249971910",
+            "incumbentNet": "249972690",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249971933",
+            "incumbentNet": "249972709",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999882157",
+            "incumbentNet": "999882510",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999882180",
+            "incumbentNet": "999882956",
+            "issuerFee": "100000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249946910",
+            "incumbentNet": "249972690",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249946933",
+            "incumbentNet": "249972709",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999782160",
+            "incumbentNet": "999882510",
+            "issuerFee": "200000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999782183",
+            "incumbentNet": "999882956",
+            "issuerFee": "200000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249909410",
+            "incumbentNet": "249972690",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249909433",
+            "incumbentNet": "249972709",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999632165",
+            "incumbentNet": "999882510",
+            "issuerFee": "350000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999632188",
+            "incumbentNet": "999882956",
+            "issuerFee": "350000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249872161",
+            "incumbentNet": "249972690",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249872184",
+            "incumbentNet": "249972709",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": true,
+            "netOut": "999483169",
+            "incumbentNet": "999882510",
+            "issuerFee": "499000"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": true,
+            "netOut": "999483192",
+            "incumbentNet": "999882956",
+            "issuerFee": "499000"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499968959",
+            "incumbentNet": "499944739",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499968982",
+            "incumbentNet": "499944757",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499774531",
+            "incumbentNet": "2499649870",
+            "issuerFee": "125000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499774554",
+            "incumbentNet": "2499650339",
+            "issuerFee": "125000"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499943959",
+            "incumbentNet": "499944739",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499943982",
+            "incumbentNet": "499944757",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499649541",
+            "incumbentNet": "2499649870",
+            "issuerFee": "250000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499649564",
+            "incumbentNet": "2499650339",
+            "issuerFee": "250000"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499893960",
+            "incumbentNet": "499944739",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499893983",
+            "incumbentNet": "499944757",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499399561",
+            "incumbentNet": "2499649870",
+            "issuerFee": "500000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499399584",
+            "incumbentNet": "2499650339",
+            "issuerFee": "500000"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499818961",
+            "incumbentNet": "499944739",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499818984",
+            "incumbentNet": "499944757",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2499024590",
+            "incumbentNet": "2499649870",
+            "issuerFee": "875000"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2499024613",
+            "incumbentNet": "2499650339",
+            "issuerFee": "875000"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "499744462",
+            "incumbentNet": "499944739",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "499744485",
+            "incumbentNet": "499944757",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": true,
+            "netOut": "2498652120",
+            "incumbentNet": "2499649870",
+            "issuerFee": "1247500"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": true,
+            "netOut": "2498652143",
+            "incumbentNet": "2499650339",
+            "issuerFee": "1247500"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes and incumbent splits at the recorded block.",
+    "proceedsInFeeCurrency": true
+  },
+  {
+    "name": "AERO / USDC",
+    "chainId": 8453,
+    "blockNumber": 64290535,
+    "blockHash": "0x4b2eeeaf24c715edf48180f7b625380cf7d8f4ec70ecd7e41e27cf68487992fa",
+    "asset": "0x940181a94a35a4569e4529a3cdfb74e38fd98631",
+    "quote": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "quoteSymbol": "USDC",
+    "quoteDecimals": 6,
+    "valuationToken": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "baselineFee": 200,
+    "minFee": 50,
+    "maxFee": 499,
+    "trainingIds": [
+      "sell-asset-250",
+      "sell-quote-250",
+      "sell-asset-1000",
+      "sell-quote-1000"
+    ],
+    "validationIds": [
+      "sell-asset-500",
+      "sell-quote-500",
+      "sell-asset-2500",
+      "sell-quote-2500"
+    ],
+    "candidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249578525",
+            "incumbentNet": "249467074",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249578444",
+            "incumbentNet": "249466991",
+            "issuerFee": "12500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249566066",
+            "incumbentNet": "249467074",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249565985",
+            "incumbentNet": "249466991",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249541147",
+            "incumbentNet": "249467074",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249541066",
+            "incumbentNet": "249466991",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249503769",
+            "incumbentNet": "249467074",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249503688",
+            "incumbentNet": "249466991",
+            "issuerFee": "87500"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-250",
+            "eligible": true,
+            "netOut": "249466640",
+            "incumbentNet": "249467074",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-quote-250",
+            "eligible": true,
+            "netOut": "249466559",
+            "incumbentNet": "249466991",
+            "issuerFee": "124750"
+          },
+          {
+            "id": "sell-asset-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996083623",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-1000",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "996624326",
+            "issuerFee": "0"
+          }
+        ]
+      }
+    ],
+    "validationCandidates": [
+      {
+        "fee": 50,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498348230",
+            "incumbentNet": "498201633",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498348150",
+            "incumbentNet": "498472075",
+            "issuerFee": "25000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 100,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498323392",
+            "incumbentNet": "498201633",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498323312",
+            "incumbentNet": "498472075",
+            "issuerFee": "50000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 200,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498273717",
+            "incumbentNet": "498201633",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498273637",
+            "incumbentNet": "498472075",
+            "issuerFee": "100000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 350,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498199203",
+            "incumbentNet": "498201633",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498199123",
+            "incumbentNet": "498472075",
+            "issuerFee": "175000"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      },
+      {
+        "fee": 499,
+        "orders": [
+          {
+            "id": "sell-asset-500",
+            "eligible": true,
+            "netOut": "498125187",
+            "incumbentNet": "498201633",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-quote-500",
+            "eligible": true,
+            "netOut": "498125107",
+            "incumbentNet": "498472075",
+            "issuerFee": "249500"
+          },
+          {
+            "id": "sell-asset-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2487802313",
+            "issuerFee": "0"
+          },
+          {
+            "id": "sell-quote-2500",
+            "eligible": false,
+            "netOut": "0",
+            "incumbentNet": "2489152233",
+            "issuerFee": "0"
+          }
+        ]
+      }
+    ],
+    "comparedVenues": "Registered Uniswap V3 and V4 routes, incumbent splits and Aerodrome routes at the recorded block.",
+    "proceedsInFeeCurrency": true
+  }
+]

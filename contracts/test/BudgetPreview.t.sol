@@ -27,7 +27,8 @@ contract BudgetPreviewTest is MarketLifecycleTest {
         key.currency1 = Currency.wrap(address(asset) < address(quote) ? address(quote) : address(asset));
         id = PoolId.unwrap(key.toId());
         vault = new IssuerVault(manager, issuer, registry, key, -6000, 6000, uint128(type(int128).max), 1, 1);
-        hook.registerPool(key, address(vault), budget, uint64(block.timestamp + 30 days), 500, 20_000);
+        uint24 fee = uint24(vm.envOr("DAIBOON_PREVIEW_FEE", uint256(3000)));
+        hook.registerPool(key, address(vault), budget, uint64(block.timestamp + 30 days), fee, fee);
         escrow = new ServiceEscrow(issuer, address(quote));
         asset.mint(issuer, a);
         quote.mint(issuer, q + UNIT);
@@ -48,7 +49,7 @@ contract BudgetPreviewTest is MarketLifecycleTest {
         vault.acceptOperator();
         vm.stopPrank();
         vm.prank(issuer);
-        vault.launch(uint160(1 << 96), 3000);
+        vault.launch(uint160(1 << 96), fee);
         uint256 perSide = (a < q ? a : q) * bps / 10_000;
         uint256 liquidity = FullMath.mulDiv(perSide, 1 << 96, (1 << 96) - TickMath.getSqrtPriceAtTick(-6000));
         // Leave a liquidity unit for rounding at the symmetric upper tick.

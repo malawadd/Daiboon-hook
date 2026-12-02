@@ -6,6 +6,7 @@
   import Pairs from './Pairs.svelte';
   import Workflow from './Workflow.svelte';
   import BudgetPreview from './BudgetPreview.svelte';
+  import FeeTerms from './FeeTerms.svelte';
   import {
     api,
     apiUrl,
@@ -379,7 +380,7 @@
   <div class="d-split">
     <div class="d-stack">
       {#if next && !next.offer_id}<section class="d-panel">
-          <h2 id="commission-next-action" tabindex="-1">Next action</h2>
+          <h2 id="commission-next-action" data-tour="desk-issuer-workflow" tabindex="-1">Next action</h2>
           {@render actionControl(next, true)}
         </section>{/if}
       {#if record.status === 'awaiting_acceptance' && record.pending_roles?.some((role) => role.startsWith('external_'))}
@@ -591,6 +592,8 @@
               ['Service escrow', `${amount(record.service.escrow_balance)} dUSD`],
               ['Refundable escrow', `${amount(record.service.refundable)} dUSD`],
               ['Remaining quote outflow', `${amount(record.market.policy?.remainingAllowance)} dUSD`],
+              ['Current LP fee', `${record.market.pool?.lpFee} ppm`],
+              ['Authorized fee range', `${record.market.policy?.minFee}–${record.market.policy?.maxFee} ppm`],
               ['Observed block', record.market.blockNumber],
             ]}
           />
@@ -685,6 +688,7 @@
           {#if mode === 'self-serve' || step === 0}
             <label>
               Market name<input
+                data-tour="desk-market-name"
                 bind:value={values.title}
                 required
                 minlength="2"
@@ -764,7 +768,8 @@
               />
             </label>
             <BudgetPreview asset={values.asset_inventory} quote={values.quote_inventory} deployBps={values.max_deploy_bps}
-              budget={values.flow_budget} apply={(limit) => values.flow_budget = limit} />
+              budget={values.flow_budget} fee={values.lp_fee_terms?.opening ?? 3000} apply={(limit) => values.flow_budget = limit} />
+            <FeeTerms terms={values.lp_fee_terms} setTerms={terms => values.lp_fee_terms = terms} />
             <a class="d-wide" href="/desk/trials?view=routing" target="_blank" rel="noreferrer">Compare historical fork fills before choosing a fee ↗</a>
             <a class="d-wide" href="/api/performance-terms-guide" download>Review optional liquidity bands and performance pay · operator guide</a>
           {/if}
@@ -824,6 +829,7 @@
               ['Service budget', `${values.service_budget} dUSD`],
               ['Service term', `${values.term_seconds} seconds`],
               ['LP fees', pretty(values.fee_rights)],
+              ['Opening LP fee', `${values.lp_fee_terms?.opening ?? 3000} ppm · permitted ${values.lp_fee_terms?.minimum ?? 500}–${values.lp_fee_terms?.maximum ?? 10000} ppm`],
               ['Exit rights', pretty(values.exit_right)],
             ]}
           />

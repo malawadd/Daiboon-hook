@@ -8,6 +8,7 @@
   ],
   "description": "Daiboon desktop workspace for issuer-funded Uniswap v4 markets",
   "scripts": {
+    "demo": "node scripts/desktop.mjs --meeting",
     "dev": "node scripts/desktop.mjs",
     "start": "node scripts/desktop.mjs --production",
     "dev:legacy": "python operator-desk/server.py",
@@ -21,6 +22,7 @@
     "test:role-journeys": "node --test --test-concurrency=1 web/test/role-journeys.test.mjs web/test/safe-conversion.test.mjs",
     "test:chain": "node --test chain-adapter/standard.test.mjs",
     "test:adoption": "python adoption/verify.py",
+    "test:mandate-options": "node --test commissioning-runtime/mandate-options.test.mjs commissioning-runtime/split-order.test.mjs web/test/supplier-fee.test.mjs && node tests/adoption/mandate-options/ethereum/verify.mjs --incumbent-splits && node tests/adoption/mandate-options/ethereum/verify-cross-venue.mjs && node tests/adoption/mandate-options/sequence/verify.mjs && node tests/adoption/mandate-options/base/verify.mjs && node tests/adoption/mandate-options/base/verify-aerodrome.mjs && node tests/adoption/mandate-options/base/verify-diagnostic.mjs && node tests/adoption/mandate-options/fee-examples.mjs",
     "test:treasury-breadth": "node tests/adoption/treasury-breadth/verify.mjs && node tests/adoption/treasury-breadth/native-verify.mjs --match-common && node tests/adoption/treasury-breadth/diverse-verify.mjs --compare && node tests/adoption/treasury-breadth/stock-verify.mjs && node tests/adoption/treasury-breadth/scores.mjs",
     "test:hook-cost": "node tests/adoption/hook-cost/eth-verify.mjs --brief tests/adoption/hook-cost/evidence/eth-fluence.json tests/adoption/hook-cost/evidence/eth-vitadao.json && node tests/adoption/hook-cost/base/verify.mjs && node tests/adoption/hook-cost/base/verify.mjs --fee-cut && node tests/adoption/hook-cost/base/verify-sdk-choice.mjs && node tests/adoption/hook-cost/verify-ranges.mjs",
     "test:holder-service": "node tests/adoption/holder-service/execution.mjs",

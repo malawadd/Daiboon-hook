@@ -48,14 +48,16 @@ def json_write(path, value):
 
 
 class Trial:
-    def __init__(self, root, node, commissions, request, conflict):
+    def __init__(self, root, node, commissions, request, conflict, *, cap=False):
         self.root = root
         self.node = node
         self.commissions = commissions
         self.conflict = conflict
+        self.token_prefix = 'execution-cap-sale' if cap else 'execution'
         self.workflow = commissions.create(request(
-            token='execution-holder-v1-create', title='Registered holder service trial', issuer='issuer',
-            trade_size=INPUT, flow_budget='2000000000',
+            token='execution-cap-sale-create' if cap else 'execution-holder-v1-create',
+            title='Cap sale trial' if cap else 'Registered holder service trial', issuer='issuer',
+            trade_size=INPUT, flow_budget='10000000' if cap else '2000000000',
         ))
         self.id = self.workflow['id']
         self.actions = []
@@ -66,7 +68,7 @@ class Trial:
 
     def act(self, action, role, **extra):
         current = self.commissions.get(self.id, history=False)
-        body = dict(token=f'execution-{current["revision"]}-{action}-{role}', revision=current['revision'],
+        body = dict(token=f'{self.token_prefix}-{current["revision"]}-{action}-{role}', revision=current['revision'],
                     role=role, action=action, **extra)
         result = self.commissions.act(self.id, body)
         market = result['market']
@@ -259,6 +261,85 @@ class Trial:
                            'finalUnpaidRaw': final['service']['unpaid']},
                 'http': self.actions}
 
+    def cap_sale(self, origin):
+        self.origin = origin
+        self.act('operate', 'operator')
+        holder = Customer(self, 'cap-holder')
+        holder.trade('cap-entry', 'buy', '125000000', '120000000')
+        quote_body = dict(id=self.id, direction='asset_to_quote', amount='250000000')
+
+        def preview(label, body):
+            before = self.head()
+            result = self.http(label, '/api/trader-quote', body)
+            assert self.head() == before
+            assert result['status'] == 'refused' and result['code'] == 'OUTFLOW_LIMIT', result
+            option = result['cap_option']
+            assert option['block_hash'] == before['hash']
+            assert int(option['amount']) + int(option['unfilled_amount']) == int(body['amount'])
+            assert 0 < int(option['amount_out']) <= int(option['remaining_outflow'])
+            return option
+
+        def terms(body, option, amount, minimum):
+            return {**body, 'amount': amount, 'requested_amount': body['amount'],
+                    'source_block_hash': option['block_hash'], 'minimum_out': minimum}
+
+        desk = preview('desk-cap-preview', quote_body)
+        assert not desk['requires_approval']
+        original_minimum = '249500000'
+        priced_body = {**quote_body, 'original_minimum_out': original_minimum}
+        priced = preview('desk-cap-rate-preview', priced_body)
+        assert 0 < int(priced['amount']) < int(desk['amount']), (desk, priced)
+        proportional = (int(original_minimum) * int(priced['amount']) + int(quote_body['amount']) - 1) // int(quote_body['amount'])
+        assert priced['minimum_out'] == str(proportional) and int(priced['amount_out']) >= proportional
+        invalid = terms(priced_body, priced, priced['amount'], str(proportional - 1))
+        assert self.http('desk-cap-original-floor-immutable', '/api/trader-quote', invalid)['code'] == 'BELOW_ORIGINAL_RATE'
+        authorized = self.http('desk-cap-rate-ticket', '/api/trader-quote', terms(priced_body, priced, priced['amount'], str(proportional)))
+        assert authorized['status'] == 'quoted' and authorized['cap_authorization']['original_minimum_out'] == original_minimum
+        too_large = terms(quote_body, desk, str(int(desk['amount']) + 1), '1')
+        assert self.http('desk-cap-probe-next-unit', '/api/trader-quote', too_large)['code'] == 'OUTFLOW_LIMIT'
+        reduced = terms(quote_body, desk, str(int(desk['amount']) // 2), '60000000')
+        ticket = self.http('desk-cap-ticket', '/api/trader-quote', reduced)
+        assert ticket['status'] == 'quoted', ticket
+        assert ticket['cap_authorization']['requested_amount'] == quote_body['amount']
+        order = dict(quote_id=ticket['id'], minimum_out=reduced['minimum_out'])
+        before = self.head()
+        self.http('desk-cap-floor-change', '/api/trader-order', {**order, 'minimum_out': '1'}, status=409)
+        assert self.head() == before
+        settled = self.http('desk-cap-settle', '/api/trader-order', order)
+        assert settled['status'] == 'filled' and settled['input_debited'] == reduced['amount']
+        assert settled['cap_authorization'] == ticket['cap_authorization']
+        after = self.head()
+        assert self.http('desk-cap-retry', '/api/trader-order', order) == settled
+        assert self.head() == after
+
+        wallet_sale = {**quote_body, 'amount': '100000000', 'original_minimum_out': '95000000'}
+        personal = {**wallet_sale, 'wallet': holder.address}
+        before = self.state(holder.address)
+        option = preview('wallet-cap-preview', personal)
+        assert option['requires_approval'] and self.state(holder.address) == before
+        order = terms(wallet_sale, option, option['amount'], str(int(option['amount_out']) - 10))
+        excessive = {**order, 'minimum_out': str(int(option['amount_out']) + 1)}
+        holder.call('wallet-cap-high-floor', 'prepare', excessive, status=400)
+        assert self.state(holder.address) == before
+        approval = holder.call('wallet-cap-approve', 'prepare', order)
+        assert approval['step'] == 'approve' and approval['amount'] == option['amount']
+        assert approval['cap_authorization']['minimum_out'] == order['minimum_out']
+        assert approval['cap_authorization']['original_minimum_out'] == wallet_sale['original_minimum_out']
+        holder.mine('wallet-cap-approved', holder.sign('wallet-cap', approval, 'approve', 'sell', order['amount'], order['minimum_out']))
+        holder.call('wallet-cap-stale', 'prepare', order, status=409)
+        fresh = preview('wallet-cap-refresh', personal)
+        assert not fresh['requires_approval'] and fresh['amount'] == option['amount']
+        order['source_block_hash'] = fresh['block_hash']
+        prepared = holder.call('wallet-cap-prepare', 'prepare', order)
+        signed = holder.sign('wallet-cap', prepared, 'swap', 'sell', order['amount'], order['minimum_out'])
+        receipt = holder.mine('wallet-cap-settle', signed)['submitted']
+        assert receipt['input_debited'] == order['amount'] and receipt['output_credited'] == fresh['amount_out']
+        assert receipt['cap_authorization'] == prepared['cap_authorization']
+        assert int(before['balancesRaw']['asset']) - int(self.state(holder.address)['balancesRaw']['asset']) == int(order['amount'])
+        market = self.commissions.get(self.id, history=False)['market']
+        assert int(market['policy']['netOutflow']) <= 10000000
+        return {'desk': settled['cap_authorization'], 'wallet': receipt['cap_authorization']}
+
 
 class Customer:
     def __init__(self, trial, name):
@@ -355,7 +436,11 @@ def main():
         trial = Trial(args.scratch, node, desk.commission_service(), request, Conflict)
         trial.provision()
         with trader_listener(desk) as customer:
-            result = trial.run(customer.url.rsplit('/', 1)[0])
+            origin = customer.url.rsplit('/', 1)[0]
+            result = trial.run(origin)
+            cap_trial = Trial(args.scratch, node, desk.commission_service(), request, Conflict, cap=True)
+            cap_trial.provision()
+            result['capExecution'] = cap_trial.cap_sale(origin)
     result['releaseDigest'] = args.release.name
     result['registrationSha256'] = sha256((HERE / 'execution-registration.md').read_bytes()).hexdigest()
     json_write(args.output, result)

@@ -1,0 +1,1517 @@
+{
+  "schemaVersion": 1,
+  "chainId": 84532,
+  "mode": "live",
+  "status": "active",
+  "manager": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+  "explorer": "https://base-sepolia.blockscout.com",
+  "roles": {
+    "deployer": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+    "issuer": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+    "operator": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+    "standby": "0x91d8178f41d5F8FF7B7B53d23406F50B8C557013",
+    "trader": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f"
+  },
+  "configKey": "0x0616d692639df0d9e22ef2e437162be4b3e39620097a79736321fcd0ebe6ab38",
+  "contracts": {
+    "manager": {
+      "artifact": "PoolManager",
+      "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+      "codeHash": "0x03c45db6d09b14da7c1f7239a5a49697f976d395277e6d2acb6fbed3f9e0249f"
+    },
+    "registry": {
+      "artifact": "OperatorRegistry",
+      "address": "0x868530c2f383c681E9c2b6D5683D1d932470F6e9",
+      "codeHash": "0xddec07058efe6a2954ee05bf79fd8092795e3576eb3e56490e1a3de942ef2fb6",
+      "blockNumber": 66396302,
+      "transactionHash": "0xd6bb641f3b89479e08560259d0cc3f8e96968cd656d9893a448a362b682c28cd"
+    },
+    "factory": {
+      "artifact": "HookFactory",
+      "address": "0xc339Cd930cFaa2aeef9003e24aD747cE8b4155EA",
+      "codeHash": "0x0523f1c5ca892d5f99ce68b62903b11ba14ce90d17f539ec55ede4649dd347dc",
+      "blockNumber": 66396318,
+      "transactionHash": "0xed64cbea0d7875ce497250e424849a43d30aea67000ff0250480cea4a2a67e03"
+    },
+    "quote": {
+      "artifact": "DemoERC20",
+      "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "codeHash": "0x6eca0ced54780b01a14645062c3ec35304b19ef95a364fe20eab78304c74ab30",
+      "blockNumber": 66396337,
+      "transactionHash": "0xf4e8fe1b00be12a107b52e6430de7d63888b17d7160ddd501ad763a97b538251"
+    },
+    "router": {
+      "artifact": "DemoSwapRouter",
+      "address": "0x2dFDa293daF2F4525E9e1Aba120321254E56844a",
+      "codeHash": "0x583de9c62064fe394e93a93aac44ab04f43621baebc263d09adf13d2b9529daf",
+      "blockNumber": 66396351,
+      "transactionHash": "0x03637bbd9b7028995b3cf49442185a70adf4639ebaae22aeeebc1dad049d9d07"
+    },
+    "lens": {
+      "artifact": "MarketLens",
+      "address": "0xdC1F0E1F29aAd2D9d42d823fBe0d30A1D2B50ab2",
+      "codeHash": "0x8ab9bb4170b2705877a2ce90c00b349de1cbe861e7dfa65879bd95a6cdc7b1ea",
+      "blockNumber": 66396364,
+      "transactionHash": "0x98e6bcad35b51fd6a49a4301e423a9c59c6f13ade12d620cf4da685b129d3ec7"
+    },
+    "issuerFactory": {
+      "artifact": "IssuerMarketFactory",
+      "address": "0x0A773f0901BcA74d1CB59871658f1e701D063BDF",
+      "codeHash": "0x34ea2003d151a2e4c5eb505c985e04a6c69c243ded73634ee86375a04057c92c",
+      "blockNumber": 66397895,
+      "transactionHash": "0xfaede0f2ba7fc5105a7e3b86d8038b7984c75b6792d049cba4605df7c6c55004",
+      "vaultDeployer": "0x35a36d2Ce0572D846106e94aCF85b5d82b160079",
+      "vaultDeployerCodeHash": "0x1b37f090c63eea18fb7b524291d64d25dda2da33c37ae5005b115435d1457438"
+    }
+  },
+  "markets": [
+    {
+      "id": "base-sepolia-demo",
+      "name": "Daiboon Commissioned Asset",
+      "symbol": "dBA",
+      "quoteSymbol": "dUSD",
+      "issuer": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "quote": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "assetDecimals": 6,
+      "quoteDecimals": 6,
+      "config": {
+        "name": "Daiboon Commissioned Asset",
+        "symbol": "dBA",
+        "assetInventory": "100000000000",
+        "quoteInventory": "100000000000",
+        "serviceBudget": "3000000000",
+        "flowBudget": "20000000000",
+        "minTick": -12000,
+        "maxTick": 12000,
+        "lower": -1200,
+        "upper": 1200,
+        "minFee": 2500,
+        "maxFee": 3500,
+        "initialFee": 3000,
+        "sqrtPriceX96": "79228162514264337593543950336",
+        "serviceSeconds": 2419200
+      },
+      "contracts": {
+        "asset": {
+          "artifact": "LaunchAsset",
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "codeHash": "0x05dc2bb5fc860da4eeeead86392591cb2e34119916ab87fc6cea9771e6817308",
+          "blockNumber": 66396423,
+          "transactionHash": "0xa5c7a1f9ee28a25ce6cdb22474246518451f59a5677133e005f57ffb226c690d"
+        },
+        "hook": {
+          "artifact": "MandateHook",
+          "address": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+          "codeHash": "0x4596dbf71b6a23fc2293043da83b9ac0c558fcc7c5fe0775a4451bbcf6c455fb",
+          "blockNumber": 66396450,
+          "transactionHash": "0xece596ce79f0c4196542134e14d5052abcd79407fa791118b59298272651f597"
+        },
+        "vault": {
+          "artifact": "IssuerVault",
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "codeHash": "0x3f37e686519246e37851c21f904d580b8d978870db6f330fb627a80939da14f1",
+          "blockNumber": 66396466,
+          "transactionHash": "0x92410264cec0ce880e99a388dbdbb406121fac6ff7203aeac296715ddd99810f"
+        },
+        "escrow": {
+          "artifact": "ServiceEscrow",
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "codeHash": "0x097d46d3117bd2036c967898872ed9216f90cc5723544066e7d9ef0077677242",
+          "blockNumber": 66396486,
+          "transactionHash": "0x800b20476d3346ac0582871eb5dc46594107a0b54f1a0cb0aeabab234f94f077"
+        }
+      },
+      "protected": true,
+      "testAsset": true,
+      "testQuote": true,
+      "asset": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+      "hook": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+      "poolKey": [
+        "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+        "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+        8388608,
+        60,
+        "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0"
+      ],
+      "poolId": "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+      "vault": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "escrow": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "terms": {
+        "start": 1796201343,
+        "end": 1798620543,
+        "primaryAgreementId": "0",
+        "standbyAgreementId": "1",
+        "returnOffer": {
+          "id": "2",
+          "start": 1796201520,
+          "end": 1798620543,
+          "total": "600000000"
+        }
+      },
+      "handoverEvidence": {
+        "transactionHash": "0xe307fd018a1ffd791590b077c9329b92090b616887cc289bce9b450864bff78c",
+        "previousOperator": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+        "activeOperator": "0x91d8178f41d5F8FF7B7B53d23406F50B8C557013",
+        "poolId": "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+        "netOutflowBefore": "-35899",
+        "netOutflowAfter": "-35899"
+      },
+      "nextStandbyStart": 1796201520,
+      "activeLiquidityAtDeployment": "1373799954895"
+    }
+  ],
+  "receipts": [
+    {
+      "label": "Fund issuer with Base Sepolia ETH",
+      "role": "deployer",
+      "transactionHash": "0x1e49b8a5a772bb6f36c81657c936429dfeba2d3d56d45871edbf3c3c72007712",
+      "blockNumber": 66396240,
+      "blockHash": "0x860a77de0d8f9cd0a26e482c928cf44c8d913203f1ecd9cf74dd1284043efc4d",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "21000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "197170328069",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x1e49b8a5a772bb6f36c81657c936429dfeba2d3d56d45871edbf3c3c72007712",
+      "logs": [],
+      "nativeValue": "2500000000000000"
+    },
+    {
+      "label": "Fund operator with Base Sepolia ETH",
+      "role": "deployer",
+      "transactionHash": "0x683652455173c4e8296d0604c3bfb1c01b82bfc2af6a92abdba0e66215527266",
+      "blockNumber": 66396252,
+      "blockHash": "0x6e7080ed827dbc1b43fab64d88a79e9263d8183de74c23280fe37e7e2a154be0",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "21000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "210897567909",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x683652455173c4e8296d0604c3bfb1c01b82bfc2af6a92abdba0e66215527266",
+      "logs": [],
+      "nativeValue": "2500000000000000"
+    },
+    {
+      "label": "Fund standby with Base Sepolia ETH",
+      "role": "deployer",
+      "transactionHash": "0x743885157fc63ec14d4b4c0e9626d8085e44cdae2a08228a5c2ec191ec3da5ee",
+      "blockNumber": 66396267,
+      "blockHash": "0x6d7d64f98287b78fc9062bbbb986d35beda8e69cd47636f365e7de4850ead7e8",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": "0x91d8178f41d5F8FF7B7B53d23406F50B8C557013",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "21000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "210897567909",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x743885157fc63ec14d4b4c0e9626d8085e44cdae2a08228a5c2ec191ec3da5ee",
+      "logs": [],
+      "nativeValue": "2500000000000000"
+    },
+    {
+      "label": "Fund trader with Base Sepolia ETH",
+      "role": "deployer",
+      "transactionHash": "0x94bc0bc0e7d8fac4e1db22bfee5498c3142da9282df52d1427ba4d96da035993",
+      "blockNumber": 66396282,
+      "blockHash": "0x2bb6e38a6ec6f40c298bcca614eda945f1259fd371c144dd285c3a69194f7829",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "21000",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "210897567909",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x94bc0bc0e7d8fac4e1db22bfee5498c3142da9282df52d1427ba4d96da035993",
+      "logs": [],
+      "nativeValue": "2500000000000000"
+    },
+    {
+      "label": "Deploy registry",
+      "role": "deployer",
+      "transactionHash": "0xd6bb641f3b89479e08560259d0cc3f8e96968cd656d9893a448a362b682c28cd",
+      "blockNumber": 66396302,
+      "blockHash": "0x36821f40ea97acf8c9a8ca4ee9749d15204389c243519e93088c75a54bed037d",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": null,
+      "contractAddress": "0x868530c2f383c681E9c2b6D5683D1d932470F6e9",
+      "status": 1,
+      "gasUsed": "147250",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "903798620530",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xd6bb641f3b89479e08560259d0cc3f8e96968cd656d9893a448a362b682c28cd",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy factory",
+      "role": "deployer",
+      "transactionHash": "0xed64cbea0d7875ce497250e424849a43d30aea67000ff0250480cea4a2a67e03",
+      "blockNumber": 66396318,
+      "blockHash": "0x9c091aaa530ccf6e08b9f05540a79a9d156d184b97416ca73e9b10d5d29a4f30",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": null,
+      "contractAddress": "0xc339Cd930cFaa2aeef9003e24aD747cE8b4155EA",
+      "status": 1,
+      "gasUsed": "118715",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "593281285395",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xed64cbea0d7875ce497250e424849a43d30aea67000ff0250480cea4a2a67e03",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy quote",
+      "role": "deployer",
+      "transactionHash": "0xf4e8fe1b00be12a107b52e6430de7d63888b17d7160ddd501ad763a97b538251",
+      "blockNumber": 66396337,
+      "blockHash": "0xdbf76ce3820fad4d355fa4a20fada91bcfa250149e78613c7f0f0b59bcae0d46",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": null,
+      "contractAddress": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "status": 1,
+      "gasUsed": "462691",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "3283268536959",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xf4e8fe1b00be12a107b52e6430de7d63888b17d7160ddd501ad763a97b538251",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy router",
+      "role": "deployer",
+      "transactionHash": "0x03637bbd9b7028995b3cf49442185a70adf4639ebaae22aeeebc1dad049d9d07",
+      "blockNumber": 66396351,
+      "blockHash": "0x8a57163e7f0c44ae0c79c4172d9e6b2355a5a3be8d8236a41fea12689acb71d8",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": null,
+      "contractAddress": "0x2dFDa293daF2F4525E9e1Aba120321254E56844a",
+      "status": 1,
+      "gasUsed": "574475",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "3462949916279",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x03637bbd9b7028995b3cf49442185a70adf4639ebaae22aeeebc1dad049d9d07",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy lens",
+      "role": "deployer",
+      "transactionHash": "0x98e6bcad35b51fd6a49a4301e423a9c59c6f13ade12d620cf4da685b129d3ec7",
+      "blockNumber": 66396364,
+      "blockHash": "0x80daa9221d0779512446468e7580f05dfc10b3ce0745fba6fcbdf77c328bca25",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": null,
+      "contractAddress": "0xdC1F0E1F29aAd2D9d42d823fBe0d30A1D2B50ab2",
+      "status": 1,
+      "gasUsed": "538862",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "3489455777699",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x98e6bcad35b51fd6a49a4301e423a9c59c6f13ade12d620cf4da685b129d3ec7",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Approve registry operator",
+      "role": "deployer",
+      "transactionHash": "0x72044eb5de6e27fbdfe13b81f4d5302d6d9208e7459915858b47109f65d16c68",
+      "blockNumber": 66396390,
+      "blockHash": "0x9f5b53fb6710d6555365b4205897db2910fb1c07497432b3fb28d5d0057ec01f",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": "0x868530c2f383c681E9c2b6D5683D1d932470F6e9",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45490",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "215682500068",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x72044eb5de6e27fbdfe13b81f4d5302d6d9208e7459915858b47109f65d16c68",
+      "logs": [
+        {
+          "address": "0x868530c2f383c681E9c2b6D5683D1d932470F6e9",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "topics": [
+            "0xdb5598d3123cb9e3dff060521ffda3b5680064f4438b7cc10f4cbce6fff281c2",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 3
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Approve registry standby",
+      "role": "deployer",
+      "transactionHash": "0x50f46e744e3ce70aa4323bcaa23d9f33eed64f7e4f03db9d401f3cd1bbe701d1",
+      "blockNumber": 66396405,
+      "blockHash": "0x199dcf4968874680c01f63b628f6cca459d00b5520440c8fe46e3b7eb7bddd0a",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": "0x868530c2f383c681E9c2b6D5683D1d932470F6e9",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45490",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "215682500068",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x50f46e744e3ce70aa4323bcaa23d9f33eed64f7e4f03db9d401f3cd1bbe701d1",
+      "logs": [
+        {
+          "address": "0x868530c2f383c681E9c2b6D5683D1d932470F6e9",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "topics": [
+            "0xdb5598d3123cb9e3dff060521ffda3b5680064f4438b7cc10f4cbce6fff281c2",
+            "0x00000000000000000000000091d8178f41d5f8ff7b7b53d23406f50b8c557013"
+          ],
+          "logIndex": 25
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy asset",
+      "role": "issuer",
+      "transactionHash": "0xa5c7a1f9ee28a25ce6cdb22474246518451f59a5677133e005f57ffb226c690d",
+      "blockNumber": 66396423,
+      "blockHash": "0xb375ffd7116d3972c10378532eb29210b49885eb49eb720faacf7679ada3fbd4",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": null,
+      "contractAddress": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+      "status": 1,
+      "gasUsed": "457378",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "3427771611208",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xa5c7a1f9ee28a25ce6cdb22474246518451f59a5677133e005f57ffb226c690d",
+      "logs": [
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x0000000000000000000000000000000000000000000000000000005d21dba000",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy permission-mined V14 hook",
+      "role": "issuer",
+      "transactionHash": "0xece596ce79f0c4196542134e14d5052abcd79407fa791118b59298272651f597",
+      "blockNumber": 66396450,
+      "blockHash": "0x71cb27945ed35b9346e5683dcd1fc6a162156693344c3cf83b9f663e00655d84",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xc339Cd930cFaa2aeef9003e24aD747cE8b4155EA",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "1455916",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "8225052722673",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xece596ce79f0c4196542134e14d5052abcd79407fa791118b59298272651f597",
+      "logs": [
+        {
+          "address": "0xc339Cd930cFaa2aeef9003e24aD747cE8b4155EA",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000003ff2",
+          "topics": [
+            "0x94bfd9af14ef450884c8a7ddb5734e2e1e14e70a1c84f0801cc5a29e34d26428",
+            "0x000000000000000000000000ad5b0fead9b92d9dd5752cd56061128f70782ac0"
+          ],
+          "logIndex": 21
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy vault",
+      "role": "issuer",
+      "transactionHash": "0x92410264cec0ce880e99a388dbdbb406121fac6ff7203aeac296715ddd99810f",
+      "blockNumber": 66396466,
+      "blockHash": "0xa56d0890cfa92228637c075a56e3a406d78458dff0b1a282a83d77dad074d73b",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": null,
+      "contractAddress": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "status": 1,
+      "gasUsed": "3722069",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "18404396785511",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x92410264cec0ce880e99a388dbdbb406121fac6ff7203aeac296715ddd99810f",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy escrow",
+      "role": "issuer",
+      "transactionHash": "0x800b20476d3346ac0582871eb5dc46594107a0b54f1a0cb0aeabab234f94f077",
+      "blockNumber": 66396486,
+      "blockHash": "0xa554e3d7a30519c1031b8df9a781afd454601e7b8d8817ada1d7db410df84e04",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": null,
+      "contractAddress": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "status": 1,
+      "gasUsed": "1064086",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "6290226768211",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x800b20476d3346ac0582871eb5dc46594107a0b54f1a0cb0aeabab234f94f077",
+      "logs": [],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Mint disposable issuer quote inventory and escrow funding",
+      "role": "issuer",
+      "transactionHash": "0x338e5fcc3006e967f897cae8e477c4bfed9aa1ee665e565b0964ac026da46cce",
+      "blockNumber": 66396504,
+      "blockHash": "0xffa427a1eb6285cc7cc1af17681abe67ec9a9651b23a2011021f960de78c9a7d",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "68128",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "223064220541",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x338e5fcc3006e967f897cae8e477c4bfed9aa1ee665e565b0964ac026da46cce",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x00000000000000000000000000000000000000000000000000000017fb474600",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976"
+          ],
+          "logIndex": 9
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Mint disposable trader quote",
+      "role": "trader",
+      "transactionHash": "0x16aa685a6baff726a3e2f5143290656672847ebb9734624c99e041d8768beae3",
+      "blockNumber": 66396519,
+      "blockHash": "0x758cbb63650c71a51905ae9cc1fdd9a551c5d181fdea63b48797a51129920686",
+      "from": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f",
+      "to": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "51028",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "223064220541",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x16aa685a6baff726a3e2f5143290656672847ebb9734624c99e041d8768beae3",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x00000000000000000000000000000000000000000000000000000002540be400",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Allocate finite demonstration asset to trader",
+      "role": "issuer",
+      "transactionHash": "0x117d85f8e121711d89b55d4110d5e0acdfc7c20879f9fd781a6840c9da942f86",
+      "blockNumber": 66396530,
+      "blockHash": "0x3f9a3feee1832a5af84d57a8e861176fa8e996e649588d6ea17156ff289f6ada",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "51201",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "223064220541",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x117d85f8e121711d89b55d4110d5e0acdfc7c20879f9fd781a6840c9da942f86",
+      "logs": [
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x000000000000000000000000000000000000000000000000000000012a05f200",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f"
+          ],
+          "logIndex": 7
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Approve asset inventory",
+      "role": "issuer",
+      "transactionHash": "0x8e4b2d08a74b5b5bf5afe89278b8d159e0465d7762bc29de3d2b02663efbf553",
+      "blockNumber": 66396543,
+      "blockHash": "0xc9f906271ceee026b39ab0664e305a4cdae06e970311534d01350328d4fc9be0",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45901",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "225580514952",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x8e4b2d08a74b5b5bf5afe89278b8d159e0465d7762bc29de3d2b02663efbf553",
+      "logs": [
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x000000000000000000000000000000000000000000000000000000174876e800",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 24
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Fund asset inventory",
+      "role": "issuer",
+      "transactionHash": "0xcfe198a203388298ccb03cf3b71f3969a7b9eb280943dfe7c52f27e4c966f641",
+      "blockNumber": 66396556,
+      "blockHash": "0xddced92ee5f2058bcd8f761ae521d2f588ca5dc6d3fbcaa0d40bef365a85e85b",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "71227",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "225580514952",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xcfe198a203388298ccb03cf3b71f3969a7b9eb280943dfe7c52f27e4c966f641",
+      "logs": [
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x000000000000000000000000000000000000000000000000000000174876e800",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 3
+        },
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x000000000000000000000000000000000000000000000000000000174876e800",
+          "topics": [
+            "0x3b5083eec1a1116c56de5d6841cff8efc6a0aec9850e836ec509d6ce024ea561",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x000000000000000000000000af522f197ce29fdc5793e3971c1d70a3445a15cd"
+          ],
+          "logIndex": 4
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Approve quote inventory",
+      "role": "issuer",
+      "transactionHash": "0xf77892e0700b4a144cbab634e1743502457ce2e8cd61d09eaada5a04c6bb1a23",
+      "blockNumber": 66396567,
+      "blockHash": "0xd25e4a8ca2b520449c5025099fe14132371c2a8e4a827a7f1b32ba5c1385ea5d",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45901",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "225580514952",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xf77892e0700b4a144cbab634e1743502457ce2e8cd61d09eaada5a04c6bb1a23",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x000000000000000000000000000000000000000000000000000000174876e800",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 13
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Fund quote inventory",
+      "role": "issuer",
+      "transactionHash": "0x306ce2494e7a0a2b24484cddfb4381c404e9ac8857e3fd14bb79b253c0cfd2e1",
+      "blockNumber": 66396583,
+      "blockHash": "0xb3332cb302a2d56010d01aa98112e1bd7a8ca50439016a546b8e58dd29e61416",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "72999",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "225580514952",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x306ce2494e7a0a2b24484cddfb4381c404e9ac8857e3fd14bb79b253c0cfd2e1",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x000000000000000000000000000000000000000000000000000000174876e800",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 0
+        },
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x000000000000000000000000000000000000000000000000000000174876e800",
+          "topics": [
+            "0x3b5083eec1a1116c56de5d6841cff8efc6a0aec9850e836ec509d6ce024ea561",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x000000000000000000000000b2681301d88fc524f7533e496e82aa05bec77f11"
+          ],
+          "logIndex": 1
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Approve separate service escrow",
+      "role": "issuer",
+      "transactionHash": "0x0d7525d41392c809502c329e20ad899e2cfcb8a3c36108ca35085ce5158aaf6c",
+      "blockNumber": 66396595,
+      "blockHash": "0xd4e505ffc7709892b26588631de4720ee70468e9a2fcaf16f150cba9150d402f",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45901",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "225580514952",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x0d7525d41392c809502c329e20ad899e2cfcb8a3c36108ca35085ce5158aaf6c",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x00000000000000000000000000000000000000000000000000000000b2d05e00",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000010bba39167f0735ca704d416393e8e97cdb03ec8"
+          ],
+          "logIndex": 32
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Fund separate service escrow",
+      "role": "issuer",
+      "transactionHash": "0x49f573eb83ed345da6494c4b23a65a38fad3bb02b44621d0f0009b01c4a65781",
+      "blockNumber": 66396612,
+      "blockHash": "0x16e95435c4da12906fe1f85f00551c3d3f7e1e8c08459d991d6084b4593c8e12",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "68321",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "244007550336",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x49f573eb83ed345da6494c4b23a65a38fad3bb02b44621d0f0009b01c4a65781",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x00000000000000000000000000000000000000000000000000000000b2d05e00",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000010bba39167f0735ca704d416393e8e97cdb03ec8"
+          ],
+          "logIndex": 23
+        },
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x00000000000000000000000000000000000000000000000000000000b2d05e00",
+          "topics": [
+            "0xc4c14883ae9fd8e26d5d59e3485ed29fd126d781d7e498a4ca5c54c8268e4936"
+          ],
+          "logIndex": 24
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Register exact issuer policy and quote budget",
+      "role": "issuer",
+      "transactionHash": "0xf3c76b38550a6b9e45ac2cd02f4fd57a0715844d03d449df0f956f1f8437b799",
+      "blockNumber": 66396633,
+      "blockHash": "0x579281a9e887ef49f0411d5787c9110d307b354093bef7cc7bf69410669e432e",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "124670",
+      "effectiveGasPrice": "6000103",
+      "l1Fee": "420656572394",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xf3c76b38550a6b9e45ac2cd02f4fd57a0715844d03d449df0f956f1f8437b799",
+      "logs": [
+        {
+          "address": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+          "data": "0x00000000000000000000000000000000000000000000000000000004a817c800",
+          "topics": [
+            "0xff3eb063b0c0189ca50d893aa84caf6ad67be5fd90e6ce349ed1ea0c3826e010",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x000000000000000000000000c50dc7d0eea9e2e379579c3b0e84c986a70a8976",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 6
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Bind escrow controller to exact issuer vault",
+      "role": "issuer",
+      "transactionHash": "0x8b57de0b8b908c8e567c5e873afdddb2612956aafd4ef45705f7cc6c649d3752",
+      "blockNumber": 66396651,
+      "blockHash": "0x59cdb6259eab4b0aeee0c3d75eab0a29410a646ae8f20e4097e04ccd9cf68594",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "50168",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "244007550336",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x8b57de0b8b908c8e567c5e873afdddb2612956aafd4ef45705f7cc6c649d3752",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x",
+          "topics": [
+            "0x79f74fd5964b6943d8a1865abfb7f668c92fa3f32c0a2e3195da7d0946703ad7",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 29
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Reserve primary service retainer",
+      "role": "issuer",
+      "transactionHash": "0xe87920e0eca9d264ed337e35d5c96171f06fe38ad7a0d75365fd72d5a93cf267",
+      "blockNumber": 66396670,
+      "blockHash": "0x1b18d0c609109011cf9047dcec330672bbd58ddf50f1e55a009dc8acca7754b6",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "169945",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "319515603640",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xe87920e0eca9d264ed337e35d5c96171f06fe38ad7a0d75365fd72d5a93cf267",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x000000000000000000000000000000000000000000000000000000008f0d1800000000000000000000000000000000000000000000000000000000006b0fdb7f000000000000000000000000000000000000000000000000000000006b34c57f",
+          "topics": [
+            "0x480ca69fd68ab5c1bc182ab78fa8ece29522a666caeb319fafc7f8dd802b59d5",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Reserve independent standby availability retainer",
+      "role": "issuer",
+      "transactionHash": "0x776457702f3eb11f031b7ce185f523e40bc7843eb57712e4f113ddaef095cc01",
+      "blockNumber": 66396685,
+      "blockHash": "0xb3029c037323a34eab629e99e3dba9b6074dc1f87856bbf799ddaff3651b6371",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "135745",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "319515603640",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x776457702f3eb11f031b7ce185f523e40bc7843eb57712e4f113ddaef095cc01",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x0000000000000000000000000000000000000000000000000000000023c34600000000000000000000000000000000000000000000000000000000006b0fdb7f000000000000000000000000000000000000000000000000000000006b34c57f",
+          "topics": [
+            "0x480ca69fd68ab5c1bc182ab78fa8ece29522a666caeb319fafc7f8dd802b59d5",
+            "0x0000000000000000000000000000000000000000000000000000000000000001",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x00000000000000000000000091d8178f41d5f8ff7b7b53d23406f50b8c557013"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Configure exact primary service terms",
+      "role": "issuer",
+      "transactionHash": "0x00e34ad22ec7b21562f9956776709892ecb0a3ab1e705a2d91abfdc82f08223b",
+      "blockNumber": 66396706,
+      "blockHash": "0xa7bc3d6f998b41b7e3445fd6ffed9e5eba18109bd8118ecfb38f8c15f4385d5c",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "76667",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "238594224913",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x00e34ad22ec7b21562f9956776709892ecb0a3ab1e705a2d91abfdc82f08223b",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x",
+          "topics": [
+            "0x2cedc63f872a8da45e5dd66ccad83356819d4199719586ed750e603465bd2566",
+            "0x00000000000000000000000010bba39167f0735ca704d416393e8e97cdb03ec8",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "logIndex": 4
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Propose primary mandate",
+      "role": "issuer",
+      "transactionHash": "0x2fbcb2ecb2213dd957f6434d2cfb7a1a035e3a3bde1a60a96780054b390da674",
+      "blockNumber": 66396725,
+      "blockHash": "0x7beb9d92b5be52f257b6d71c814f1970b967b1c8c6678064f71f1036541adf47",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "108311",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "238594224913",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x2fbcb2ecb2213dd957f6434d2cfb7a1a035e3a3bde1a60a96780054b390da674",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "topics": [
+            "0x7045607d98bb38ea6583cdad057fa40f494777cc7ba302e54725266d18aad5cb",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Propose standby mandate",
+      "role": "issuer",
+      "transactionHash": "0xf78cfc05a2564e020d2c4c8e2028fac1a05bfd5174c44972841539973a76d63e",
+      "blockNumber": 66396746,
+      "blockHash": "0xfb8930df7ec319d91deb3a8c68e953030299cd66aa2a7897e103ca88b5e5f2d1",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "135488",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "238594224913",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xf78cfc05a2564e020d2c4c8e2028fac1a05bfd5174c44972841539973a76d63e",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x",
+          "topics": [
+            "0x0d1444efbfe04bed4ac037ef5ec2413425f9ba47a1958da20053e64f55cafcae",
+            "0x00000000000000000000000091d8178f41d5f8ff7b7b53d23406f50b8c557013"
+          ],
+          "logIndex": 5
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "operator accepts its prepaid agreement",
+      "role": "operator",
+      "transactionHash": "0x8862d69052e10419d73ff390854f6f4c7434e12f0e214fa429c7609a0845c579",
+      "blockNumber": 66396769,
+      "blockHash": "0xfd06ff4e1841139d1b0a0619cffd3c6f71f307f49caddb9d4d9b340e5a994414",
+      "from": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "41811",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "238594224913",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x8862d69052e10419d73ff390854f6f4c7434e12f0e214fa429c7609a0845c579",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x",
+          "topics": [
+            "0x8803fc454569835e33f189a26b5ffa0e12e0bbe753c5ecde5d0fe8c8aafb7e0f",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "operator accepts exact vault mandate",
+      "role": "operator",
+      "transactionHash": "0x37c219f54b3fb78434498052b1aeff1b98c2cb5efe7af57222c16dca0bd9eb19",
+      "blockNumber": 66396792,
+      "blockHash": "0x28383c4d1ce9ac30734bc65660a388523dc7a5798c70ba98fa1d7771af67af82",
+      "from": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "139835",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "246760097799",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x37c219f54b3fb78434498052b1aeff1b98c2cb5efe7af57222c16dca0bd9eb19",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "topics": [
+            "0xc3fdbaec5b09d7f0804132e80e2e1ac85a715eda18a8bb9d4a6c50742a1f415c",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 16
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "standby accepts its prepaid agreement",
+      "role": "standby",
+      "transactionHash": "0x418e7a6724c3a763d815de1f21188e5b07cccbd3cfc84236ea571d2e152a3e98",
+      "blockNumber": 66396810,
+      "blockHash": "0x6c4901054abd307bdeae09b003f25d0fd37c994af84e0eb26da70e78d71b5d30",
+      "from": "0x91d8178f41d5F8FF7B7B53d23406F50B8C557013",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "41820",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "246760097799",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x418e7a6724c3a763d815de1f21188e5b07cccbd3cfc84236ea571d2e152a3e98",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x",
+          "topics": [
+            "0x8803fc454569835e33f189a26b5ffa0e12e0bbe753c5ecde5d0fe8c8aafb7e0f",
+            "0x0000000000000000000000000000000000000000000000000000000000000001"
+          ],
+          "logIndex": 1
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "standby accepts exact vault mandate",
+      "role": "standby",
+      "transactionHash": "0xbc69db839a1a1e4b19e6a351c92ab882291f41d54c6e05d6cde17e68e8d7b106",
+      "blockNumber": 66396832,
+      "blockHash": "0x0b401bda0e949a83141e907fa391885a52a34dd0aea3c0d3715646078a5243cd",
+      "from": "0x91d8178f41d5F8FF7B7B53d23406F50B8C557013",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "95806",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "246760097799",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xbc69db839a1a1e4b19e6a351c92ab882291f41d54c6e05d6cde17e68e8d7b106",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x7c6aad7aa04d3481cc912bca33ef388fb165d4535f61855d48fc9c1041dddad3",
+          "topics": [
+            "0xf142a08d0cf80dadf7e566d3524ace4e76aa72004c4a91ea9597308bfb6c9f32",
+            "0x00000000000000000000000091d8178f41d5f8ff7b7b53d23406f50b8c557013"
+          ],
+          "logIndex": 0
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Issuer launches the canonical Uniswap v4 pool",
+      "role": "issuer",
+      "transactionHash": "0x3c14c87b82f8475746933670c3384e2d0a7241bbe81f74c199c214f0a4781848",
+      "blockNumber": 66397386,
+      "blockHash": "0x5456168337cf7e086b7a60360de33521a0a79ca9a1be8e7618cdd35526dc5bbb",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "151775",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "186416013123",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x3c14c87b82f8475746933670c3384e2d0a7241bbe81f74c199c214f0a4781848",
+      "logs": [
+        {
+          "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000000003c000000000000000000000000ad5b0fead9b92d9dd5752cd56061128f70782ac000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "topics": [
+            "0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x000000000000000000000000af522f197ce29fdc5793e3971c1d70a3445a15cd",
+            "0x000000000000000000000000b2681301d88fc524f7533e496e82aa05bec77f11"
+          ],
+          "logIndex": 10
+        },
+        {
+          "address": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000bb8",
+          "topics": [
+            "0x2ce0896bba13fc594fa30e41dedc3bb56ebd5b65df34262760240d5e8afe6194",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57"
+          ],
+          "logIndex": 11
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Primary places active concentrated liquidity",
+      "role": "operator",
+      "transactionHash": "0x93262cf0eefbd770d26349bc5a5c2992c5a82e1b51514b27a0bf3e7663d1a60f",
+      "blockNumber": 66397401,
+      "blockHash": "0x5ef045fbf6a110d794e2e8695a40e2dc82ff4d548731c235b97d7a705c09caff",
+      "from": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "496619",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "196622103426",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x93262cf0eefbd770d26349bc5a5c2992c5a82e1b51514b27a0bf3e7663d1a60f",
+      "logs": [
+        {
+          "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+          "data": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb5000000000000000000000000000000000000000000000000000000000000004b00000000000000000000000000000000000000000000000000000013fdcdbb9cf0000000000000000000000000000000000000000000000000000000000000000",
+          "topics": [
+            "0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058"
+          ],
+          "logIndex": 12
+        },
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x00000000000000000000000000000000000000000000000000000012a05f2000",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058",
+            "0x00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408"
+          ],
+          "logIndex": 13
+        },
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x00000000000000000000000000000000000000000000000000000012a05f2000",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000086e40beb5ef268d1dbe47a2b1ca9ad9807280058",
+            "0x00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408"
+          ],
+          "logIndex": 14
+        },
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb5000000000000000000000000000000000000000000000000000000000000004b00000000000000000000000000000000000000000000000000000013fdcdbb9cfffffffffffffffffffffffffffffffffffffffffffffffffffffffed5fa0e000ffffffffffffffffffffffffffffffffffffffffffffffffffffffed5fa0e000",
+          "topics": [
+            "0x4bd6e82268efa432226e584919154a7d2c2caa08659b5148de8971e740082274",
+            "0xc29cd3468b04d9d892c1720d046c9a8e6acd2c8da90296b3be133fb69f459f4c"
+          ],
+          "logIndex": 15
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Trader approves exact buy input",
+      "role": "trader",
+      "transactionHash": "0x5374308c0d01ae7fe32794bf3ef852f4ad53b683e1c13a463212d2c53b8539f7",
+      "blockNumber": 66397422,
+      "blockHash": "0xc86fc195b60ff6b1ed81f385ee414598f070ee732652e91330f23bd80db9751e",
+      "from": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f",
+      "to": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45889",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "186416013123",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x5374308c0d01ae7fe32794bf3ef852f4ad53b683e1c13a463212d2c53b8539f7",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b71b00",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f",
+            "0x0000000000000000000000002dfda293daf2f4525e9e1aba120321254e56844a"
+          ],
+          "logIndex": 2
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Trader settles buy through the V14 pool",
+      "role": "trader",
+      "transactionHash": "0x460616407021646345ef7e7d8699b4920afa3aab9997f49b6c79a19c8f255e88",
+      "blockNumber": 66397443,
+      "blockHash": "0x2953261dc68d9f507f9dd1b6c6c89595d2f0ae4edd1eee946bbd71117d6c5b20",
+      "from": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f",
+      "to": "0x2dFDa293daF2F4525E9e1Aba120321254E56844a",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "168841",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "336368787131",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x460616407021646345ef7e7d8699b4920afa3aab9997f49b6c79a19c8f255e88",
+      "logs": [
+        {
+          "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b68df7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff48e50000000000000000000000000000000000000000010000921b8b93369a155ef5410000000000000000000000000000000000000000000000000000013fdcdbb9cf00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bb8",
+          "topics": [
+            "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x0000000000000000000000002dfda293daf2f4525e9e1aba120321254e56844a"
+          ],
+          "logIndex": 83
+        },
+        {
+          "address": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+          "data": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffff48e5000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff48e500",
+          "topics": [
+            "0x37956af299e7b6b36f5247b3e34ef958b8b597dd187b70abd7a0b8be721ce4f1",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57"
+          ],
+          "logIndex": 84
+        },
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b68df7",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f"
+          ],
+          "logIndex": 85
+        },
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b71b00",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f",
+            "0x00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408"
+          ],
+          "logIndex": 86
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Trader approves exact sell input",
+      "role": "trader",
+      "transactionHash": "0xbc2b4c3cc1424b06e53e9b5a2d75091ed761425f51c3f0e7a11bff0e8585c859",
+      "blockNumber": 66397456,
+      "blockHash": "0x411257ba6b871a6b05175611b9ecf85b7f135b8c8a0b9e62292bea7231600784",
+      "from": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f",
+      "to": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "45889",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "180247068104",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xbc2b4c3cc1424b06e53e9b5a2d75091ed761425f51c3f0e7a11bff0e8585c859",
+      "logs": [
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b71b00",
+          "topics": [
+            "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f",
+            "0x0000000000000000000000002dfda293daf2f4525e9e1aba120321254e56844a"
+          ],
+          "logIndex": 1
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Trader settles sell through the V14 pool",
+      "role": "trader",
+      "transactionHash": "0x1720f0ad9de5b2e9ed448cb6c4323a7272f35145bded1edb802b2af0afb3140d",
+      "blockNumber": 66397478,
+      "blockHash": "0xbf02cfc7a1e91bbf6e5a5bb0a6376da186a7aa0638dc0e80bbe70b6347b7616f",
+      "from": "0x05631825ff9eC97C1B27a4b5fa7Ff2B29a45ea2f",
+      "to": "0x2dFDa293daF2F4525E9e1Aba120321254E56844a",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "159394",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "313752286260",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x1720f0ad9de5b2e9ed448cb6c4323a7272f35145bded1edb802b2af0afb3140d",
+      "logs": [
+        {
+          "address": "0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408",
+          "data": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffff48e5000000000000000000000000000000000000000000000000000000000000b68ec50000000000000000000000000000000000000000ffffffffad908c10cd869de30000000000000000000000000000000000000000000000000000013fdcdbb9cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000bb8",
+          "topics": [
+            "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x0000000000000000000000002dfda293daf2f4525e9e1aba120321254e56844a"
+          ],
+          "logIndex": 1
+        },
+        {
+          "address": "0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b68ec50000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff73c5",
+          "topics": [
+            "0x37956af299e7b6b36f5247b3e34ef958b8b597dd187b70abd7a0b8be721ce4f1",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57"
+          ],
+          "logIndex": 2
+        },
+        {
+          "address": "0xAf522F197CE29fDC5793E3971c1d70a3445A15cd",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b71b00",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f",
+            "0x00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408"
+          ],
+          "logIndex": 3
+        },
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000b68ec5",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000005e73354cfdd6745c338b50bcfdfa3aa6fa03408",
+            "0x00000000000000000000000005631825ff9ec97c1b27a4b5fa7ff2b29a45ea2f"
+          ],
+          "logIndex": 4
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Issuer activates funded standby on the unchanged pool",
+      "role": "issuer",
+      "transactionHash": "0xe307fd018a1ffd791590b077c9329b92090b616887cc289bce9b450864bff78c",
+      "blockNumber": 66397499,
+      "blockHash": "0x88bed770664214d6a6bf88c089f47bf64022758dc0235783c7aaafb4a0131143",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "133514",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "180247068104",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xe307fd018a1ffd791590b077c9329b92090b616887cc289bce9b450864bff78c",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x00000000000000000000000000000000000000000000000000000000000060e1000000000000000000000000000000000000000000000000000000008f0cb71f",
+          "topics": [
+            "0x85880e29de5e2bae8d4c8c1ff6f504e15a1ad0b94b8102feb034e4390ce26a75",
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "logIndex": 0
+        },
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000002",
+          "topics": [
+            "0xc3fdbaec5b09d7f0804132e80e2e1ac85a715eda18a8bb9d4a6c50742a1f415c",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169",
+            "0x00000000000000000000000091d8178f41d5f8ff7b7b53d23406f50b8c557013"
+          ],
+          "logIndex": 1
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Reserve new standby terms for the former primary",
+      "role": "issuer",
+      "transactionHash": "0x43f52c679878327a9c4265b6f6fe0da95979886445341ba490c43d16bffbb1e0",
+      "blockNumber": 66397517,
+      "blockHash": "0x71479d63741956dcf4223c884b4d82f97d3b3f974ed94afcadb3a44d3453b423",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "135745",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "261097091912",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x43f52c679878327a9c4265b6f6fe0da95979886445341ba490c43d16bffbb1e0",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x0000000000000000000000000000000000000000000000000000000023c34600000000000000000000000000000000000000000000000000000000006b0fdc30000000000000000000000000000000000000000000000000000000006b34c57f",
+          "topics": [
+            "0x480ca69fd68ab5c1bc182ab78fa8ece29522a666caeb319fafc7f8dd802b59d5",
+            "0x0000000000000000000000000000000000000000000000000000000000000002",
+            "0x2f96cb660fccab3c4fbc99f9c149dcb9833186fac80fe1b3cd02503902d08a57",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 3
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Propose former primary as the next standby",
+      "role": "issuer",
+      "transactionHash": "0x474352519086112142bf07b536a8cb600d12c5a0ad0c723eb58c2adfdc62a2cf",
+      "blockNumber": 66397538,
+      "blockHash": "0xc6bdaca860dd831595cac7140633304219ca426cdd4fc4a491417370bb8eed6b",
+      "from": "0xC50dc7d0eEa9E2E379579C3b0e84c986a70a8976",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "101288",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "194970942145",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x474352519086112142bf07b536a8cb600d12c5a0ad0c723eb58c2adfdc62a2cf",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x",
+          "topics": [
+            "0x0d1444efbfe04bed4ac037ef5ec2413425f9ba47a1958da20053e64f55cafcae",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 17
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Former primary accepts new standby compensation",
+      "role": "operator",
+      "transactionHash": "0xfc7b6b3480de95afbc68631a15d79371d06910a8e227410416024278b025ef48",
+      "blockNumber": 66397552,
+      "blockHash": "0x733929f4e09a443791f503738d53ba12bc6cfcc6ab71724f3166e0b5ba11d979",
+      "from": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "41820",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "194970942145",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xfc7b6b3480de95afbc68631a15d79371d06910a8e227410416024278b025ef48",
+      "logs": [
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x",
+          "topics": [
+            "0x8803fc454569835e33f189a26b5ffa0e12e0bbe753c5ecde5d0fe8c8aafb7e0f",
+            "0x0000000000000000000000000000000000000000000000000000000000000002"
+          ],
+          "logIndex": 6
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Former primary accepts new exact standby mandate",
+      "role": "operator",
+      "transactionHash": "0xdfbf69b6549a8e107d608793f6f3f93101e3a0b048e5382c92ccc3cb5a96eaed",
+      "blockNumber": 66397566,
+      "blockHash": "0x95e6d528292c32cd636f5d0ee3472c1b344738c8e5b565d11e3137051b35750a",
+      "from": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "to": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "95057",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "208545058082",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xdfbf69b6549a8e107d608793f6f3f93101e3a0b048e5382c92ccc3cb5a96eaed",
+      "logs": [
+        {
+          "address": "0x86e40beb5Ef268d1Dbe47A2b1cA9Ad9807280058",
+          "data": "0x679f27d89c0e7a9697bbc0c84454896b6625a5342afcb66ac413a0a91cc93917",
+          "topics": [
+            "0xf142a08d0cf80dadf7e566d3524ace4e76aa72004c4a91ea9597308bfb6c9f32",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 33
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Former primary claims earned service compensation",
+      "role": "operator",
+      "transactionHash": "0x62c521d3c84ee64c89ffb38f43f368104e65e8792f7818376e5526e85433bb64",
+      "blockNumber": 66397585,
+      "blockHash": "0x48eb232831d037bc4b24fa4dafe48683dc35e5b4a6d9d5d6cf43c4b99e217604",
+      "from": "0x8Cc6a394B6181E1cC20170eD2350314499334169",
+      "to": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+      "contractAddress": null,
+      "status": 1,
+      "gasUsed": "93210",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "208545058082",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0x62c521d3c84ee64c89ffb38f43f368104e65e8792f7818376e5526e85433bb64",
+      "logs": [
+        {
+          "address": "0xB2681301d88FC524F7533E496e82Aa05beC77F11",
+          "data": "0x00000000000000000000000000000000000000000000000000000000000060e1",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x00000000000000000000000010bba39167f0735ca704d416393e8e97cdb03ec8",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 6
+        },
+        {
+          "address": "0x10bBA39167F0735CA704d416393E8E97cDb03ec8",
+          "data": "0x00000000000000000000000000000000000000000000000000000000000060e1",
+          "topics": [
+            "0x4ec90e965519d92681267467f775ada5bd214aa92c0dc93d90a5e880ce9ed026",
+            "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "0x0000000000000000000000008cc6a394b6181e1cc20170ed2350314499334169"
+          ],
+          "logIndex": 7
+        }
+      ],
+      "nativeValue": "0"
+    },
+    {
+      "label": "Deploy standard independent issuer market factory",
+      "role": "deployer",
+      "transactionHash": "0xfaede0f2ba7fc5105a7e3b86d8038b7984c75b6792d049cba4605df7c6c55004",
+      "blockNumber": 66397895,
+      "blockHash": "0xc08af140716cf8be7adef0b52025ffef7ce49251dd0c646bdf913661e8b4bd99",
+      "from": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+      "to": null,
+      "contractAddress": "0x0A773f0901BcA74d1CB59871658f1e701D063BDF",
+      "status": 1,
+      "gasUsed": "6189785",
+      "effectiveGasPrice": "6000000",
+      "l1Fee": "32312862562943",
+      "explorerUrl": "https://base-sepolia.blockscout.com/tx/0xfaede0f2ba7fc5105a7e3b86d8038b7984c75b6792d049cba4605df7c6c55004",
+      "logs": [],
+      "nativeValue": "0"
+    }
+  ],
+  "anchorBlock": 66396224,
+  "anchorHash": "0x6cf949fa667329db25c9722bf284ba6729e7f4f6a4fd67e6c2fc64d9183e3a1b",
+  "completedAtBlock": 66397595,
+  "totalAuthorizedTestEthWei": "10198638685201765"
+}

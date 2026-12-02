@@ -84,7 +84,7 @@
 <header class="d-head">
   <div>
 
-    <h1>Operator directory</h1>
+    <h1 data-tour="desk-providers-title">Operator directory</h1>
     <p>See who signed each offer, who operated the market, and which wallet received service payments.</p>
   </div>
   <button class="d-secondary" onclick={load} disabled={busy}>Refresh</button>

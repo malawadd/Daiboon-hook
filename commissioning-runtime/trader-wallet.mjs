@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {bind,tx,marketState} from '../contracts/scripts/network.mjs';
 import {MIN_SQRT,MAX_SQRT} from '../contracts/scripts/evm.mjs';
 import {writeJSON} from './artifacts.mjs';
+import {capSaleQuote} from './cap-sale.mjs';
 
 const requireValue=(ok,text)=>{if(!ok)throw Error(text);};
 const unit=1000000n;
@@ -48,6 +49,15 @@ export async function customerAction(ctx,meta,req){
     requireValue(['quoteIn','quoteOut'].includes(req.direction),'Choose buy or sell.');
     const buy=req.direction==='quoteIn',input=buy?c.quote:c.asset,requested=amount(req.amount);
     requireValue(await input.balanceOf(address)>=requested,'Customer wallet has insufficient input tokens.');
+    let capAuthorization;
+    if(req.requestedAmount){
+      requireValue(!buy&&amount(req.requestedAmount)>requested&&amount(req.minimumOut)>0n,'Supply an exact reduced sale and your minimum proceeds.');
+      const observation=await capSaleQuote(ctx,meta,{...req,wallet:address});
+      requireValue(observation.status==='quoted',observation.reason);
+      capAuthorization=Object.fromEntries(['requested_amount','amount','minimum_out','unfilled_amount','remaining_outflow','block','block_hash']
+        .map(key=>[key,observation[key]]));
+      if(observation.original_minimum_out)capAuthorization.original_minimum_out=observation.original_minimum_out;
+    }
     const available=await input.allowance(address,c.router.target);
     const step=available<requested?'approve':'swap';
     const pending=await ctx.provider.send('eth_getBlockByNumber',['pending',false]);
@@ -75,6 +85,7 @@ export async function customerAction(ctx,meta,req){
       maxFeePerGas:String(fees.maxFeePerGas),maxPriorityFeePerGas:String(fees.maxPriorityFeePerGas),accessList:[]};
     const intent={...identity,id:randomUUID(),step,direction:req.direction,amount:String(requested),output:expected?.toString()??null,
       minimum:minimum?.toString()??null,deadline,issuedAt:now,expiresAt:now+300,sourceBlock:head.hash,sourceNumber:head.number,unsignedHash:Transaction.from(unsignedTransaction).unsignedHash,unsignedTransaction};
+    if(capAuthorization)intent.cap_authorization=capAuthorization;
     for(const [k,v] of Object.entries(intents))if(v.expiresAt<now)delete intents[k];
     intents[intent.id]=intent;save(ctx);
     return intent;

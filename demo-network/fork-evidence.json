@@ -1,0 +1,846 @@
+{
+  "mode": "isolated Anvil forks",
+  "crossForkReplayRejected": true,
+  "networks": [
+    {
+      "network": "base",
+      "sourceChainId": 8453,
+      "sourcePin": {
+        "number": 65042892,
+        "hash": "0xe757bbada250011adf909ee52fdb1fd78d1531f5184b040eefaf4f4fe8b06594"
+      },
+      "signingChainId": 1145168980,
+      "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+      "markets": [
+        {
+          "preset": "aero-usdc",
+          "marketId": "0xcb5fe4a55ba26dbb9362062c298d4dc758f66ec254ea78a975cb73711d30c221",
+          "tokens": [
+            {
+              "address": "0x940181a94A35A4569E4529A3CDfB74e38FD98631",
+              "symbol": "AERO",
+              "decimals": 18
+            },
+            {
+              "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0xAB6a882D5A22D821Ddd5646025b6F436DCe02Ac0",
+          "reference": {
+            "venue": "Aerodrome",
+            "quoter": "0xcF77a3Ba9A5CA399B7c97c74d54e5b1Beb874E43",
+            "pool": "0x6cDcb1C4A4D1C3C6d054b27AC5B77e89eAFb971d",
+            "stable": false,
+            "amountOut": "3988329",
+            "amountIn": "10000000000000000000",
+            "asset": "0x940181a94A35A4569E4529A3CDfB74e38FD98631",
+            "quote": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "chainId": 8453,
+            "block": 65042892,
+            "blockHash": "0xe757bbada250011adf909ee52fdb1fd78d1531f5184b040eefaf4f4fe8b06594",
+            "price": "0.3988329"
+          },
+          "funding": [
+            {
+              "token": "0x940181a94A35A4569E4529A3CDfB74e38FD98631",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "250731572044332350716302",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x940181a94A35A4569E4529A3CDfB74e38FD98631",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "0",
+              "after": "501463144088664701432604",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "0",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "487147382742865212",
+          "initialize": "0x74333d3eb2808755faa1dfa05b1606eca7cd22c3086246466aa3767b299e89cb",
+          "sale": {
+            "side": "sell",
+            "hash": "0x7166b3120a433c7ed7a2a7a6258c86b9585cc0c045a92aca959448f1686e181f",
+            "blockNumber": 65042923,
+            "blockHash": "0x44a46eff1d0f3486effa07b0d598a25b567b0f48e73c147f3215b00a6054ba1e",
+            "amountIn": "10000000000000000000",
+            "amountOut": "3976312",
+            "gasUsed": "195063",
+            "quoteDelta": "3976312",
+            "netOutflow": "3976312",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0x6e908b6a10e8c377107fcb47d8d2ca7fd99bc773c5431e085d59250f9d742bce",
+            "blockNumber": 65042925,
+            "blockHash": "0xeb44a1dbb0cdb79ffc55911e91d19a40bc34832d412ce6ca137b65d6fda1581b",
+            "amountIn": "3988329",
+            "amountOut": "9970128827906609741",
+            "gasUsed": "183262",
+            "quoteDelta": "-3988329",
+            "netOutflow": "-12017",
+            "fee": "3000"
+          }
+        },
+        {
+          "preset": "usdbc-usdc",
+          "marketId": "0xe893dede1150154dc9e72e7896665961e1f6963662dba5b5a10e230d1977d87a",
+          "tokens": [
+            {
+              "address": "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA",
+              "symbol": "USDbC",
+              "decimals": 6
+            },
+            {
+              "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0x449Ccc0cb4c4006D7f20C8AE9Bfae953F01DaAc0",
+          "reference": {
+            "venue": "Aerodrome",
+            "quoter": "0xcF77a3Ba9A5CA399B7c97c74d54e5b1Beb874E43",
+            "pool": "0x27a8Afa3Bd49406e48a074350fB7b2020c43B2bD",
+            "stable": true,
+            "amountOut": "9995173",
+            "amountIn": "10000000",
+            "asset": "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA",
+            "quote": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "chainId": 8453,
+            "block": 65042892,
+            "blockHash": "0xe757bbada250011adf909ee52fdb1fd78d1531f5184b040eefaf4f4fe8b06594",
+            "price": "0.9995173"
+          },
+          "funding": [
+            {
+              "token": "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "100048293311",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "0",
+              "after": "200096586622",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "199999987983",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "308538549553",
+          "initialize": "0x24b1d6fa2f0590b71b6d0034b722ac70da7452ffad5f387f0298b87640fe56c8",
+          "sale": {
+            "side": "sell",
+            "hash": "0xf5d4513000b4cd2b0247b450782bd9ccfbaee1a8a3201ec1207460c9ee76caee",
+            "blockNumber": 65042956,
+            "blockHash": "0xd9b09c4fc534af47e3e37780c83ddf9c106aa56dbf9254c196346f0b46af2ada",
+            "amountIn": "10000000",
+            "amountOut": "9964865",
+            "gasUsed": "199689",
+            "quoteDelta": "9964865",
+            "netOutflow": "9964865",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0x6b28ae7b5b80c6f1e600a4255185fd87d8ca0d464b557a86b757ba7e70c49a2d",
+            "blockNumber": 65042958,
+            "blockHash": "0xd956e36ed1c77b1708975bae8cd74609f86cd63cf37a1c94fe61261c096e5cbb",
+            "amountIn": "9995173",
+            "amountOut": "9970321",
+            "gasUsed": "186995",
+            "quoteDelta": "-9995173",
+            "netOutflow": "-30308",
+            "fee": "3000"
+          }
+        },
+        {
+          "preset": "cbeth-weth",
+          "marketId": "0x27564bfd71924d125d9e5cb5bc60cb01095b657713f905d7e05c1d2bf9df5357",
+          "tokens": [
+            {
+              "address": "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22",
+              "symbol": "cbETH",
+              "decimals": 18
+            },
+            {
+              "address": "0x4200000000000000000000000000000000000006",
+              "symbol": "WETH",
+              "decimals": 18
+            }
+          ],
+          "hook": "0xd1F06406D18DDD4b96D7aD2D57C1F6534b12eac0",
+          "reference": {
+            "venue": "Uniswap v3",
+            "quoter": "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
+            "pool": "0xA9DaFa443a02FBc907Cb0093276B3E6F4ef02A46",
+            "fee": 100,
+            "amountOut": "57234994187071406",
+            "amountIn": "50000000000000000",
+            "asset": "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22",
+            "quote": "0x4200000000000000000000000000000000000006",
+            "chainId": 8453,
+            "block": 65042892,
+            "blockHash": "0xe757bbada250011adf909ee52fdb1fd78d1531f5184b040eefaf4f4fe8b06594",
+            "price": "1.14469988374142812"
+          },
+          "funding": [
+            {
+              "token": "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "21839785567451978891",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x4200000000000000000000000000000000000006",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "25250000000000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "0",
+              "after": "43679571134903957782",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x4200000000000000000000000000000000000006",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "0",
+              "after": "50000000000000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "71834617936081205141",
+          "initialize": "0x8980cc377a8492a473ad49213b53b4d20d4c8302dbe21cb94956c8103e59cf83",
+          "sale": {
+            "side": "sell",
+            "hash": "0xec54cccd3d1bdedc389f4371ebd3b8c197c7967bf6a163c351b8cacf8e05312a",
+            "blockNumber": 65042989,
+            "blockHash": "0x37146fa716979c9d1f43dca908ad1bbfd22f5d6b4ea27aa25846b1183bb32391",
+            "amountIn": "50000000000000000",
+            "amountOut": "57020953024663950",
+            "gasUsed": "190784",
+            "quoteDelta": "57020953024663950",
+            "netOutflow": "57020953024663950",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0x048bad4d4414e07061358d5c3accad2aceba39714c1da5c8d32982698c2144f1",
+            "blockNumber": 65042991,
+            "blockHash": "0xcae8f40c3563893394f61d0cc31e7d3c2383cb8a604cd11e041259ea40b19175",
+            "amountIn": "57234994187071406",
+            "amountOut": "49886984503210626",
+            "gasUsed": "175599",
+            "quoteDelta": "-57234994187071406",
+            "netOutflow": "-214041162407456",
+            "fee": "3000"
+          }
+        },
+        {
+          "preset": "weth-usdc",
+          "marketId": "0xe5f09d764cd9cfc6d684cb55e2179cbf3aed7dbdd42ee117692429f8fbba3c7c",
+          "tokens": [
+            {
+              "address": "0x4200000000000000000000000000000000000006",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            {
+              "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0xFaa6C8e21eb7158F0ee626Ae5b2b14Be8687eAC0",
+          "reference": {
+            "venue": "Uniswap v3",
+            "quoter": "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
+            "pool": "0xd0b53D9277642d899DF5C87A3966A349A798F224",
+            "fee": 500,
+            "amountOut": "84357068",
+            "amountIn": "50000000000000000",
+            "asset": "0x4200000000000000000000000000000000000006",
+            "quote": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "chainId": 8453,
+            "block": 65042892,
+            "blockHash": "0xe757bbada250011adf909ee52fdb1fd78d1531f5184b040eefaf4f4fe8b06594",
+            "price": "1687.14136"
+          },
+          "funding": [
+            {
+              "token": "0x4200000000000000000000000000000000000006",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "59271856153179719333",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "address": "0x001d27a9534082d86e56AF9b459906d10C6a4531",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x4200000000000000000000000000000000000006",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "49999785958837592544",
+              "after": "118543712306359438666",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "address": "0x259D5a80A4570151841058e9E84817a7d8Efb515",
+              "before": "199999969692",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "7506840397893219",
+          "initialize": "0x3b04fad20b64c972a67b3f180c8755074198c35d56e6f78ce6e086b4ebea0e38",
+          "sale": {
+            "side": "sell",
+            "hash": "0x922a8cd2acd0da4f2ee2653f827e66c6cb85e7b12fbff9b6cdd11dbbddca4c71",
+            "blockNumber": 65043022,
+            "blockHash": "0x5285304b91087ba5999a27cdd204f9acd47ae1d44393a239ecc715e493df086b",
+            "amountIn": "50000000000000000",
+            "amountOut": "84081062",
+            "gasUsed": "193902",
+            "quoteDelta": "84081062",
+            "netOutflow": "84081062",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0xdc4b833122b58537bf5b3f3fff7655fcd4dab11736467415328ee97bf8257544",
+            "blockNumber": 65043024,
+            "blockHash": "0x6100cea98518ee491e79a723fa0335896f7be28fb6a0fafea6583f1daa6ecd60",
+            "amountIn": "84357068",
+            "amountOut": "49863593000409317",
+            "gasUsed": "183167",
+            "quoteDelta": "-84357068",
+            "netOutflow": "-276006",
+            "fee": "3000"
+          }
+        }
+      ],
+      "custom": {
+        "id": "0x4d0bd9f967e17d6fff2befe7d55f5e8a4fb7ad61f55d0608b9b75e75e3c21af3",
+        "price": "1700.0",
+        "capital": {
+          "asset": "2.0",
+          "quote": "3400.0",
+          "service": "40.0",
+          "flowBudget": "680.0",
+          "totalQuote": "3440.0"
+        },
+        "activeLiquidity": "253688964247458"
+      },
+      "independentIssue": {
+        "marketId": "0xd0c4b09bf6124ced24cb0715ff017991647d9129aabe6270912f4d9b8f07365f",
+        "owner": "0x74F77e05991e5801b907A69f44cA4C96c28F47f2",
+        "sourceMarket": "0x27564bfd71924d125d9e5cb5bc60cb01095b657713f905d7e05c1d2bf9df5357",
+        "supplier": "0x982F370187304AB8C234fAD3E2E955b1Bb1feaef",
+        "supplierApproval": {
+          "address": "0x982F370187304AB8C234fAD3E2E955b1Bb1feaef",
+          "marketId": "0x27564bfd71924d125d9e5cb5bc60cb01095b657713f905d7e05c1d2bf9df5357",
+          "registry": "0xc9C9BC57D881776f781B9cdf4190b0E57B23FB11",
+          "approved": true,
+          "receiptHash": "0x24277eff8e1d9c724672cb8dddaefa40474d0a65c408ed823d77b108f279e284",
+          "alreadyApproved": false,
+          "blockHash": "0x65fb7bce2a739038395e9976a9fe6aa84c0ec654eb21adff97e5703f5a8a5166"
+        },
+        "quote": {
+          "address": "0x4200000000000000000000000000000000000006",
+          "symbol": "WETH",
+          "decimals": 18
+        },
+        "receives": "5200000000000000000",
+        "issuance": [
+          "0x3c205a21ca744652a6a82f50c1e05d302ea2920b269338c5e158ae51ddb5e08e",
+          "0x6f372ace35294e3a3cd2f3a32318a3116063593e8cb36f4a5ad98da647251609",
+          "0x40abb75143a563328a2494098798d5a2a47d5c12a12b4bad57be525923d305f2",
+          "0x51c2e9c76d483be381f5a5bff11c45468c5f32b02001a58607ecc688db9ff357",
+          "0x8eb0172eba363cb3fee6f6f32e795beea146147939b7f4ddc613cf60e63524d0"
+        ],
+        "lifecycle": {
+          "fund": [
+            "0xa9b8849a0ec9a4885b141844c8cd9613839e067bc1053c205be6403569aeab85",
+            "0x3161934b91152169f2539096fb8563510fdde8f50c20b7e6d8ac63c42fa581e5",
+            "0x60816946728658f17943f2b8e3e63a44ae52d5d761e113933bed7f61b0ed8d79",
+            "0xe9ed973611bdea93bf587573bd6884982acf9199e41c7218362069795409f911",
+            "0x0535f91304405aff2a127086417da4c4aaf9523f0dab9426593e73d7c6368996",
+            "0xdf80d094540b6d265a7bf4f8635f775099fb73dd10052c517e9ff96683c85c2f",
+            "0xce9160696cd3c3244ef3f7768fd3ca2f708f4bcae717aee23c066aba4867a6a7",
+            "0x903085de1d951a60c2b2bbafce06e0e5e2e4b667d937405530a80e3a339f539c",
+            "0xbf387dcd334078a993d83d00c1b6a6b62db23cc6fad67f591b5de409a06f2e57",
+            "0xfc7046fed3084bea2a318fd487211f38267854403a4e13c604e4fd538f361b6c",
+            "0x97f8e99ce39a76efe17dff4c39eff965907808fcdb3b5db8b15386a4894c945d",
+            "0x805b7a9a3144dc8e96f496f7856af1534036ba7020300a164aac1e83c8b17009"
+          ],
+          "accept": [
+            "0x06b79880eb2d52a26b26648c903420a8315a50566697b5fb88e28cbd9acb3107",
+            "0x673b34af3817906d4bfee97e22e4a63968f9cf9b9c12bb28500bce911ba4662a",
+            "0x37642eb03c992048776c90f42d7ab98536836c5ddfe3ae507c55ee53e590e054",
+            "0xfd77cc7ce57e72835f644836e521b3cf0b94fefec818aab26adfd9277304939b"
+          ],
+          "launch": [
+            "0xf8b291bf1bf8227642877a13d73a7151c957df22a91b3bb12ad06f2daf1c95ab"
+          ],
+          "liquidity": [
+            "0x32d2806e33e6d4b8cac1cd5cf299141dc40059b8f5cc8f6e088142302289f3bd"
+          ],
+          "fee": [
+            "0xd126a24690e03e110802591735a49c08586dda49386b48cfeb0f1b0384b76a0d"
+          ],
+          "handover": [
+            "0x2c40ba9919e4904343a4232ed62820f66f2431982f17613337322bd9d410ba45"
+          ],
+          "proposeStandby": [
+            "0x75fd99d3d88e5e0a290897d2f04d254b30beaf7563c30424c6122aa11762fa74",
+            "0x6f68e4c2e29239ca4d89f60f15321d525351cc7e98a5d749210107a218f011e8"
+          ],
+          "claim": [
+            "0x6e64e78257c4bfee88dcf2627886ae092f0c5decbf3dd2c96e230c41c097f6f2"
+          ],
+          "recover": [
+            "0x084e73c19c98f639bb46017cb01eebf07b8ee3079eaaa27357a9ee0e90302034",
+            "0x076e9253063121e96085a98875ec8ba48c24a0f232148658d9b3e974c4fa6766",
+            "0xd5e1c9dd9ec07db17df787582448ff181948f5bb9316dbe7948291f6fdc30a50",
+            "0x0c5d375634a0ca78250d618274390012bb4b7aae7484ebc5945fd5cb81e0d98e"
+          ],
+          "withdraw": [
+            "0xa7f3ed82e0360d9d642166a0d9032aef3bde35d53552b90acb08ac5031e98c2f",
+            "0xaf836cf6668f19a240f7f71de4f9e717e222155b54ed7bff6b3ffeb1b82c9e30"
+          ]
+        },
+        "trade": {
+          "side": "buy",
+          "hash": "0x81b8e77580c34da900098c769692b703d608acf60bf48ddbc13917f3bfdfee17",
+          "blockNumber": 65043081,
+          "blockHash": "0xc9342e47d676736ec3a085b4c943caeefdf0c0fd121fbfe31cf82ec7f9838d64",
+          "amountIn": "10000000000000000",
+          "amountOut": "9967",
+          "gasUsed": "198602",
+          "quoteDelta": "-10000000000000000",
+          "netOutflow": "-10000000000000000",
+          "fee": "3100"
+        },
+        "accruedCompensationPaid": "238425925925925",
+        "inventoryRecovered": true
+      },
+      "restoredHead": {
+        "number": 65043092,
+        "hash": "0x1135693f800cad52dda6b967ea59ae6d6e8f6ab3ad8710d860243850a4cabff6"
+      }
+    },
+    {
+      "network": "unichain",
+      "sourceChainId": 130,
+      "sourcePin": {
+        "number": 65450002,
+        "hash": "0x8df489c773ac9629979da35cdd7344080840f9e1b6e6f4c2e346ec68532a7e5a"
+      },
+      "signingChainId": 1145124924,
+      "poolManager": "0x1F98400000000000000000000000000000000004",
+      "markets": [
+        {
+          "preset": "uni-usdc",
+          "marketId": "0x53a7c084406ee969b8aead6589e839e1f66e88b3541e962c7baa7ea24cd5f0dd",
+          "tokens": [
+            {
+              "address": "0x8f187aA05619a017077f5308904739877ce9eA21",
+              "symbol": "UNI",
+              "decimals": 18
+            },
+            {
+              "address": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0xC4fc6d18D3Ec6296D67D2B2bB8892D4b6FfFEac0",
+          "reference": {
+            "venue": "Uniswap v3",
+            "quoter": "0x385A5cf5F83e99f7BB2852b6A19C3538b9FA7658",
+            "pool": "0xff3D4aF6AEd14F62c202D55871f75C37951409c3",
+            "fee": 3000,
+            "amountOut": "23548725",
+            "amountIn": "5000000000000000000",
+            "asset": "0x8f187aA05619a017077f5308904739877ce9eA21",
+            "quote": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+            "chainId": 130,
+            "block": 65450002,
+            "blockHash": "0x8df489c773ac9629979da35cdd7344080840f9e1b6e6f4c2e346ec68532a7e5a",
+            "price": "4.709745"
+          },
+          "funding": [
+            {
+              "token": "0x8f187aA05619a017077f5308904739877ce9eA21",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "21232572039462858392545",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x8f187aA05619a017077f5308904739877ce9eA21",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "0",
+              "after": "42465144078925716785090",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "0",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "142094279720681411",
+          "initialize": "0x1d56413746a1e3412bcd501242cae98baacec75e6c898ca1b86db5bfcc0067ce",
+          "sale": {
+            "side": "sell",
+            "hash": "0xc3dfcb6b5f80c0a99e57b0ae226017cc9fe56831b66b56f5f8845f42b925ed85",
+            "blockNumber": 65450033,
+            "blockHash": "0xfa2ac0f28b3b878366cad0688d95824adde0662b437f282fae986397f87b2c5f",
+            "amountIn": "5000000000000000000",
+            "amountOut": "23476291",
+            "gasUsed": "180463",
+            "quoteDelta": "23476291",
+            "netOutflow": "23476291",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0x252129d1d699d7fb559420668eca0636ef62806d15d6f56ff5b86c03650173e5",
+            "blockNumber": 65450035,
+            "blockHash": "0x3910e77216df4a7377441a3813b0569296e17e0afee075212a8955c462362e23",
+            "amountIn": "23548725",
+            "amountOut": "4985379331455436616",
+            "gasUsed": "168280",
+            "quoteDelta": "-23548725",
+            "netOutflow": "-72434",
+            "fee": "3000"
+          }
+        },
+        {
+          "preset": "usdt0-usdc",
+          "marketId": "0xaed1c52c2a82846d2bfb97dffad834aecf0e243e7d9d5f1cc72659b09f93cf97",
+          "tokens": [
+            {
+              "address": "0x9151434b16b9763660705744891fA906F660EcC5",
+              "symbol": "USDT0",
+              "decimals": 6
+            },
+            {
+              "address": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0x60e63b58725aA0211E8DE8904Ce2f004F6512ac0",
+          "reference": {
+            "venue": "Uniswap v3",
+            "quoter": "0x385A5cf5F83e99f7BB2852b6A19C3538b9FA7658",
+            "pool": "0x5C75bFB6194D7D763d33eA292cBc50cDa806451B",
+            "fee": 100,
+            "amountOut": "9988867",
+            "amountIn": "10000000",
+            "asset": "0x9151434b16b9763660705744891fA906F660EcC5",
+            "quote": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+            "chainId": 130,
+            "block": 65450002,
+            "blockHash": "0x8df489c773ac9629979da35cdd7344080840f9e1b6e6f4c2e346ec68532a7e5a",
+            "price": "0.9988867"
+          },
+          "funding": [
+            {
+              "token": "0x9151434b16b9763660705744891fA906F660EcC5",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "100111454081",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x9151434b16b9763660705744891fA906F660EcC5",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "0",
+              "after": "200222908162",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "199999927566",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "308358090777",
+          "initialize": "0xeba7ea5cd55aac437a6993f8118880b2e6ee643083cb4a84eaa9c6bab140798a",
+          "sale": {
+            "side": "sell",
+            "hash": "0x558389daf29d2840ac1277815e22e7ebd8139e4df3114dd8ce03d72318fffc11",
+            "blockNumber": 65450066,
+            "blockHash": "0xaea15572a1e323607d5990c3fc456296ecb8b62d4ff2ad6c6a60d08aa44846a1",
+            "amountIn": "10000000",
+            "amountOut": "9958578",
+            "gasUsed": "192892",
+            "quoteDelta": "9958578",
+            "netOutflow": "9958578",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0x31854a8799772629b13bcfbd40e9c4c6e8d2c04e7039575a5c06ac9d996ede44",
+            "blockNumber": 65450068,
+            "blockHash": "0x287f0e89a2cdab7bc8e90637b32659d833450d967ff6306b3d6e3f2be5d160b5",
+            "amountIn": "9988867",
+            "amountOut": "9970321",
+            "gasUsed": "174672",
+            "quoteDelta": "-9988867",
+            "netOutflow": "-30289",
+            "fee": "3000"
+          }
+        },
+        {
+          "preset": "wbtc-usdc",
+          "marketId": "0x5475c4941fa4067c25926acbdefe4be865c88b7c3882684dd5f12f3a6286f173",
+          "tokens": [
+            {
+              "address": "0x0555E30da8f98308EdB960aa94C0Db47230d2B9c",
+              "symbol": "WBTC",
+              "decimals": 8
+            },
+            {
+              "address": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0x816f99d7b4c38B4DCA1035416A39C95FA9AcAac0",
+          "reference": {
+            "venue": "Uniswap v4",
+            "quoter": "0xF885781cB68A0BE66AA2AC7eDa5Fe72Bde7dA907",
+            "pool": "0xbd0f3a7cf4cf5f48ebe850474c8c0012fa5fe893ab811a8b8743a52b83aa8939",
+            "poolKey": [
+              "0x0555E30da8f98308EdB960aa94C0Db47230d2B9c",
+              "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              3000,
+              60,
+              "0x0000000000000000000000000000000000000000"
+            ],
+            "fee": 3000,
+            "amountOut": "59808007",
+            "amountIn": "100000",
+            "asset": "0x0555E30da8f98308EdB960aa94C0Db47230d2B9c",
+            "quote": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+            "chainId": 130,
+            "block": 65450002,
+            "blockHash": "0x8df489c773ac9629979da35cdd7344080840f9e1b6e6f4c2e346ec68532a7e5a",
+            "price": "59808.007"
+          },
+          "funding": [
+            {
+              "token": "0x0555E30da8f98308EdB960aa94C0Db47230d2B9c",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "167201692",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x0555E30da8f98308EdB960aa94C0Db47230d2B9c",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "0",
+              "after": "334403384",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "199999969711",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "12586729915",
+          "initialize": "0xb7ff693dd63aa68b33f87a58e46306d4527b0694aed75b9de4348f042d651c55",
+          "sale": {
+            "side": "sell",
+            "hash": "0x903ebbc41247919e2ca6414c8944dee086685e91c5fd3d2b0f3f0684d78e6729",
+            "blockNumber": 65450099,
+            "blockHash": "0x666d0b9259622e0313acc1892dfdf410245f0eb34dba21b4a8f8be94cb5e2149",
+            "amountIn": "100000",
+            "amountOut": "59617034",
+            "gasUsed": "178565",
+            "quoteDelta": "59617034",
+            "netOutflow": "59617034",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0x1eabbb1c0f3ed32608b981b706e8cb0ce56f1f57bc9f06953297920b8933c349",
+            "blockNumber": 65450101,
+            "blockHash": "0x6f6bf44a094508543d76f794b23608b74115ec890b402249d6fbc818f028a275",
+            "amountIn": "59808007",
+            "amountOut": "99719",
+            "gasUsed": "167659",
+            "quoteDelta": "-59808007",
+            "netOutflow": "-190973",
+            "fee": "3000"
+          }
+        },
+        {
+          "preset": "weth-usdc",
+          "marketId": "0xb8a0144b34959cf524da14570f22551b85476d7f10541acfeda4bbd5678fc161",
+          "tokens": [
+            {
+              "address": "0x4200000000000000000000000000000000000006",
+              "symbol": "WETH",
+              "decimals": 18
+            },
+            {
+              "address": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "symbol": "USDC",
+              "decimals": 6
+            }
+          ],
+          "hook": "0xC053B7a99d4a57B73d92f88799cf7e123B922aC0",
+          "reference": {
+            "venue": "Uniswap v3",
+            "quoter": "0x385A5cf5F83e99f7BB2852b6A19C3538b9FA7658",
+            "pool": "0x65081CB48d74A32e9CCfED75164b8c09972DBcF1",
+            "fee": 500,
+            "amountOut": "82732850",
+            "amountIn": "50000000000000000",
+            "asset": "0x4200000000000000000000000000000000000006",
+            "quote": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+            "chainId": 130,
+            "block": 65450002,
+            "blockHash": "0x8df489c773ac9629979da35cdd7344080840f9e1b6e6f4c2e346ec68532a7e5a",
+            "price": "1654.657"
+          },
+          "funding": [
+            {
+              "token": "0x4200000000000000000000000000000000000006",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "60435486025200388962",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x9d5758FaB1EB487b4334DD998e9c0cF5c6C3af36",
+              "before": "0",
+              "after": "101000000000",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x4200000000000000000000000000000000000006",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "0",
+              "after": "120870972050400777924",
+              "method": "verified Anvil balance override"
+            },
+            {
+              "token": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+              "address": "0x69bCe5EE2f4eb49f197655efEB1d51775603f808",
+              "before": "199999809027",
+              "after": "200000000000",
+              "method": "verified Anvil balance override"
+            }
+          ],
+          "activeLiquidity": "7580999442783458",
+          "initialize": "0x65aebf9df02f0c5e88c615d519bf86990b31e1ee91db67366e2aea8452e5c57b",
+          "sale": {
+            "side": "sell",
+            "hash": "0x924b6d4a10a3e4eb253de6f5ba18a90cf21feac49f3f1071bc81c850aa31b089",
+            "blockNumber": 65450132,
+            "blockHash": "0xb3bbcc73880469be33655e0ab1971b4ca85c76c8f210ea9a96cfa2284eab0e33",
+            "amountIn": "50000000000000000",
+            "amountOut": "82462594",
+            "gasUsed": "178518",
+            "quoteDelta": "82462594",
+            "netOutflow": "82462594",
+            "fee": "3000"
+          },
+          "buy": {
+            "side": "buy",
+            "hash": "0xed4961bfd60d90440235142b29cbe3f0df89ef4e466eac6aa182e53c42f43e51",
+            "blockNumber": 65450134,
+            "blockHash": "0xa5be39491b5ba34d7cf85995b5c67e31b6d5b0c4bd3a6bc4d5b4dfe88ee13f83",
+            "amountIn": "82732850",
+            "amountOut": "49863330081653315",
+            "gasUsed": "167840",
+            "quoteDelta": "-82732850",
+            "netOutflow": "-270256",
+            "fee": "3000"
+          }
+        }
+      ],
+      "restoredHead": {
+        "number": 65450134,
+        "hash": "0xa5be39491b5ba34d7cf85995b5c67e31b6d5b0c4bd3a6bc4d5b4dfe88ee13f83"
+      }
+    }
+  ]
+}

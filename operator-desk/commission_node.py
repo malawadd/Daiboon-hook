@@ -110,14 +110,14 @@ class CommissionNode:
 
     def run(self, payload):
         from chain_runtime import run_action
-        if payload.get("action") in {"state", "quote", "serviceCheck"}:
+        if payload.get("action") in {"state", "quote", "serviceCheck", "capSaleQuote"}:
             with self.lock.read():
                 if self.unhealthy:
                     raise RuntimeError("Chain checkpoint failed. Restart and reconcile the previous action.")
                 if (self.directory / "network.json").is_file() and not (self.directory / "inflight.json").exists():
                     return run_action(payload, self.directory, self.url, readonly=True)
-                if payload.get("action") == "serviceCheck":
-                    raise RuntimeError("A committed private-chain checkpoint is required for a service check.")
+                if payload.get("action") in {"serviceCheck", "capSaleQuote"}:
+                    raise RuntimeError("A committed private-chain checkpoint is required for this observation.")
         with self.lock:
             if self.unhealthy:
                 raise RuntimeError("Chain checkpoint failed. Restart and reconcile the previous action.")

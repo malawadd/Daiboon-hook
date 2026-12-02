@@ -25,7 +25,11 @@
   let direction = $state('asset_to_quote');
   let size = $state('');
   let floor = $state('');
+  let originalFloor = $state('');
   let ticket = $state(null);
+  let capOption = $state(null);
+  let walletCapOrder = $state(null);
+  let partialFloor = $state('');
   let quoteContext = $state(null);
   let trade = $state(null);
   let depth = $state([]);
@@ -83,6 +87,7 @@
     if (!wallet) return 'Load the public address controlled by your offline signer.';
     if (signedPacket) return 'Relay the signed packet for verification and broadcast.';
     if (intent) return 'Sign the downloaded ticket offline, then attach the signed packet.';
+    if (approval && walletCapOrder) return 'Prepare the approved smaller sale again to check the allowance at the new block.';
     if (approval) return 'Prepare a fresh swap using the same input and minimum.';
     if (!wallet.funded) return 'Sign the faucet request with the customer wallet to obtain synthetic funds.';
     return 'Prepare the order. The router needs an exact allowance for the input token.';
@@ -98,7 +103,9 @@
   );
   const symbol = (unit) => (unit === 'asset' ? market?.symbol : market?.quote_symbol);
   const refusal = (ticket) =>
-    ticket.code === 'OUTFLOW_LIMIT'
+    ticket.cap_option_code === 'BELOW_ORIGINAL_RATE'
+      ? 'The cap blocked the full sale. No smaller quote met your original minimum rate.'
+      : ticket.code === 'OUTFLOW_LIMIT'
       ? 'This order exceeds the remaining net quote outflow allowance.'
       : ticket.reason || 'The pool refused this request.';
 
@@ -144,6 +151,7 @@
           if (['asset_to_quote', 'quote_to_asset'].includes(prior.direction)) direction = prior.direction;
           if (typeof prior.size === 'string') size = prior.size;
           if (typeof prior.floor === 'string') floor = prior.floor;
+          if (typeof prior.originalFloor === 'string') originalFloor = prior.originalFloor;
           if (prior.ticket?.pool_id === market.pool_id &&
               prior.ticket.input_token === (direction === 'asset_to_quote' ? 'asset' : 'quote')) ticket = prior.ticket;
           quoteContext = prior.quoteContext ?? prior.ticket ?? null;
@@ -168,16 +176,19 @@
   function setQuote(quote) {
     ticket = quote;
     quoteContext = quote;
-    floor = amount(quote.amount_out, false);
+    floor = amount(quote.cap_authorization?.minimum_out ?? quote.amount_out, false);
   }
   onMount(() => run(() => load(true), 'Loading markets…'));
   $effect(() => {
     if (hydrated && market) saveDraft(draftKey, {
-      pool: market.pool_id, network: market.network, direction, size, floor, ticket, quoteContext, address, walletDetails,
+      pool: market.pool_id, network: market.network, direction, size, floor, originalFloor, ticket, quoteContext, address, walletDetails,
     });
   });
 
   function clearPreview() {
+    capOption = null;
+    walletCapOrder = null;
+    partialFloor = '';
     ticket = null;
     quoteContext = null;
     depth = [];
@@ -191,8 +202,15 @@
   function reviseInput() {
     clearPreview();
     floor = '';
+    originalFloor = '';
+  }
+  function reviseOriginalFloor() {
+    clearPreview();
+    floor = '';
   }
   function reviseMinimum() {
+    capOption = null;
+    walletCapOrder = null;
     intent = null;
     signedPacket = null;
     trade = null;
@@ -203,10 +221,53 @@
     event.preventDefault();
     return run(async () => {
       clearPreview();
-      const result = await api('trader-quote', { body: { ...quoteSelection, amount: raw(size, true) } });
+      const originalMinimum = direction === 'asset_to_quote' && originalFloor.trim() ? raw(originalFloor, true) : undefined;
+      const result = await api('trader-quote', { body: { ...quoteSelection, amount: raw(size, true), original_minimum_out: originalMinimum } });
+      if (result.cap_option) { showCap(result, originalMinimum); return; }
       if (result.status !== 'quoted') throw new Error(refusal(result));
       setQuote(result);
+      if (originalMinimum) floor = amount(originalMinimum, false);
     }, 'Simulating this customer order…');
+  }
+  function showCap(result, originalMinimum) {
+    if (result.cap_option.original_minimum_out !== originalMinimum) throw new Error('The smaller quote differs from your original minimum.');
+    capOption = { ...result.cap_option, requested: raw(size, true) };
+    partialFloor = capOption.minimum_out ? amount(capOption.minimum_out, false) : '';
+    if (walletMode && floor.trim()) {
+      const input = BigInt(capOption.requested);
+      const minimum = BigInt(raw(floor,true)) * BigInt(capOption.amount);
+      partialFloor = amount((minimum + input - 1n) / input,false);
+    }
+    ticket = null;
+    quoteContext = null;
+  }
+  function authorizePartial(event) {
+    event.preventDefault();
+    return run(async () => {
+      if (!capOption || raw(size,true) !== capOption.requested) throw new Error('Request a fresh quote for this sale.');
+      const minimum = raw(partialFloor,true);
+      if (BigInt(minimum) > BigInt(capOption.amount_out)) throw new Error('Your minimum exceeds the quoted proceeds.');
+      if (capOption.minimum_out && BigInt(minimum) < BigInt(capOption.minimum_out)) {
+        throw new Error('Set a minimum at or above your original rate for this smaller sale.');
+      }
+      const order = {amount:capOption.amount, requested_amount:capOption.requested,
+        minimum_out:minimum, source_block_hash:capOption.block_hash, original_minimum_out:capOption.original_minimum_out};
+      if (walletMode) {
+        await walletTicket({direction,...order});
+        walletCapOrder = { ...order, wallet: wallet.customer };
+      }
+      else {
+        const reduced = await api('trader-quote',{body:{...quoteSelection,...order}});
+        if (reduced.status !== 'quoted') throw new Error(refusal(reduced));
+        if (reduced.amount !== order.amount || reduced.cap_authorization?.minimum_out !== minimum ||
+          reduced.cap_authorization?.original_minimum_out !== order.original_minimum_out)
+          throw new Error('The refreshed ticket differs from your authorized partial sale.');
+        size = amount(reduced.amount,false);
+        originalFloor = '';
+        setQuote(reduced);
+      }
+      capOption = null;
+    },'Checking the smaller sale against the current allowance…');
   }
   function checkDepth() {
     return run(async () => {
@@ -261,6 +322,8 @@
       intent = null;
       signedPacket = null;
       approval = null;
+      capOption = null;
+      walletCapOrder = null;
       wallet = await sendWallet('state');
     }, 'Reading the selected wallet…');
   }
@@ -276,26 +339,55 @@
       'Private test wallet funded.',
     );
   }
+  async function walletTicket(order) {
+    const prepared = await sendWallet('prepare', order);
+    const { reviewWalletTicket } = await import('./wallet-order-review.mjs');
+    const encodedMinimum = reviewWalletTicket(prepared, wallet, order);
+    intent = prepared;
+    if (intent.step === 'swap') {
+      if (!order.requested_amount) floor = amount(encodedMinimum, false);
+      walletDetails = { recipient: intent.customer, expires: intent.expiresAt, deadline: intent.deadline,
+        block: intent.sourceNumber, intent: intent.id, encodedMinimum };
+    }
+  }
   function prepareWallet(event) {
     event.preventDefault();
     return run(
       async () => {
         intent = null;
         signedPacket = null;
+        capOption = null;
         const order = { direction, amount: raw(size, true) };
         if (floor.trim()) order.minimum_out = raw(floor, true);
-        const prepared = await sendWallet('prepare', order);
-        const { reviewWalletTicket } = await import('./wallet-order-review.mjs');
-        const encodedMinimum = reviewWalletTicket(prepared, wallet, order);
-        intent = prepared;
-        if (intent.step === 'swap') {
-          if (!floor.trim()) floor = amount(encodedMinimum, false);
-          walletDetails = { recipient: intent.customer, expires: intent.expiresAt, deadline: intent.deadline,
-            block: intent.sourceNumber, intent: intent.id, encodedMinimum };
+        if (direction === 'asset_to_quote') {
+          const preview = await api('trader-quote',{body:{...quoteSelection,amount:order.amount,wallet:wallet.customer,
+            original_minimum_out:order.minimum_out}});
+          if (preview.cap_option) {
+            const accepted = walletCapOrder;
+            if (accepted?.wallet === wallet.customer && accepted.requested_amount === order.amount
+                && accepted.original_minimum_out === order.minimum_out
+                && accepted.amount === preview.cap_option.amount
+                && BigInt(accepted.minimum_out) <= BigInt(preview.cap_option.amount_out)) {
+              const refreshed = {amount:accepted.amount, requested_amount:accepted.requested_amount,
+                minimum_out:accepted.minimum_out, source_block_hash:preview.cap_option.block_hash,
+                original_minimum_out:accepted.original_minimum_out};
+              await walletTicket({direction,...refreshed});
+              walletCapOrder = { ...refreshed, wallet: wallet.customer };
+            } else {
+              walletCapOrder = null;
+              showCap(preview, order.minimum_out);
+            }
+            return;
+          }
+          if (preview.status === 'refused') throw new Error(refusal(preview));
+          if (walletCapOrder) {
+            walletCapOrder = null;
+            throw new Error('The original sale now fits. Review its input and minimum before preparing it.');
+          }
         }
+        await walletTicket(order);
       },
       'Simulating the wallet transaction…',
-      'Review the ticket on your signer.',
     );
   }
   function downloadReceipt(order) {
@@ -333,6 +425,7 @@
         if (result.status === 'approved') {
           approval = result;
         } else {
+          walletCapOrder = null;
           trade = result;
           receiptId = result.tx_hash;
           if (walletDetails?.intent === result.order_id) walletDetails = { ...walletDetails, hash: result.tx_hash };
@@ -344,6 +437,21 @@
     }, 'Relaying the signed transaction and checking the receipt…');
   }
 </script>
+
+{#snippet capOffer()}
+  {#if capOption}
+    <form class="cap-offer" onsubmit={authorizePartial} aria-label="Review a smaller sale">
+      <h3>Part of your sale fits the issuer’s allowance</h3>
+      <p>Sell <strong>{amount(capOption.amount)} {from}</strong> for approximately <strong>{amount(capOption.amount_out)} {to}</strong>.
+        You keep {amount(capOption.unfilled_amount)} {from} in your wallet.</p>
+      <small>Remaining allowance at block {capOption.block} · {amount(capOption.remaining_outflow)} {to}</small>
+      {#if capOption.minimum_out}<small>The minimum that preserves your original rate is {amount(capOption.minimum_out)} {to}.</small>{/if}
+      <label>Minimum {to} you accept for this smaller sale<input required bind:value={partialFloor} inputmode="decimal" /></label>
+      <div class="d-row"><button disabled={busy}>{walletMode ? 'Prepare smaller sale for signing' : 'Quote this smaller sale'}</button>
+        <button type="button" class="d-secondary" disabled={busy} onclick={() => {capOption = null; partialFloor = '';}}>Keep original order</button></div>
+    </form>
+  {/if}
+{/snippet}
 
 <header class="d-head">
   <div>
@@ -374,7 +482,7 @@
         · <a href={url(section, source)}>View all markets</a></p>
     {:else}<div class="d-fields">
       <label>
-        Search market<input type="search" bind:value={query} placeholder="Market, symbol, or pool ID" />
+        Search market<input data-tour="desk-trade-search" type="search" bind:value={query} placeholder="Market, symbol, or pool ID" />
       </label><label>
         Availability<select bind:value={availability}>
           <option value="all">All markets</option><option value="open">Open</option><option value="closed">
@@ -478,12 +586,15 @@
               {#if walletDetails}<p class="d-muted">Last wallet quote at block {walletDetails.block} · signing ticket expires {textDate(walletDetails.expires)}.</p>{/if}
               <button disabled={busy || !market.open || !market.connected}>Prepare wallet transaction</button>
             </form>
+            {@render capOffer()}
             {#if intent}<h3>{intent.step === 'approve' ? 'Approve exact input' : 'Sign the swap'}</h3>
               <Pairs
                 rows={[
                   ['Input', `${amount(intent.amount)} ${from}`],
+                  ['Unspent original input', intent.cap_authorization ? `${amount(intent.cap_authorization.unfilled_amount)} ${from}` : null],
                   ['Expected output', intent.output == null ? null : `${amount(intent.output)} ${to}`],
                   ['Minimum enforced by the transaction', intent.step === 'swap' ? `${amount(walletDetails.encodedMinimum)} ${to}` : null],
+                  ['Minimum for the smaller sale', intent.step === 'approve' && intent.cap_authorization ? `${amount(intent.cap_authorization.minimum_out)} ${to}` : null],
                   ['Recipient', intent.customer],
                   ['Source block', intent.sourceNumber],
                   ['Signing ticket expires', textDate(intent.expiresAt)],
@@ -524,24 +635,27 @@
             </span>
           </div>
           {#if market.reason}<p class="d-muted">{market.reason}</p>{/if}
-          <form onsubmit={quote} oninput={reviseInput} inert={busy}>
+          <form onsubmit={quote} inert={busy}>
             <div class="d-fields">
               <label>
-                Direction<select bind:value={direction}>
+                Direction<select bind:value={direction} oninput={reviseInput}>
                   <option value="asset_to_quote">Sell {market.symbol}</option><option value="quote_to_asset">
                     Buy {market.symbol}
                   </option>
                 </select>
               </label><label>
-                Exact input · {from}<input bind:value={size} inputmode="decimal" required />
+                Exact input · {from}<input bind:value={size} inputmode="decimal" oninput={reviseInput} required />
               </label>
+              {#if direction === 'asset_to_quote'}<label class="d-wide">
+                Minimum for the full sale · {to} · optional<input bind:value={originalFloor} inputmode="decimal" oninput={reviseOriginalFloor} />
+              </label>{/if}
             </div>
             <small>
               Example wallet · {amount(market.wallet?.[direction === 'asset_to_quote' ? 'asset' : 'quote'])}
               {from} available
             </small>
             <div class="d-row">
-              <button disabled={busy || !market.open || !market.connected}>Request live quote</button><button
+              <button data-tour="desk-trade-quote" disabled={busy || !market.open || !market.connected}>Request live quote</button><button
                 type="button"
                 class="d-secondary"
                 onclick={checkDepth}
@@ -551,6 +665,7 @@
               </button>
             </div>
           </form>
+          {@render capOffer()}
           {#if depth.length}<div class="d-stack d-list">
               {#each depth as item}<div class="d-row d-between">
                   <span>{amount(item.amount)} {from}</span>{#if item.status === 'quoted'}<button
@@ -565,15 +680,16 @@
                     </button>{:else}<small>{refusal(item)}</small>{/if}
                 </div>{/each}
             </div>{/if}
-          {#if ticket}<form onsubmit={settle}>
+          {#if ticket}<form data-tour="desk-trade-quote-result" onsubmit={settle}>
               <div class="d-metric">
                 <strong>{amount(ticket.amount_out)} {to}</strong><span>
                   Quoted at block {ticket.block} · expires {textDate(ticket.expires_at)}
                 </span>
               </div>
               <p class="d-muted">Recipient <code>{recipient}</code></p>
+              {#if ticket.cap_authorization}<p>Authorized sale {amount(ticket.amount)} {from} · {amount(ticket.cap_authorization.unfilled_amount)} {from} stays in your wallet.</p>{/if}
               <label>
-                Minimum output · {to}<input bind:value={floor} inputmode="decimal" required />
+                Minimum output · {to}<input bind:value={floor} inputmode="decimal" required readonly={!!ticket.cap_authorization} />
               </label><button disabled={busy}>Settle test order</button>
             </form>{/if}
         </section>
@@ -594,6 +710,7 @@
           </dl>
           <Pairs rows={[
             ['Minimum output', `${amount(settled.minimum_out)} ${symbol(settled.output_token)}`],
+            ...(settled.cap_authorization ? [['Unspent original input', `${amount(settled.cap_authorization.unfilled_amount)} ${symbol(settled.input_token)}`]] : []),
             ['Recipient', settled.recipient || settled.trader],
             ...(walletMode && walletDetails?.hash === settled.tx_hash ? [
               ['Signing ticket expiry', textDate(walletDetails.expires)], ['Signed swap deadline', textDate(walletDetails.deadline)],

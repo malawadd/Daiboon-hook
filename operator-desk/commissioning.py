@@ -70,7 +70,7 @@ def _issuer_role(value):
 def _request(body):
     required={'title','issuer','objective','asset_inventory','quote_inventory','service_budget','term_seconds','trade_size',
               'direction','max_deploy_bps','fee_rights','exit_right','reference','token'}
-    if not required<=body.keys()<=required|{'flow_budget','issuer_wallet'}:
+    if not required<=body.keys()<=required|{'flow_budget','issuer_wallet','lp_fee_terms'}:
         raise ValueError('Invalid commissioning request fields')
     req={k:_uint(body[k],k) for k in ('asset_inventory','quote_inventory','trade_size')}
     req['service_budget']=_uint(body['service_budget'],'service budget',zero=True)
@@ -88,6 +88,13 @@ def _request(body):
     if wallet is not None and (not isinstance(wallet,str) or not re.fullmatch(r'0x[0-9a-fA-F]{40}',wallet) or int(wallet,16)==0):
         raise ValueError('Invalid issuer wallet')
     req['issuer_wallet']=wallet.lower() if wallet else None
+    if 'lp_fee_terms' in body:
+        fees=body['lp_fee_terms']
+        if not isinstance(fees,dict) or set(fees)!={'minimum','opening','maximum'}:
+            raise ValueError('Supply the minimum, opening and maximum LP fee in ppm')
+        low=_number(fees['minimum'],'minimum LP fee',0,100000)
+        high=_number(fees['maximum'],'maximum LP fee',low,100000)
+        req['lp_fee_terms']=dict(minimum=low,opening=_number(fees['opening'],'opening LP fee',low,high),maximum=high)
     return req
 
 
@@ -237,10 +244,11 @@ def _public(w):
 
 def _config(w):
     r=w['request'];offer=_entry(w,w['selection']['offer_id'])
+    fees=r.get('lp_fee_terms',{'minimum':500,'opening':3000,'maximum':10000})
     return dict(name=r['title'],symbol='OM'+w['id'][:6],issuerRole=r['issuer'],objective=r['objective'],
                 assetInventory=r['asset_inventory'],quoteInventory=r['quote_inventory'],flowBudget=r['flow_budget'],
                 tradeSize=r['trade_size'],serviceBudget=offer['total_price'],serviceSeconds=w['term']['term_seconds'],
-                minFee=500,maxFee=10000,initialFee=3000,minTick=-12000,maxTick=12000)
+                minFee=fees['minimum'],maxFee=fees['maximum'],initialFee=fees['opening'],minTick=-12000,maxTick=12000)
 
 
 def _new_commission(request):
@@ -549,9 +557,12 @@ class Commissioning:
                 raise Conflict('Market is no longer accepting customer orders')
             if (ticket['market_id'],ticket['pool_id'],ticket['network'])!=(m['id'],m['poolId'],m['networkIdentity']):
                 raise Conflict('Customer quote belongs to a different market')
-            return dict(action='swap',role='trader',marketId=m['id'],direction=ticket['direction'],exactInput=True,
+            request=dict(action='swap',role='trader',marketId=m['id'],direction=ticket['direction'],exactInput=True,
                         amount=ticket['amount'],maxInput=ticket['amount'],minOutput=b['minimum_out'],
-                        deadline=ticket['deadline'],quotedStateHash=ticket['state_hash']),None
+                        deadline=ticket['deadline'],quotedStateHash=ticket['state_hash'])
+            if ticket.get('cap_authorization'):
+                request['requireExactDebit']=True
+            return request,None
         required={'assess':{'offer_id','decision','rationale','comparison_sha256'},'review':{'offer_id','decision','rationale'},'propose':{'offer_id','fee_claim'},
                   'import_offer':{'offer'},'select':{'offer_id'},'accept':set(),'provision':set(),
                   'launch':set(),'operate':set(),'compare':set(),'quote':set(),'trade':{'minimum_out'},
@@ -626,7 +637,7 @@ class Commissioning:
             native.update(strategy=strategy,maxDeployBps=min(r['max_deploy_bps'],offer['max_deploy_bps']))
             if 'parameters' in b:
                 if strategy!='external':raise ValueError('Reference policies choose their own parameters')
-                native['parameters']=_parameters(b['parameters'],native['maxDeployBps'])
+                native['parameters']=_parameters(b['parameters'],native['maxDeployBps'],r.get('lp_fee_terms'))
             elif strategy=='external':
                 native['parameters']=offer['parameters']
         if a in ('quote','trade'):
@@ -926,13 +937,14 @@ class _ConvexCommissioning(Commissioning):
         return json.loads(self.journal.finish(**identity,attempt=attempt,**completed,history=history))
 
 
-def _parameters(p,cap):
+def _parameters(p,cap,fees=None):
     if not isinstance(p,dict) or set(p)!={'lower','upper','fee','deployBps'}:
         raise ValueError('Provide lower/upper ticks, fee and deployBps')
     lower=_number(p['lower'],'lower tick',-12000,11940)
     upper=_number(p['upper'],'upper tick',-11940,12000)
     if not lower<upper or lower%60 or upper%60:raise ValueError('Imported band must be ordered and aligned to 60 ticks')
-    return dict(lower=lower,upper=upper,fee=_number(p['fee'],'fee',500,10000),deployBps=_number(p['deployBps'],'deploy bps',1,cap))
+    fees=fees or {'minimum':500,'maximum':10000}
+    return dict(lower=lower,upper=upper,fee=_number(p['fee'],'fee',fees['minimum'],fees['maximum']),deployBps=_number(p['deployBps'],'deploy bps',1,cap))
 
 
 def _import_offer(req,term,role,body):
@@ -944,7 +956,7 @@ def _import_offer(req,term,role,body):
     cap=_number(body['max_deploy_bps'],'provider deployment limit',1,9900)
     price=_uint(body['daily_price'],'daily price')
     fee_claim=_one(body['fee_claim'],('retainer','lp_fees'),'fee claim')
-    params=_parameters(body['parameters'],cap)
+    params=_parameters(body['parameters'],cap,req.get('lp_fee_terms'))
     total=(int(price)*term['term_seconds']+86399)//86400
     reasons=[]
     if req['exit_right']!='issuer_recall' or req['fee_rights']!='issuer':reasons.append('This vault requires issuer-owned fee and recall rights.')
@@ -1043,7 +1055,7 @@ def _prepare_supplier(w,b):
         if step=='claim':native['agreementId']=agreement_id
         if step=='operate':
             cap=min(offer['max_deploy_bps'],w['request']['max_deploy_bps'])
-            native.update(maxDeployBps=cap,parameters=_parameters(b.get('parameters',offer['parameters']),cap),
+            native.update(maxDeployBps=cap,parameters=_parameters(b.get('parameters',offer['parameters']),cap,w['request'].get('lp_fee_terms')),
                           rationale=_text(b.get('rationale',offer['policy']),'plan rationale'))
     return native
 

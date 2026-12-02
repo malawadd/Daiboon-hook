@@ -18,6 +18,8 @@ BYTES32 = re.compile(r"0x[0-9a-fA-F]{64}")
 TOKEN = re.compile(r"0x[0-9a-fA-F]{40}")
 PAIR_FIELDS = {'network', 'token_in', 'token_out'}
 DIRECTIONS = {'asset_to_quote': 'quoteOut', 'quote_to_asset': 'quoteIn'}
+CAP_FIELDS = {'requested_amount', 'minimum_out', 'source_block_hash'}
+ORIGINAL_MINIMUM = 'original_minimum_out'
 TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 
 
@@ -62,11 +64,32 @@ def _can_supply_output(candidate):
 def _trade(row):
     result=row['result']
     receipt=result['receipt']
-    return dict(order_id=(row['body'].get('customer_ticket') or row['body'].get('customer_intent') or {}).get('id'), revision=row['revision'],
-                time=row['recorded_at'], status='filled', direction=result['direction'], amount_in=result['amountIn'],
-                amount_out=result['amountOut'], input_token=result['inputToken'], output_token=result['outputToken'],
-                minimum_out=row['body']['minimum_out'], tx_hash=receipt['transactionHash'], block=receipt['blockNumber'],
-                block_hash=receipt['blockHash'], gas_used=receipt['gasUsed'], trader=receipt['signer'])
+    ticket=row['body'].get('customer_ticket') or row['body'].get('customer_intent') or {}
+    order=dict(order_id=ticket.get('id'), revision=row['revision'], time=row['recorded_at'], status='filled',
+               direction=result['direction'], amount_in=result['amountIn'], amount_out=result['amountOut'],
+               input_token=result['inputToken'], output_token=result['outputToken'], minimum_out=row['body']['minimum_out'],
+               tx_hash=receipt['transactionHash'], block=receipt['blockNumber'], block_hash=receipt['blockHash'],
+               gas_used=receipt['gasUsed'], trader=receipt['signer'])
+    if ticket.get('cap_authorization'):
+        order['cap_authorization']=ticket['cap_authorization']
+    return order
+
+
+def _cap_terms(body, amount):
+    if not CAP_FIELDS <= body.keys():
+        raise ValueError('Specify the original size, your reduced sale minimum and the observed block')
+    original = _uint(body['requested_amount'], 'original input')
+    minimum = _uint(body['minimum_out'], 'reduced sale minimum')
+    source = body['source_block_hash']
+    if int(original) <= int(amount):
+        raise ValueError('Choose an exact sale amount smaller than the original input')
+    if not isinstance(source, str) or not BYTES32.fullmatch(source):
+        raise ValueError('Specify the source block hash of the cap observation')
+    return dict(requestedAmount=original, minimumOut=minimum, sourceBlock=source.lower(), **_original_minimum(body))
+
+
+def _original_minimum(body):
+    return {'originalMinimumOut': _uint(body[ORIGINAL_MINIMUM], 'original minimum')} if ORIGINAL_MINIMUM in body else {}
 
 
 def _transferred(logs, token, wallet, incoming):
@@ -229,9 +252,13 @@ class TraderMarket:
     def quote(self,body):
         if not isinstance(body,dict):
             raise ValueError('Specify a market and direction or a network and token pair, with an input amount')
+        options = {key: body[key] for key in body.keys() & (CAP_FIELDS | {'wallet', ORIGINAL_MINIMUM})}
+        main = body.keys() - options.keys()
+        if 'wallet' in options and options.keys() & CAP_FIELDS:
+            raise ValueError('Use the customer wallet preparation to authorize a reduced sale from your wallet')
         pair_fields = PAIR_FIELDS | {'amount'}
         selected_fields = pair_fields | {'id', 'pool_id'}
-        if set(body) in (pair_fields, selected_fields):
+        if main in (pair_fields, selected_fields):
             pair=_pair(**{field:body[field] for field in PAIR_FIELDS})
             amount=_uint(body['amount'],'input amount')
             matches=self._pair_matches(pair)
@@ -245,7 +272,7 @@ class TraderMarket:
             if not matches:
                 return {**pair,'status':'refused','code':'NO_MATCHING_MARKET',
                         'reason':'No open market matches this selection on the specified local network.'}
-            available = [match for match in matches if _can_supply_output(match[2])]
+            available = [match for match in matches if options or _can_supply_output(match[2])]
             if not available:
                 reason = 'The remaining quote outflow was zero at the observed block for every matching pool.'
                 if len(matches) == 1:
@@ -257,13 +284,13 @@ class TraderMarket:
             matches = available
             if len(matches)>1:
                 return {**pair,'status':'choose_market','markets':[
-                    {**candidate,'quote_request':dict(pair, id=candidate['id'], pool_id=candidate['pool_id'], amount=amount)}
+                    {**candidate,'quote_request':dict(pair, id=candidate['id'], pool_id=candidate['pool_id'], amount=amount, **options)}
                     for _,_,candidate in matches]}
             w,view,candidate=matches[0]
-            selection=dict(id=w['id'],direction=candidate['customer_direction'],amount=amount)
+            selection=dict(id=w['id'],direction=candidate['customer_direction'],amount=amount,**options)
             result=self._quote_market(w,view,selection,amount,require_current_revision=True)
             return {**result,**pair,'customer_direction':selection['direction']}
-        if set(body)!={'id','direction','amount'}:
+        if main!={'id','direction','amount'}:
             raise ValueError('Specify a market and direction or a network and token pair, with an input amount')
         if not isinstance(body['id'],str) or not ID.fullmatch(body['id']):raise ValueError('Invalid market ID')
         amount=_uint(body['amount'],'input amount')
@@ -280,6 +307,11 @@ class TraderMarket:
         if not view['open']:
             return self._refused_quote(w,body,'MARKET_UNAVAILABLE',view['reason'])
         direction=DIRECTIONS[body['direction']]
+        original_minimum = _original_minimum(body)
+        if direction != 'quoteOut' and body.keys() & (CAP_FIELDS | {'wallet', ORIGINAL_MINIMUM}):
+            raise ValueError('A cap-aware quote requires an asset sale')
+        if body.keys() & (CAP_FIELDS | {'wallet'}):
+            return self._cap_quote(w,view,body,amount)
         response=self.node.run(dict(action='quote',role='trader',marketId=view['market_id'],
                                     direction=direction,amount=amount,exactInput=True))
         if not response.get('ok'):
@@ -288,10 +320,14 @@ class TraderMarket:
             error=response.get('error',{})
             reason=error.get('message','The pool refused this quote.')
             code='OUTFLOW_LIMIT' if 'BudgetExceeded(' in reason else error.get('code','QUOTE_REFUSED')
+            if code=='OUTFLOW_LIMIT' and direction=='quoteOut':
+                return self._cap_quote(w,view,body,amount,after_refusal=True)
             return self._refused_quote(w,body,code,reason)
         q=response['result']
         if q['amountIn']!=amount:
             return self._refused_quote(w,body,'PARTIAL_INPUT','The available route can fill only part of this exact input.')
+        if original_minimum and int(q['amountOut']) < int(original_minimum['originalMinimumOut']):
+            return self._refused_quote(w,body,'BELOW_MINIMUM','The full sale does not meet your minimum proceeds.')
         if q['route']['poolId']!=view['pool_id'] or q['route']['router'].lower()!=view['router'].lower():
             raise Conflict('Quoted pool or router differs from the selected market')
         if require_current_revision:
@@ -310,9 +346,54 @@ class TraderMarket:
                     amount=amount,amount_out=q['amountOut'],issued_at=_now(),deadline=q['deadline'],expires_at=now+300,
                     state_hash=q['stateHash'],block=q['blockNumber'],block_hash=q['blockHash'],
                     input_token=q['inputToken'],output_token=q['outputToken'],trader=view['wallet']['address'])
+        return self._save_ticket(ticket)
+
+    def _save_ticket(self,ticket):
         with closing(self._db()) as db,db:
-            db.execute("INSERT INTO trader_quotes(id,commission_id,payload) VALUES(?,?,?)",(ticket['id'],w['id'],canonical(ticket)))
+            db.execute("INSERT INTO trader_quotes(id,commission_id,payload) VALUES(?,?,?)",
+                       (ticket['id'],ticket['commission_id'],canonical(ticket)))
         return {**ticket,'status':'quoted'}
+
+    def _cap_quote(self,w,view,body,amount,*,after_refusal=False):
+        terms = _cap_terms(body, amount) if body.keys() & CAP_FIELDS else _original_minimum(body)
+        wallet = {'wallet':wallet_address(body['wallet'])} if 'wallet' in body else {}
+        response = self.node.run(dict(action='capSaleQuote', marketId=view['market_id'], amount=amount, **terms, **wallet))
+        if not response.get('ok'):
+            error = response.get('error', {})
+            if error.get('code') == 'STALE_QUOTE':
+                raise Conflict(error['message'])
+            if response.get('outcome') == 'rolled_back' and error.get('code') == 'QUOTE_REFUSED':
+                return self._refused_quote(w,body,'QUOTE_REFUSED',error['message'])
+            raise Conflict('The private chain could not confirm the cap-aware quote. Check again.')
+        observed = response['result']
+        expected_wallet = wallet.get('wallet',view['wallet']['address'])
+        if (observed['network'] != view['network'] or observed['pool_id'] != view['pool_id']
+                or observed['router'].lower() != view['router'].lower()
+                or observed['wallet'].lower() != expected_wallet.lower()
+                or observed.get(ORIGINAL_MINIMUM) != terms.get('originalMinimumOut')):
+            raise Conflict('The cap-aware quote differs from the selected market or wallet')
+        if self.commissions.get(w['id'],history=False)['revision'] != w['revision']:
+            raise Conflict('The selected market changed during quoting. Request a fresh quote.')
+        if observed['status'] == 'refused':
+            return {**self._refused_quote(w,body,observed['code'],observed['reason']),
+                    'cap_option':observed.get('cap_option'), 'remaining_outflow':observed['remaining_outflow'],
+                    'block':observed['block'], 'block_hash':observed['block_hash'],
+                    **({ 'cap_option_code':observed['cap_option_code'] } if 'cap_option_code' in observed else {})}
+        if after_refusal:
+            raise Conflict('The market changed after the refusal. Request a fresh quote.')
+        if wallet:
+            return observed
+        if (observed['status'], observed['amount'], observed['requested_amount'], observed['minimum_out'], observed['block_hash']) != (
+                'quoted', amount, terms['requestedAmount'], terms['minimumOut'], terms['sourceBlock']):
+            raise Conflict('The cap-aware quote differs from the authorized reduced sale')
+        cap = {key: observed[key] for key in ('requested_amount','amount','minimum_out','unfilled_amount','remaining_outflow','block','block_hash')}
+        if ORIGINAL_MINIMUM in observed:
+            cap[ORIGINAL_MINIMUM] = observed[ORIGINAL_MINIMUM]
+        return self._save_ticket(dict(id=uuid4().hex, commission_id=w['id'], revision=w['revision'], market_id=view['market_id'],
+                    pool_id=view['pool_id'], network=view['network'], router=view['router'], direction='quoteOut', amount=amount,
+                    amount_out=observed['amount_out'], issued_at=_now(), deadline=observed['deadline'], expires_at=int(time.time())+300,
+                    state_hash=observed['state_hash'], block=observed['block'], block_hash=observed['block_hash'],
+                    input_token='asset', output_token='quote', trader=expected_wallet, cap_authorization=cap))
 
     def order(self,body):
         if not isinstance(body,dict) or set(body)!={'quote_id','minimum_out'}:
@@ -327,6 +408,8 @@ class TraderMarket:
             if not row:
                 raise KeyError('Unknown trader quote')
             q=json.loads(row[0])
+            if q.get('cap_authorization') and floor != q['cap_authorization']['minimum_out']:
+                raise Conflict('Submit the minimum you set for this reduced sale. Request a new quote to change it.')
             if row[1] is not None and row[1]!=floor:
                 raise Conflict('This quote already has an order with a different minimum')
             if row[2]:
@@ -388,7 +471,7 @@ class TraderMarket:
                   'submit':{'id','wallet','intent_id','raw_transaction'}}
         if operation not in required or not isinstance(body,dict):
             raise ValueError('Unknown customer wallet request')
-        allowed=required[operation]|({'minimum_out'} if operation=='prepare' else set())
+        allowed=required[operation]|(CAP_FIELDS | {ORIGINAL_MINIMUM} if operation=='prepare' else set())
         if not required[operation]<=body.keys()<=allowed:
             raise ValueError('Customer wallet request contains missing or unexpected fields')
         if not self.node:
@@ -409,12 +492,17 @@ class TraderMarket:
             if body['direction'] not in DIRECTIONS:raise ValueError('Choose buy or sell')
             payload.update(direction=DIRECTIONS[body['direction']],amount=_uint(body['amount'],'input'))
             if 'minimum_out' in body:payload['minimumOut']=_uint(body['minimum_out'],'minimum output')
+            if body.keys() & ((CAP_FIELDS - {'minimum_out'}) | {ORIGINAL_MINIMUM}):
+                if payload['direction']!='quoteOut':raise ValueError('A cap-aware quote requires an asset sale')
+                payload.update(_cap_terms(body, payload['amount']))
         if operation=='fund':
             signature=body['signature']
             if not isinstance(signature,str) or not re.fullmatch(r'0x[0-9a-fA-F]{130}',signature):raise ValueError('Supply the signed faucet message')
             payload['signature']=signature
         response=self.node.run(payload)
         if not response.get('ok'):
+            if response.get('error',{}).get('code')=='STALE_QUOTE':
+                raise Conflict(response['error']['message'])
             raise ValueError(response.get('error',{}).get('message','Customer wallet request refused'))
         result=response['result']
         if operation=='prepare':

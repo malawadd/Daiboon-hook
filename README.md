@@ -2,6 +2,15 @@
 
 Daiboon is a desktop web app for commissioning and operating issuer-funded Uniswap v4 markets. The issuer funds inventory and provider compensation separately. Operators accept scoped authority, the hook limits net quote outflow, and the issuer can transfer the same pool to a standby operator and recover capital.
 
+## Base Sepolia deployment
+
+Base Sepolia testnet · Chain ID `84532`
+
+- **Hook for the dBA/dUSD market** · [`0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0`](https://base-sepolia.blockscout.com/address/0xaD5b0FeAD9B92d9Dd5752cd56061128f70782aC0)
+- **Factory for new issuer markets** · [`0x0A773f0901BcA74d1CB59871658f1e701D063BDF`](https://base-sepolia.blockscout.com/address/0x0A773f0901BcA74d1CB59871658f1e701D063BDF)
+
+The [contracts README](contracts/README.md#base-sepolia-deployment) lists the vault, service escrow, test tokens, Uniswap v4 PoolManager and pool ID. The [deployment manifest](demo-network/base-sepolia.json) contains the runtime bytecode hashes and transaction receipts.
+
 ## Run the desktop app
 
 Use Node.js 24 LTS (minimum 22.17) and Python 3.12. The first installation downloads the locked npm dependencies and a checksummed native Convex binary. Linux and macOS need `unzip` for that binary.
@@ -13,6 +22,8 @@ npm run dev
 ```
 
 Open the issuer URL printed in the terminal. The issuer, supplier and trader each have a separate loopback origin, on ports 5173, 5174 and 5175 by default. On phones, the web app prompts the visitor to open it in a desktop browser. For the optimized build, run `npm run build` followed by `npm start`. Stop the launcher with Ctrl+C.
+
+The issuer desk opens on **Market portfolio**. Choose **Testnet & forks** to use [Base Sepolia or a local fork of Base or Unichain](docs/network-workspaces.md).
 
 The launcher starts local Convex, two transaction workers, the block indexer and the V14 execution service with synthetic funds. Commission a market through the guided or self-serve form, or select **Create two example markets** in the portfolio. Open **Integration workspaces** for the Safe lab and existing-pool Base fork. A fresh fork needs historical Base RPC access. **Market observations** includes recorded Maple and Curve evidence that works offline.
 
@@ -52,6 +63,8 @@ In **Buyer trials → Compare launch pricing and holder proceeds**, compare the 
 The [hook execution cost report](docs/hook-execution-cost.md) compares signed swaps through stock V14, the optional lower-cost hook, plain V4 and V3. The [follow-up research](docs/hook-optimization-research.md) tests fees against eleven existing Base pools, measures a smaller policy storage layout, and replays a large holder exit within the issuer's cap.
 
 The [treasury and route comparison](docs/treasury-market-breadth.md) measures what holders actually received from governance-token, stablecoin and staking markets. It also tests Curve, Balancer, Sky conversion and Lido settlement. Run `npm run test:treasury-breadth` to verify the retained local-fork evidence.
+
+The [cap-aware sales and issuer fee trials](docs/mandate-options-trials.md) follow both features from the commissioning and trader screens to wallet settlement. They cover Ethereum and Base forks, competing venues, and successive holders sharing one issuer allowance. Run `npm run test:mandate-options` to verify the saved experiments offline.
 
 The [holder execution and competing hook trials](docs/holder-execution-trial.md) compare the same holder sales under Daiboon and Leash, replay a guarded vault alternative, and test a signed liquidity requirement for operator plans. In **Operations → Holder execution**, enter the holder's size and minimum proceeds to inspect the direct pool at a specific block. The same check is available on the invited supplier and trader screens. Run `npm run test:holder-service` for a fresh wallet settlement on a disposable private market.
 

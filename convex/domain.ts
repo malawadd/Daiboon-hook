@@ -102,10 +102,19 @@ export function operationAccess(role: DeskRole, operation: string, parameters: F
 export function completeTerms(value: Fields) {
   const required = ['title', 'issuer', 'objective', 'asset_inventory', 'quote_inventory', 'service_budget',
     'trade_size', 'term_seconds', 'direction', 'max_deploy_bps', 'fee_rights', 'exit_right', 'reference'];
-  const optional = ['flow_budget', 'issuer_wallet'];
+  const optional = ['flow_budget', 'issuer_wallet', 'lp_fee_terms'];
   if (required.some((key) => !Object.hasOwn(value, key)) ||
       Object.keys(value).some((key) => !required.includes(key) && !optional.includes(key))) {
     fail('INVALID', 'Complete the commissioning terms before submitting the draft.');
+  }
+  if ('lp_fee_terms' in value) {
+    const fees = value.lp_fee_terms;
+    if (!fees || typeof fees !== 'object' || Array.isArray(fees)) fail('INVALID', 'Supply integer LP fee terms in ppm.');
+    const {minimum, opening, maximum} = fees as Record<string, unknown>;
+    if (Object.keys(fees as object).length !== 3 || typeof minimum !== 'number' || typeof opening !== 'number' || typeof maximum !== 'number' ||
+        ![minimum,opening,maximum].every(Number.isInteger) || minimum < 0 || minimum > opening || opening > maximum || maximum > 100000) {
+      fail('INVALID', 'The opening LP fee must be within the issuer bounds.');
+    }
   }
   return value;
 }

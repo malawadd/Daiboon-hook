@@ -10,16 +10,22 @@ import { startLocalConvex } from '../worker/start-local.mjs';
 import { budgetPreview } from './budget-preview.mjs';
 import { createWorkspaceClient } from '../worker/client.ts';
 import { journal, monitor } from '../chain-adapter/indexer.mjs';
+import { createDemoHost } from '../demo-network/host.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const web = resolve(root, 'web');
+const meeting = process.argv.includes('--meeting');
+if (meeting) {
+  process.env.DAIBOON_CONVEX_DATA_DIR ??= resolve(root,'.daiboon/meeting-convex');
+  process.env.DAIBOON_V14_DATA_DIR ??= resolve(root,'.daiboon/meeting-reference-desk');
+}
 const roles = ['issuer', 'supplier', 'trader'];
 const ports = Object.fromEntries(
-  roles.map((role, i) => [role, Number(process.env['DAIBOON_' + role.toUpperCase() + '_PORT'] || 5173 + i)]),
+  roles.map((role, i) => [role, Number(process.env['DAIBOON_' + role.toUpperCase() + '_PORT'] || (meeting ? 5283 : 5173) + i)]),
 );
 const origins = Object.fromEntries(roles.map((role) => [role, 'http://127.0.0.1:' + ports[role]]));
 const servers = [];
-let runtime, convex, vite, release;
+let runtime, convex, vite, release, demo;
 const workers = new Set();
 let closing = false;
 const lifetime = new AbortController();
@@ -38,6 +44,7 @@ async function close(code = 0) {
     try { await ended; } finally { clearTimeout(timeout); }
   }));
   try {
+    await demo?.close();
     await vite?.close();
   } finally {
     try {
@@ -136,7 +143,8 @@ try {
   const workerEnv = { ...process.env, DAIBOON_WORKER_KEY: convex.workerKey };
   for (const name of ['DAIBOON_DESK_KEY', 'DAIBOON_JOURNAL_KEY', 'CONVEX_DEPLOY_KEY', 'CONVEX_SELF_HOSTED_ADMIN_KEY']) delete workerEnv[name];
   for (let slot = 0; slot < workerCount; slot++) void superviseWorker(workerEnv);
-  globalThis[Symbol.for('daiboon.desktop')] = { runtime, origins, ports, root, budgetPreview, convex: { url: convex.url, deskKey: convex.deskKey }, workspace };
+  demo = createDemoHost({root,convex});
+  globalThis[Symbol.for('daiboon.desktop')] = { runtime, origins, ports, root, budgetPreview, convex: { url: convex.url, deskKey: convex.deskKey }, workspace, demo, meeting };
   process.chdir(web);
   if (process.argv.includes('--production')) {
     // Keep this server's HTML and hashed assets together while another rehearsal builds the app.
@@ -169,6 +177,7 @@ try {
     handle = vite.middlewares;
   }
   console.log('Daiboon desktop ready at ' + origins.issuer);
+  console.log('Interactive network demo ' + origins.issuer + '/demo');
   console.log('Supplier portal ' + origins.supplier + '  ·  Trader portal ' + origins.trader);
 } catch (error) {
   console.error(error.message);

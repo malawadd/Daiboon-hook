@@ -543,6 +543,9 @@ summary {
   .app-shell {
     display: none;
   }
+  .demo-shell {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

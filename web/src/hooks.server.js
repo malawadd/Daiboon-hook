@@ -30,7 +30,7 @@ export async function handle({ event, resolve }) {
   const site = request.headers.get('sec-fetch-site');
   const origin = request.headers.get('origin');
   if (
-    (path.startsWith('/api/') || request.method !== 'GET') &&
+    (path.startsWith('/api/') || request.method !== 'GET') && !/^\/wallet-rpc\/[0-9a-f]{64}$/.test(path) &&
     (site === 'cross-site' || (origin && origin !== url.origin))
   )
     return json({ error: 'Cross-origin access refused.' }, { status: 403 });

@@ -171,7 +171,7 @@
 <header class="d-head">
   <div>
 
-    <h1>Buyer trials</h1>
+    <h1 data-tour="desk-trials-title">Buyer trials</h1>
     <a href="/desk/trials?view=routing">Compare launch pricing and holder proceeds →</a>
     <p>
       Register a matched comparison with an incumbent, then collect operating evidence against the agreed

@@ -38,9 +38,10 @@ try {
     throw new Error(error.stderr || error.message, { cause: error });
   }
   const json = await readFile(capture, 'utf8');
-  const result = verify(JSON.parse(json));
+  const evidence = JSON.parse(json);
+  const result = verify(evidence);
   if (out) await writeFile(resolve(out), json, { flag: 'wx' });
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ ...result, capExecution: evidence.capExecution }, null, 2)}\n`);
 } finally {
   try {
     await convex?.stop();

@@ -39,7 +39,19 @@ export function exportTerms(values) {
   for (const key of amounts) terms[key] = raw(terms[key]);
   terms.term_seconds = Number(terms.term_seconds);
   terms.max_deploy_bps = Number(terms.max_deploy_bps);
+  if (values.lp_fee_terms) terms.lp_fee_terms = { ...values.lp_fee_terms };
   return terms;
+}
+
+export function defaultSupplierFee(record, operating) {
+  const opening = record?.request?.lp_fee_terms?.opening ?? 3000;
+  if (!operating || record?.status !== 'active' || !record.provider_wallet) return opening;
+  const { pool, vault } = record.market ?? {};
+  if (vault?.operator?.toLowerCase() !== record.provider_wallet.toLowerCase()) return opening;
+  const live = pool?.lpFee;
+  if (live != null && (vault.positionCount > 0 || Number(vault.planNonce) > 0 || live !== opening)) return live;
+  const selected = record.own_offers?.find(offer => offer.id === record.selection?.offer_id);
+  return selected?.parameters?.fee ?? live ?? opening;
 }
 
 export const actionNames = {
@@ -150,6 +162,7 @@ export function termPairs(terms, serviceTerm = terms) {
     ['Deployment ceiling', `${terms.max_deploy_bps / 100}%`],
     ['Price reference', terms.reference],
     ['LP fee rights', terms.fee_rights === 'issuer' ? 'Issuer retains fees' : 'No entitlement requested'],
+    ...(terms.lp_fee_terms ? [['Opening LP fee', `${terms.lp_fee_terms.opening} ppm · permitted ${terms.lp_fee_terms.minimum}–${terms.lp_fee_terms.maximum} ppm`]] : []),
     [
       'Exit right',
       terms.exit_right === 'issuer_recall' ? 'Issuer can recall capital' : 'Locked through the term',
