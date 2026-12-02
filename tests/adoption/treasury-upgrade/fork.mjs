@@ -29,7 +29,7 @@ export async function withFork(profile, run) {
   const port = await unusedPort();
   const url = 'http://127.0.0.1:' + port;
   const child = spawn(foundryBinary('anvil'), [
-    '--host', '127.0.0.1', '--port', String(port), '--chain-id', '31337', '--hardfork', 'cancun',
+    '--host', '127.0.0.1', '--port', String(port), '--chain-id', '31337', '--hardfork', profile.hardfork ?? 'cancun',
     '--fork-url', archive, '--fork-block-number', String(profile.block),
     '--mnemonic', phrase, '--silent',
   ], {stdio:['ignore','ignore','pipe'], windowsHide:true});
@@ -66,7 +66,8 @@ export async function withFork(profile, run) {
     }).sort((left, right) => left.address.toLowerCase().localeCompare(right.address.toLowerCase()));
     const accounts = (await provider.send('eth_accounts', [])).map(address => address.toLowerCase());
     assert.ok(owners.every(wallet => accounts.includes(wallet.address.toLowerCase())));
-    return await run({upstream, provider, pin, signers, owners});
+    const holder = HDNodeWallet.fromPhrase(phrase, undefined, "m/44'/60'/0'/0/3").connect(provider);
+    return await run({upstream, provider, pin, signers, owners, holder});
   } finally {
     provider.destroy();
     upstream.destroy();

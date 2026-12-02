@@ -9,6 +9,8 @@ import {
 const variants = {
   standard: { factory: 'IssuerMarketFactory', deployer: 'IssuerVaultDeployer' },
   banded: { factory: 'BandedIssuerMarketFactory', deployer: 'BandedIssuerVaultDeployer' },
+  'banded-transient': { factory: 'TransientBandedIssuerMarketFactory', deployer: 'BandedIssuerVaultDeployer',
+    deployerSource: 'BandedIssuerMarketFactory' },
 };
 
 // Original banded build from the private registration receipts, using Solidity 0.8.26
@@ -51,9 +53,9 @@ async function readBuild(source, name) {
 }
 
 export async function issuerMarketBuild(variant) {
-  if (!Object.hasOwn(variants, variant)) throw new Error('Choose the standard or banded factory variant.');
-  const { factory, deployer } = variants[variant];
-  const [factoryBuild, deployerBuild] = await Promise.all([readBuild(factory, factory), readBuild(factory, deployer)]);
+  if (!Object.hasOwn(variants, variant)) throw new Error('Choose the standard, banded or banded-transient factory variant.');
+  const { factory, deployer, deployerSource = factory } = variants[variant];
+  const [factoryBuild, deployerBuild] = await Promise.all([readBuild(factory, factory), readBuild(deployerSource, deployer)]);
   return { factory: factoryBuild, deployer: deployerBuild };
 }
 
@@ -129,7 +131,7 @@ export async function prepareMarketRegistration(provider, profile, market) {
     'tickSpacing', 'minimumTick', 'maximumTick', 'liquidityLimit', 'minimumFunding0', 'minimumFunding1', 'budget',
     'validUntil', 'minFee', 'maxFee',
   ]) config[field] = integer(market[field], field);
-  const band = profile.variant === 'banded' ? {
+  const band = profile.variant !== 'standard' ? {
     lower: integer(market.band?.lower, 'band.lower'),
     upper: integer(market.band?.upper, 'band.upper'),
     liquidityFloor: integer(market.band?.liquidityFloor, 'band.liquidityFloor'),
@@ -163,7 +165,7 @@ export async function prepareMarketRegistration(provider, profile, market) {
   }
   const vaultDeployer = new Contract(deployer, build.deployer.abi, provider);
   if (await vaultDeployer.factory({ blockTag }) !== factory) throw new Error('The vault deployer is bound to a different factory.');
-  const buildVersion = band ? (legacyBanded ? 'banded-v1' : 'banded-v2') : 'standard';
+  const buildVersion = profile.variant === 'banded' ? (legacyBanded ? 'banded-v1' : 'banded-v2') : profile.variant;
 
   const start = integer(market.saltStart ?? 0, 'saltStart');
   const end = start + 2_000_000n;
@@ -192,7 +194,7 @@ export async function prepareMarketRegistration(provider, profile, market) {
 }
 
 export async function prepareGuardedLaunch(provider, profile, launch) {
-  if (profile.variant !== 'banded') throw new Error('Reference-priced launch requires a vault from the banded build.');
+  if (!['banded', 'banded-transient'].includes(profile.variant)) throw new Error('Reference-priced launch requires a vault from a banded build.');
   const build = await readBuild('BandedIssuerVault', 'BandedIssuerVault');
   const chainId = integer(profile.chainId, 'chainId');
   const manager = address(profile.manager, 'manager');

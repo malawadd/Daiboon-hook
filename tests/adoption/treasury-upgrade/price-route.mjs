@@ -70,10 +70,10 @@ export async function sdkAtOpening({provider, profile, asset, poolId, opening, g
   const router = new sdk.AlphaRouter(options);
   const slip = new Percent(50, 10000);
   return {version, routerSdkVersion, index, protocols, historicalV4Quoter, observationBlock:opening.hash,
-    async route({currencyIn, currencyOut, amountIn, wallet, deadline}) {
+    async route({currencyIn, currencyOut, amountIn, wallet, deadline, onlyV4 = false}) {
       const swapOptions = {type:sdk.SwapType.UNIVERSAL_ROUTER, version:UniversalRouterVersion.V2_0,
         recipient:wallet, slippageTolerance:slip, deadlineOrPreviousBlockhash:deadline};
-      const config = {blockNumber:opening.number, protocols};
+      const config = {blockNumber:opening.number, protocols:onlyV4 ? [Protocol.V4] : protocols};
       const input = sdk.CurrencyAmount.fromRawAmount(coin(currencyIn), amountIn.toString());
       const route = await router.route(input, coin(currencyOut), TradeType.EXACT_INPUT, swapOptions, config);
       if (!route) return null;

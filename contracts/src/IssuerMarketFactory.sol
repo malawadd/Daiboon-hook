@@ -45,7 +45,7 @@ abstract contract IssuerMarketRegistration {
         registry = registry_;
     }
 
-    function hookInitCodeHash(address quote) public view returns (bytes32) {
+    function hookInitCodeHash(address quote) public view virtual returns (bytes32) {
         return keccak256(abi.encodePacked(type(MandateHook).creationCode, abi.encode(manager, address(this), quote)));
     }
 
@@ -69,9 +69,13 @@ abstract contract IssuerMarketRegistration {
         if (uint160(predicted) & Hooks.ALL_HOOK_MASK != REQUIRED_HOOK_FLAGS) revert InvalidHookSalt();
         if (predicted.code.length != 0) revert HookAlreadyDeployed(predicted);
 
-        hook = new MandateHook{salt: _issuerSalt(msg.sender, salt)}(manager, address(this), Currency.wrap(config.quote));
+        hook = _createHook(_issuerSalt(msg.sender, salt), Currency.wrap(config.quote));
         (address c0, address c1) = config.asset < config.quote ? (config.asset, config.quote) : (config.quote, config.asset);
         key = PoolKey(Currency.wrap(c0), Currency.wrap(c1), LPFeeLibrary.DYNAMIC_FEE_FLAG, config.tickSpacing, IHooks(address(hook)));
+    }
+
+    function _createHook(bytes32 scopedSalt, Currency quote) internal virtual returns (MandateHook) {
+        return new MandateHook{salt: scopedSalt}(manager, address(this), quote);
     }
 
     function _register(PoolConfig calldata config, PoolKey memory key, MandateHook hook, IssuerVault vault) internal {

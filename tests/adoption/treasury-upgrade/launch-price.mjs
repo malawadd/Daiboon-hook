@@ -58,7 +58,7 @@ function makeOrders({cohort, launch, quote, live, config, historical}) {
   }));
 }
 
-async function historicalGasPrice({profile, upstream, pin, provider}) {
+export async function historicalGasPrice({profile, upstream, pin, provider}) {
   const {baseFeePerGas, reward} = await upstream.send('eth_feeHistory', ['0x1', toQuantity(pin.number), [50]]);
   const baseFee = BigInt(baseFeePerGas[0]);
   const medianPriorityFee = BigInt(reward[0][0]);
@@ -79,7 +79,7 @@ async function historicalGasPrice({profile, upstream, pin, provider}) {
     quotePerEthNumerator, quotePerEthDenominator};
 }
 
-async function fundObservedSize({provider, profile, send, curator, holder, launches, context}) {
+export async function fundObservedSize({provider, profile, send, curator, holder, launches, context}) {
   const funding = [];
   const group = 'observed-size-fixture';
   const head = await provider.getBlock('latest');
@@ -213,7 +213,7 @@ export async function runPriceTrials(name, output) {
   console.log(name, 'wrote', output);
 }
 
-function saveReport(output, data) {
+export function saveReport(output, data) {
   mkdirSync(dirname(output), {recursive:true});
   const temporary = output + '.' + randomUUID() + '.tmp';
   try {
@@ -224,7 +224,7 @@ function saveReport(output, data) {
   }
 }
 
-async function fundDepth({provider, send, curator, safe, profile, launch, context}) {
+export async function fundDepth({provider, send, curator, safe, profile, launch, context}) {
   const group = 'depth-sensitivity-fixture';
   const quoteCapital = parseEther('250');
   const acquisitionInput = parseEther('310');

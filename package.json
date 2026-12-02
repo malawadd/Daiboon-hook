@@ -21,6 +21,8 @@
     "test:role-journeys": "node --test --test-concurrency=1 web/test/role-journeys.test.mjs web/test/safe-conversion.test.mjs",
     "test:chain": "node --test chain-adapter/standard.test.mjs",
     "test:adoption": "python adoption/verify.py",
+    "test:treasury-breadth": "node tests/adoption/treasury-breadth/verify.mjs && node tests/adoption/treasury-breadth/native-verify.mjs --match-common && node tests/adoption/treasury-breadth/diverse-verify.mjs --compare && node tests/adoption/treasury-breadth/stock-verify.mjs && node tests/adoption/treasury-breadth/scores.mjs",
+    "test:hook-cost": "node tests/adoption/hook-cost/eth-verify.mjs --brief tests/adoption/hook-cost/evidence/eth-fluence.json tests/adoption/hook-cost/evidence/eth-vitadao.json && node tests/adoption/hook-cost/base/verify.mjs && node tests/adoption/hook-cost/base/verify.mjs --fee-cut && node tests/adoption/hook-cost/base/verify-sdk-choice.mjs && node tests/adoption/hook-cost/verify-ranges.mjs",
     "test:holder-service": "node tests/adoption/holder-service/execution.mjs",
     "test:staging": "node scripts/staging.test.mjs",
     "test:worker": "node worker/lifecycle.test.mjs",

@@ -16,7 +16,7 @@ import {
   issuerMarketBuild, prepareFactoryDeployment, prepareGuardedLaunch, prepareMarketRegistration,
 } from '../../../contracts/scripts/issuer-market.mjs';
 
-const { values: { out } } = parseArgs({ options: { out: { type: 'string' } } });
+const { values: { out, transient } } = parseArgs({ options: { out: { type: 'string' }, transient: {type:'boolean'} } });
 const release = new URL('../../../runtime-v14/', import.meta.url);
 const gasLimit = 8_000_000;
 const million = 1_000_000n;
@@ -191,9 +191,16 @@ async function compare(provider) {
   const band = { lower: -6000, upper: 6000, liquidityFloor: 100_000n * million };
   result.bandedSafe.push(await register(banded, safe.issuer, safe.execute, band));
   const all = [...result.curated, ...result.standardSafe, ...result.standardEOA, ...result.bandedSafe];
+  if (transient) {
+    const optimized = await deployVariant('banded-transient');
+    result.transientSafe = await register(optimized, safe.issuer, safe.execute, band, 'banded-transient');
+    all.push(result.transientSafe);
+    await assert.rejects(prepareMarketRegistration(provider,{...optimized,variant:'banded'},
+      {...config,issuer:safe.issuer,band}), /factory runtime/);
+  }
   assert.equal(new Set(all.map(item => item.poolId)).size, all.length);
 
-  const selected = result.standardSafe[1];
+  const selected = transient ? result.transientSafe : result.standardSafe[1];
   const vault = new Contract(selected.vault, vaultAbi, provider);
   const hook = new Contract(selected.hook, hookAbi, provider);
   const { contract: escrow } = await deploy(relayer, { abi: escrowAbi, bytecode: artifact('ServiceEscrow').bytecode }, [safe.issuer, quote.target]);
@@ -229,6 +236,21 @@ async function compare(provider) {
   await act(vault, 'launch', [2n ** 96n, 3000]);
   await act(vault, 'modifyPositions', [[[-6000, 6000, 300_000n * million, originalAsset, originalAsset, 0, 0]]], primary);
   assert.equal(await vault.operator(), primaryAddress);
+  if (transient) {
+    const {contract:router} = await deploy(curator,artifact('DemoSwapRouter'),[manager.target]);
+    const exact = 25n * million;
+    await (await asset.mint(eoaAddress,exact)).wait();
+    await (await asset.connect(eoa).approve(router.target,exact)).wait();
+    const zeroForOne = BigInt(asset.target) < BigInt(quote.target);
+    const limit = zeroForOne ? 4295128740n : 1461446703485210103287273052203988822378723970341n;
+    const before = await quote.balanceOf(eoaAddress);
+    const receipt = await (await router.connect(eoa).swap([...(await vault.key())],[zeroForOne,-exact,limit],
+      exact,24n*million,serviceStart+100,{gasLimit})).wait();
+    const earned = (await quote.balanceOf(eoaAddress)) - before;
+    assert.equal(event(receipt,hook,'FlowAccounted').quoteDelta,earned);
+    assert.equal((await hook.policies(selected.poolId)).netOutflow,earned);
+    result.transientHolderSale = {credited:earned,transaction:measurement(receipt,'Holder sells through the optimized pool')};
+  }
   await provider.send('evm_setNextBlockTimestamp', [serviceStart + 120]);
   await act(vault, 'activateFallback', []);
   assert.equal(await vault.operator(), standbyAddress);
@@ -251,7 +273,7 @@ async function compare(provider) {
   await act(escrow, 'claim', [0], primary);
   await act(escrow, 'claim', [1], standby);
   assert.equal(await quote.balanceOf(escrow.target), 0n);
-  result.standardSafeLifecycle = { poolId: selected.poolId, receipts: recorded, inventoryReturned: { assetAtVault, quoteAtVault },
+  result[transient ? 'transientSafeLifecycle' : 'standardSafeLifecycle'] = { poolId: selected.poolId, receipts: recorded, inventoryReturned: { assetAtVault, quoteAtVault },
     service: { refund: available, primary: claims[0], standby: claims[1] } };
 
   // The two factory runtimes are identical. Link the retained original deployer

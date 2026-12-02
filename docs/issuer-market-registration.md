@@ -15,7 +15,11 @@ npm ci --ignore-scripts --prefix contracts
 npm --prefix contracts run build
 ```
 
-Use a JSON profile with `variant` set to `standard` or `banded`, an integer `chainId`, and the target `manager` and `registry` addresses. Add `factory` with the deployed factory address for registration. This command generates unsigned deployment data for the selected factory and includes its constructor arguments.
+Use a JSON profile with `variant` set to `standard`, `banded`, or `banded-transient`, an integer `chainId`, and the target `manager` and `registry` addresses. Add `factory` with the deployed factory address for registration. This command generates unsigned deployment data for the selected factory and includes its constructor arguments.
+
+For a new banded market on a chain with EIP-1153 and the canonical v4 PoolManager, `"variant": "banded-transient"` selects the lower-cost swap hook. Use the address of the deployed `TransientBandedIssuerMarketFactory` in the profile. The issuer signs the same budget, expiry and liquidity band, and can use the same guarded launch, handover and recovery calls. Registration creates a new hook address and pool key. An existing pool keeps the hook in its original key. The [fork cost report](hook-execution-cost.md) compares holder savings and issuer setup costs.
+
+To reproduce the Base fee trial, set `minFee` to `499` and `maxFee` to `500` when registering the test market. These fields use millionths of swap input. Launch at `500` (5 basis points). The authorized operator can then call `IssuerVault.setFee(499)` to charge 4.99 basis points. The hook checks the registered bounds on each fee change. A market registered with a floor of 500 rejects that call.
 
 Use the PoolManager and approved operator registry from the deployment profile for your environment. The private test creates both locally. Replace the example addresses below with the addresses for that deployment.
 
@@ -71,7 +75,7 @@ After registration, fund the approved vault and service escrow, configure the pr
 
 ## Launch against an incumbent V3 pool
 
-Select `"variant": "banded"` to register a vault with the guarded launch call. Add `v3Factory` to the profile using the trusted Uniswap V3 factory address for that chain. Prepare the launch after the primary agreement starts. Use the vault from the confirmed `MarketRegistered` event and the incumbent pool address and fee for the same token pair, on the same chain.
+Both banded profiles support the guarded launch call. Add `v3Factory` to the profile using the trusted Uniswap V3 factory address for that chain. Prepare the launch after the primary agreement starts. Use the vault from the confirmed `MarketRegistered` event and the incumbent pool address and fee for the same token pair, on the same chain.
 
 ```json
 {

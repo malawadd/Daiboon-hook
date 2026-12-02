@@ -97,13 +97,13 @@ async function nextHook(provider, factory, initHash, safe, nonce) {
   return match;
 }
 
-async function register({send, provider, owner, safe, curator, infrastructure, arm, launch, index}) {
+async function register({send, provider, owner, safe, curator, infrastructure, arm, launch, index, hookArtifact}) {
   const {factory, registry} = infrastructure;
   const {config, band, currency0, currency1} = launch;
   let hook;
   let vault;
   if (arm === 'stock') {
-    const hookSpec = artifact('MandateHook');
+    const hookSpec = hookArtifact ?? artifact('MandateHook');
     const initCode = (await new ContractFactory(hookSpec.abi, hookSpec.bytecode.object, curator)
       .getDeployTransaction(a.manager, await curator.getAddress(), config.quote)).data;
     const match = await nextHook(provider, factory.target, keccak256(initCode), null, index);

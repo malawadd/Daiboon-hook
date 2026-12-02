@@ -49,6 +49,10 @@ The [treasury upgrade report](docs/treasury-upgrade-trials.md) compares the opti
 
 In **Buyer trials → Compare launch pricing and holder proceeds**, compare the incumbent with each tested fee and funding level. Every row opens the exact order, gas and wallet evidence. The [launch and routing report](docs/launch-pricing-and-routing.md) covers issuer-approved V3 reference pricing, execution costs and the observed-size treasury experiment.
 
+The [hook execution cost report](docs/hook-execution-cost.md) compares signed swaps through stock V14, the optional lower-cost hook, plain V4 and V3. The [follow-up research](docs/hook-optimization-research.md) tests fees against eleven existing Base pools, measures a smaller policy storage layout, and replays a large holder exit within the issuer's cap.
+
+The [treasury and route comparison](docs/treasury-market-breadth.md) measures what holders actually received from governance-token, stablecoin and staking markets. It also tests Curve, Balancer, Sky conversion and Lido settlement. Run `npm run test:treasury-breadth` to verify the retained local-fork evidence.
+
 The [holder execution and competing hook trials](docs/holder-execution-trial.md) compare the same holder sales under Daiboon and Leash, replay a guarded vault alternative, and test a signed liquidity requirement for operator plans. In **Operations → Holder execution**, enter the holder's size and minimum proceeds to inspect the direct pool at a specific block. The same check is available on the invited supplier and trader screens. Run `npm run test:holder-service` for a fresh wallet settlement on a disposable private market.
 
 The [adoption decision record](adoption/DECISIONS.md) links the frozen buyer comparison, its settlement evidence and the outstanding commercial questions. Run the [matched hook and vault experiment](adoption/runner/README.md) on private Anvil, or run `node adoption/rehearse-wallet.mjs` for an isolated customer-wallet rehearsal with native Convex. The wallet rehearsal downloads the signer from the local customer HTTP service.

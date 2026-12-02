@@ -2,12 +2,14 @@
 pragma solidity 0.8.26;
 
 import {Test} from "forge-std/Test.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {PoolManager} from "@uniswap/v4-core/src/PoolManager.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {CustomRevert} from "@uniswap/v4-core/src/libraries/CustomRevert.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
+import {Pool} from "@uniswap/v4-core/src/libraries/Pool.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
@@ -38,11 +40,21 @@ contract TwoPoolLifecycleTest is Test {
     uint256 private constant SERVICE_FUNDS = 3300e6;
     uint128 private constant BASE_LIQUIDITY = 300_000e6;
     uint24 private constant ASSET_PROTOCOL_PIPS = 419;
+    bytes32 private constant FLOW_ACCOUNTED = keccak256("FlowAccounted(bytes32,int256,uint256,int256)");
+
+    event SwapCallGas(bool quoteFirst, bool quoteOut, bool exactIn, uint256 gasUsed);
 
     struct AgreementModel {
         uint256 total;
         uint256 paid;
         uint256 settledAt;
+    }
+
+    struct TradeBalances {
+        uint256 traderQuote;
+        uint256 traderAsset;
+        uint256 protocolQuote;
+        uint256 protocolAsset;
     }
 
     struct Market {
@@ -156,10 +168,65 @@ contract TwoPoolLifecycleTest is Test {
         _finishService(markets[other]);
     }
 
+    function test_CallbackReceiptsAndRollbackAcrossBothTokenOrders() public {
+        for (uint256 i; i < 2; ++i) {
+            _checkFlowReceipt(markets[0], true, true);
+            _checkFlowReceipt(markets[1], false, false);
+            _checkFlowReceipt(markets[0], false, true);
+            _checkFlowReceipt(markets[1], true, false);
+            _checkFlowReceipt(markets[0], true, false);
+            _checkFlowReceipt(markets[1], false, true);
+            _checkFlowReceipt(markets[0], false, false);
+            _checkFlowReceipt(markets[1], true, true);
+        }
+
+        for (uint256 i; i < 2; ++i) {
+            Market storage m = markets[i];
+            _rejectInvalidPriceLimit(m);
+            _rejectRouterSlippage(m);
+            _rejectBudget(m, hook.remainingAllowance(_id(m)) + 1);
+            _checkFlowReceipt(m, false, true);
+
+            // A nonzero global quote counter must not be mistaken for a per-swap fee.
+            assertGt(manager.protocolFeesAccrued(Currency.wrap(address(quote))), 0);
+            canonicalManager.setProtocolFee(m.key, i == 0 ? ASSET_PROTOCOL_PIPS : ASSET_PROTOCOL_PIPS << 12);
+            m.quoteProtocolPips = 0;
+            _checkFlowReceipt(m, false, false);
+            _checkFlowReceipt(m, true, true);
+        }
+    }
+
+    function test_CallbackScratchRejectsOutOfOrderCallsAndIsPerPool() public {
+        PoolKey memory first = markets[0].key;
+        PoolKey memory second = markets[1].key;
+        SwapParams memory firstParams = _params(markets[0], false, 300e6);
+        SwapParams memory secondParams = _params(markets[1], false, 300e6);
+        BalanceDelta zeroDelta = BalanceDelta.wrap(0);
+        vm.expectRevert(MandateHook.Unauthorized.selector);
+        hook.beforeSwap(address(this), first, firstParams, "");
+        vm.expectRevert(MandateHook.Unauthorized.selector);
+        hook.afterSwap(address(this), first, firstParams, zeroDelta, "");
+
+        vm.startPrank(address(manager));
+        vm.expectRevert(MandateHook.Unavailable.selector);
+        hook.afterSwap(address(this), first, firstParams, zeroDelta, "");
+        hook.beforeSwap(address(this), first, firstParams, "");
+        vm.expectRevert(MandateHook.Unavailable.selector);
+        hook.beforeSwap(address(this), first, firstParams, "");
+
+        hook.beforeSwap(address(this), second, secondParams, "");
+        hook.afterSwap(address(this), second, secondParams, zeroDelta, "");
+        vm.expectRevert(MandateHook.Unavailable.selector);
+        hook.afterSwap(address(this), second, secondParams, zeroDelta, "");
+        hook.afterSwap(address(this), first, firstParams, zeroDelta, "");
+        vm.stopPrank();
+        _checkAll();
+    }
+
     function _deployHook() private returns (MandateHook) {
         HookFactory factory = new HookFactory();
         bytes memory creation = abi.encodePacked(
-            type(MandateHook).creationCode, abi.encode(manager, address(this), Currency.wrap(address(quote)))
+            _hookCreationCode(), abi.encode(manager, address(this), Currency.wrap(address(quote)))
         );
         bytes32 initHash = keccak256(creation);
         bytes32 salt;
@@ -170,6 +237,10 @@ contract TwoPoolLifecycleTest is Test {
             if (uint160(predicted) & 0x3fff == 0x2ac0) break;
         }
         return MandateHook(factory.deploy(salt, creation));
+    }
+
+    function _hookCreationCode() internal pure virtual returns (bytes memory) {
+        return type(MandateHook).creationCode;
     }
 
     function _setUpMarket(uint256 index, DemoERC20 asset) private {
@@ -388,36 +459,40 @@ contract TwoPoolLifecycleTest is Test {
     }
 
     function _trade(Market storage m, bool quoteOut, uint256 amount) private {
+        _trade(m, quoteOut, !quoteOut, amount);
+    }
+
+    function _trade(Market storage m, bool quoteOut, bool exactIn, uint256 amount)
+        private returns (uint256 gasUsed)
+    {
         bytes32 untouched = _fingerprint(_other(m));
         (uint160 priceBefore,,,) = manager.getSlot0(m.key.toId());
-        uint256 quoteBefore = quote.balanceOf(m.trader);
-        uint256 assetBefore = m.asset.balanceOf(m.trader);
-        Currency quoteCurrency = Currency.wrap(address(quote));
-        Currency assetCurrency = Currency.wrap(address(m.asset));
-        uint256 quoteProtocolBefore = manager.protocolFeesAccrued(quoteCurrency);
-        uint256 assetProtocolBefore = manager.protocolFeesAccrued(assetCurrency);
-        vm.prank(m.trader);
-        BalanceDelta result = router.swap(
-            m.key, _params(m, quoteOut, amount), quoteOut ? 2 * amount : amount, quoteOut ? amount : amount / 2, _now()
-        );
-        int256 quoteDelta = int256(quote.balanceOf(m.trader)) - int256(quoteBefore);
-        int256 assetDelta = int256(m.asset.balanceOf(m.trader)) - int256(assetBefore);
-        uint256 quoteFee = manager.protocolFeesAccrued(quoteCurrency) - quoteProtocolBefore;
-        uint256 assetFee = manager.protocolFeesAccrued(assetCurrency) - assetProtocolBefore;
+        TradeBalances memory balancesBefore = _tradeBalances(m);
+        BalanceDelta result;
+        (result, gasUsed) = _executeTrade(m, quoteOut, exactIn, amount);
+        TradeBalances memory balancesAfter = _tradeBalances(m);
+        int256 quoteDelta = int256(balancesAfter.traderQuote) - int256(balancesBefore.traderQuote);
+        int256 assetDelta = int256(balancesAfter.traderAsset) - int256(balancesBefore.traderAsset);
+        uint256 quoteFee = balancesAfter.protocolQuote - balancesBefore.protocolQuote;
+        uint256 assetFee = balancesAfter.protocolAsset - balancesBefore.protocolAsset;
         if (quoteOut) {
-            assertEq(quoteDelta, int256(amount), "exact quote output");
+            assertGt(quoteDelta, 0, "quote output");
             assertLt(assetDelta, 0, "asset input");
+            if (exactIn) assertEq(assetDelta, -int256(amount), "exact asset input");
+            else assertEq(quoteDelta, int256(amount), "exact quote output");
             assertEq(quoteFee, 0, "protocol paid in wrong currency");
             _checkProtocolFee(assetFee, uint256(-assetDelta), ASSET_PROTOCOL_PIPS);
             ++m.outSwaps;
         } else {
-            assertEq(quoteDelta, -int256(amount), "exact quote input");
+            assertLt(quoteDelta, 0, "quote input");
             assertGt(assetDelta, 0, "asset output");
+            if (exactIn) assertEq(quoteDelta, -int256(amount), "exact quote input");
+            else assertEq(assetDelta, int256(amount), "exact asset output");
             assertEq(assetFee, 0, "protocol paid in wrong currency");
-            _checkProtocolFee(quoteFee, amount, m.quoteProtocolPips);
+            _checkProtocolFee(quoteFee, uint256(-quoteDelta), m.quoteProtocolPips);
             ++m.inSwaps;
         }
-        bool quoteFirst = m.key.currency0 == quoteCurrency;
+        bool quoteFirst = m.key.currency0 == Currency.wrap(address(quote));
         assertEq(quoteDelta, quoteFirst ? result.amount0() : result.amount1(), "router quote settlement");
         assertEq(assetDelta, quoteFirst ? result.amount1() : result.amount0(), "router asset settlement");
         (uint160 priceAfter, int24 tick,,) = manager.getSlot0(m.key.toId());
@@ -435,12 +510,73 @@ contract TwoPoolLifecycleTest is Test {
         _checkAll();
     }
 
+    function _tradeBalances(Market storage m) private view returns (TradeBalances memory) {
+        return TradeBalances(
+            quote.balanceOf(m.trader),
+            m.asset.balanceOf(m.trader),
+            manager.protocolFeesAccrued(Currency.wrap(address(quote))),
+            manager.protocolFeesAccrued(Currency.wrap(address(m.asset)))
+        );
+    }
+
+    function _executeTrade(Market storage m, bool quoteOut, bool exactIn, uint256 amount)
+        private returns (BalanceDelta result, uint256 gasUsed)
+    {
+        SwapParams memory params = _params(m, quoteOut, amount);
+        params.amountSpecified = exactIn ? -int256(amount) : int256(amount);
+        uint256 maxInput = exactIn ? amount : 2 * amount;
+        uint256 minOutput = exactIn ? amount / 2 : amount;
+        uint256 deadline = _now();
+        vm.prank(m.trader);
+        uint256 gasBefore = gasleft();
+        result = router.swap(m.key, params, maxInput, minOutput, deadline);
+        gasUsed = gasBefore - gasleft();
+    }
+
     function _checkProtocolFee(uint256 actual, uint256 input, uint256 pips) private pure {
+        if (pips == 0) {
+            assertEq(actual, 0, "disabled protocol fee accrued");
+            return;
+        }
         uint256 aggregate = input * pips / 1_000_000;
         // Trades stay inside the active ranges. At most one bitmap boundary can split fee rounding.
         assertGt(actual, 0, "protocol fee did not accrue");
         assertLe(actual, aggregate, "protocol fee exceeds gross-input share");
         assertLe(aggregate - actual, 1, "protocol fee below gross-input share");
+    }
+
+    function _checkFlowReceipt(Market storage m, bool quoteOut, bool exactIn) private {
+        int256 quoteBefore = m.traderQuoteDelta;
+        uint256 protocolBefore = m.protocolQuote;
+        vm.recordLogs();
+        uint256 gasUsed = _trade(m, quoteOut, exactIn, 300e6);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        uint256 flowCount;
+        for (uint256 i; i < logs.length; ++i) {
+            if (logs[i].emitter != address(hook) || logs[i].topics[0] != FLOW_ACCOUNTED) continue;
+            assertEq(logs[i].topics.length, 2);
+            assertEq(logs[i].topics[1], _id(m));
+            (int256 quoteDelta, uint256 protocolFee, int256 netOutflow) =
+                abi.decode(logs[i].data, (int256, uint256, int256));
+            assertEq(quoteDelta, m.traderQuoteDelta - quoteBefore, "receipt quote delta");
+            assertEq(protocolFee, m.protocolQuote - protocolBefore, "receipt quote protocol fee");
+            assertEq(netOutflow, _net(m), "receipt net outflow");
+            ++flowCount;
+        }
+        assertEq(flowCount, 1, "expected one flow receipt per completed swap");
+        emit SwapCallGas(m.key.currency0 == Currency.wrap(address(quote)), quoteOut, exactIn, gasUsed);
+    }
+
+    function _rejectInvalidPriceLimit(Market storage m) private {
+        bytes32 beforeState = _fingerprint(m);
+        SwapParams memory params = _params(m, false, 300e6);
+        (uint160 price,,,) = manager.getSlot0(m.key.toId());
+        params.sqrtPriceLimitX96 = price;
+        vm.prank(m.trader);
+        vm.expectRevert(abi.encodeWithSelector(Pool.PriceLimitAlreadyExceeded.selector, price, price));
+        router.swap(m.key, params, 300e6, 1, _now());
+        assertEq(_fingerprint(m), beforeState, "invalid price limit changed pool state");
+        _checkAll();
     }
 
     function _rejectBudget(Market storage m, uint256 amount) private {

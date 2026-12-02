@@ -43,8 +43,8 @@ contract MandateHook is IHooks {
         bool paused;
     }
     mapping(bytes32 => Policy) public policies;
-    mapping(bytes32 => uint256) private protocolBefore;
-    mapping(bytes32 => bool) private swapInProgress;
+    mapping(bytes32 => uint256) internal protocolBefore;
+    mapping(bytes32 => bool) internal swapInProgress;
 
     error Unauthorized();
     error BadConfiguration();
@@ -161,7 +161,7 @@ contract MandateHook is IHooks {
         return this.beforeRemoveLiquidity.selector;
     }
 
-    function beforeSwap(address, PoolKey calldata key, SwapParams calldata, bytes calldata) external onlyManager returns (bytes4, BeforeSwapDelta, uint24) {
+    function beforeSwap(address, PoolKey calldata key, SwapParams calldata, bytes calldata) external virtual onlyManager returns (bytes4, BeforeSwapDelta, uint24) {
         bytes32 id = PoolId.unwrap(key.toId());
         Policy storage p = policies[id];
         if (!p.initialized || p.paused || block.timestamp >= p.validUntil || swapInProgress[id]) revert Unavailable();
@@ -170,7 +170,7 @@ contract MandateHook is IHooks {
         return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
 
-    function afterSwap(address, PoolKey calldata key, SwapParams calldata, BalanceDelta delta, bytes calldata) external onlyManager returns (bytes4, int128) {
+    function afterSwap(address, PoolKey calldata key, SwapParams calldata, BalanceDelta delta, bytes calldata) external virtual onlyManager returns (bytes4, int128) {
         bytes32 id = PoolId.unwrap(key.toId());
         if (!swapInProgress[id]) revert Unavailable();
         Policy storage p = policies[id];
