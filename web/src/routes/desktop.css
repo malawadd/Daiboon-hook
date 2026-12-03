@@ -498,6 +498,9 @@ summary {
 .compact-notice {
   display: none;
 }
+@media (pointer: coarse) and (max-width: 760px) {
+  .dashboard-shell { display: none }
+}
 .phone-message {
   min-height: 100dvh;
   display: grid;

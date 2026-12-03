@@ -45,6 +45,7 @@ export async function load({ locals, request, params, url }) {
     origins,
     tradeMarket,
     phone,
+    deskOrigin: desktop().dashboardOnly ? desktop().deskOrigin : origins.issuer,
     staging: !!staging,
   };
 }

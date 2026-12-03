@@ -25,6 +25,10 @@ Open the issuer URL printed in the terminal. The issuer, supplier and trader eac
 
 The issuer desk opens on **Market portfolio**. Choose **Testnet & forks** to use [Base Sepolia or a local fork of Base or Unichain](docs/network-workspaces.md).
 
+## Explore mainnet hooks
+
+Run `npm run dashboard` and open [Dashboard](http://127.0.0.1:5193/dashboard). The Hook Evidence Atlas serves dated editions from its own local Convex database. Use the discovery matrix to compare deployments and follow a fee or callback to its evidence. Operations lets you build, review and publish an edition manually. [Dashboard guide](docs/hook-dashboard.md)
+
 The launcher starts local Convex, two transaction workers, the block indexer and the V14 execution service with synthetic funds. Commission a market through the guided or self-serve form, or select **Create two example markets** in the portfolio. Open **Integration workspaces** for the Safe lab and existing-pool Base fork. A fresh fork needs historical Base RPC access. **Market observations** includes recorded Maple and Curve evidence that works offline.
 
 Open a market name in **Market coverage** to inspect authority, funds, and settlements at a saved revision. Select a provider column to see its roles across markets. When a handover is recorded, **Inspect handover** opens the two revisions around it. The timeline, relationship inspector and receipt logs let you follow the former operator through its eventual payment.

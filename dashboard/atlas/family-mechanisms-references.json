@@ -1,0 +1,2337 @@
+{
+  "version": 1,
+  "compilations": {
+    "5c80641c-4e6f-439e-a7bd-eb9aedbfdc3c": {
+      "variant": "phi",
+      "qualifiedName": "src/hooks/PhiEthHooks.sol:PhiEthHooks",
+      "compiler": "0.8.30+commit.73712a01",
+      "representative": "8453:0x19189ed17a6cb3df20706ead02a4cff820602888",
+      "expectedFiles": 25,
+      "files": {
+        "src/hooks/PhiEthHooks.sol": {
+          "sha256": "5d73dbf10dcffabac75c8e4bfde05f3609fca249794254ad68e4a5e3205505af",
+          "bytes": 6113
+        },
+        "lib/v4-periphery/src/utils/BaseHook.sol": {
+          "sha256": "11b5cf3845e6f34974ce0a51eae87ba5f2aa9aa6ddbe8e7b42a86f578038dda5",
+          "bytes": 7103
+        },
+        "src/interfaces/IPhiEth.sol": {
+          "sha256": "52f9549c9ce9af2c5e600bc55b550964146c2870319f1e8ff9bf51ba3bf94f8a",
+          "bytes": 5692
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "src/hooks/PhiEthHooks.sol",
+          "start": 73,
+          "end": 83,
+          "function": "_beforeInitialize"
+        },
+        "add": {
+          "file": "src/hooks/PhiEthHooks.sol",
+          "start": 129,
+          "end": 141,
+          "function": "_beforeAddLiquidity"
+        },
+        "direction": {
+          "file": "src/hooks/PhiEthHooks.sol",
+          "start": 153,
+          "end": 164,
+          "function": "_getInputOutputAndAmount"
+        },
+        "swap": {
+          "file": "src/hooks/PhiEthHooks.sol",
+          "start": 89,
+          "end": 124,
+          "function": "_beforeSwap"
+        },
+        "base": {
+          "file": "lib/v4-periphery/src/utils/BaseHook.sol",
+          "start": 144,
+          "end": 150,
+          "function": "beforeSwap"
+        },
+        "token": {
+          "file": "src/interfaces/IPhiEth.sol",
+          "start": 95,
+          "end": 110
+        }
+      }
+    },
+    "65686e0c-a102-4a80-9275-0f24369c1098": {
+      "variant": "saturn-delegated",
+      "qualifiedName": "contracts/omnichain/SaturnOmnichainV4Hook.sol:SaturnOmnichainV4Hook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "4663:0x2ddaeea2ce544ac44e0e9b6d11a4cc75187b5000",
+      "expectedFiles": 19,
+      "files": {
+        "contracts/omnichain/SaturnOmnichainV4Hook.sol": {
+          "sha256": "26cd2bf74617bc25d28eb86052c762c2f3219761af6258d075bc32e637a4c4ce",
+          "bytes": 7648
+        }
+      },
+      "locations": {
+        "flags": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 91,
+          "end": 108,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 134,
+          "end": 136,
+          "function": "afterInitialize"
+        },
+        "initializer": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 85,
+          "end": 89,
+          "function": "initializePools"
+        },
+        "constants": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 59,
+          "end": 83
+        }
+      }
+    },
+    "fc6ba19f-471d-4b88-8e8c-dc0fc24ba888": {
+      "variant": "saturn-delegated",
+      "qualifiedName": "contracts/omnichain/SaturnOmnichainV4Hook.sol:SaturnOmnichainV4Hook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "4663:0x5b23d8abc7b4b0b156322c8fd1c614d49fde1000",
+      "expectedFiles": 19,
+      "files": {
+        "contracts/omnichain/SaturnOmnichainV4Hook.sol": {
+          "sha256": "cb8a1d166402353ef0972caab183b9a2436345d522bea9396c8e2960e232dcc9",
+          "bytes": 7648
+        }
+      },
+      "locations": {
+        "flags": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 91,
+          "end": 108,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 134,
+          "end": 136,
+          "function": "afterInitialize"
+        },
+        "initializer": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 85,
+          "end": 89,
+          "function": "initializePools"
+        },
+        "constants": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 59,
+          "end": 83
+        }
+      }
+    },
+    "18d4817d-02a1-4311-8a76-4c22a217d206": {
+      "variant": "saturn-delegated",
+      "qualifiedName": "contracts/omnichain/SaturnOmnichainV4Hook.sol:SaturnOmnichainV4Hook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "4663:0x1111a2074da79d99cd0aeca93ad5515281295000",
+      "expectedFiles": 19,
+      "files": {
+        "contracts/omnichain/SaturnOmnichainV4Hook.sol": {
+          "sha256": "63a18dc424a42ab8f66ef4dc2c443601fb559c704c84ce72fe17738f18108a44",
+          "bytes": 7647
+        }
+      },
+      "locations": {
+        "flags": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 91,
+          "end": 108,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 134,
+          "end": 136,
+          "function": "afterInitialize"
+        },
+        "initializer": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 85,
+          "end": 89,
+          "function": "initializePools"
+        },
+        "constants": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 59,
+          "end": 83
+        }
+      }
+    },
+    "91875ae5-349d-484f-a3ed-33feaefe811c": {
+      "variant": "saturn-direct",
+      "qualifiedName": "contracts/omnichain/SaturnOmnichainV4Hook.sol:SaturnOmnichainV4Hook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1:0x1111f1716b1bfcb47af0428897a1a05626e01000",
+      "expectedFiles": 19,
+      "files": {
+        "contracts/omnichain/SaturnOmnichainV4Hook.sol": {
+          "sha256": "3f8ed350e462c7a2ad1d6060321e090c1fca6cb62deb19212dfd13cb9c0db26b",
+          "bytes": 7478
+        }
+      },
+      "locations": {
+        "flags": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 89,
+          "end": 106,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 132,
+          "end": 134,
+          "function": "afterInitialize"
+        },
+        "initializer": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 74,
+          "end": 87,
+          "function": "initializePool"
+        },
+        "constants": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 54,
+          "end": 71
+        }
+      }
+    },
+    "6e0ce43b-72dd-467d-88fe-823042199fd9": {
+      "variant": "saturn-direct",
+      "qualifiedName": "contracts/omnichain/SaturnOmnichainV4Hook.sol:SaturnOmnichainV4Hook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1:0x11112e31f78c7f7c9fea7c0e1ca2f8e16505d000",
+      "expectedFiles": 19,
+      "files": {
+        "contracts/omnichain/SaturnOmnichainV4Hook.sol": {
+          "sha256": "f593cb498660e192d15743bebba012170cff6fafa7c20faaf6980fc977646f68",
+          "bytes": 7477
+        }
+      },
+      "locations": {
+        "flags": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 88,
+          "end": 105,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 131,
+          "end": 133,
+          "function": "afterInitialize"
+        },
+        "initializer": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 73,
+          "end": 86,
+          "function": "initializePool"
+        },
+        "constants": {
+          "file": "contracts/omnichain/SaturnOmnichainV4Hook.sol",
+          "start": 54,
+          "end": 71
+        }
+      }
+    },
+    "f92f5b24-4fca-4395-b3d3-c96147318ff4": {
+      "variant": "orket-deduct",
+      "qualifiedName": "contracts/OrketHook.sol:OrketHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "42161:0x3dcd77fd23f362bd13c94f58b68560ad045c8dc8",
+      "expectedFiles": 47,
+      "files": {
+        "contracts/OrketHook.sol": {
+          "sha256": "aa314195cd18425f0e33c6acce7d604402207145723504bb7c6d6cb92c8e177f",
+          "bytes": 26682
+        }
+      },
+      "locations": {
+        "register": {
+          "file": "contracts/OrketHook.sol",
+          "start": 101,
+          "end": 115,
+          "function": "initializePools"
+        },
+        "admission": {
+          "file": "contracts/OrketHook.sol",
+          "start": 140,
+          "end": 149,
+          "function": "_beforeAddLiquidity"
+        },
+        "signer": {
+          "file": "contracts/OrketHook.sol",
+          "start": 440,
+          "end": 444,
+          "function": "setSigner"
+        },
+        "signature": {
+          "file": "contracts/OrketHook.sol",
+          "start": 536,
+          "end": 582,
+          "function": "_validateAndGetSigma"
+        },
+        "before": {
+          "file": "contracts/OrketHook.sol",
+          "start": 154,
+          "end": 243,
+          "function": "_beforeSwap"
+        },
+        "formula": {
+          "file": "contracts/OrketHook.sol",
+          "start": 455,
+          "end": 490,
+          "function": "_calculateVALSFee"
+        },
+        "after": {
+          "file": "contracts/OrketHook.sol",
+          "start": 247,
+          "end": 300,
+          "function": "_afterSwap"
+        },
+        "lp": {
+          "file": "contracts/OrketHook.sol",
+          "start": 304,
+          "end": 319,
+          "function": "_afterAddLiquidity"
+        },
+        "remove": {
+          "file": "contracts/OrketHook.sol",
+          "start": 323,
+          "end": 338,
+          "function": "_afterRemoveLiquidity"
+        },
+        "accounting": {
+          "file": "contracts/OrketHook.sol",
+          "start": 407,
+          "end": 417,
+          "function": "_updatePoolUsdcBalance"
+        }
+      }
+    },
+    "88d52676-caf5-4314-a7a4-83feb6d1720b": {
+      "variant": "orket-floor",
+      "qualifiedName": "contracts/OrketHook.sol:OrketHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "42161:0xc2e953ae3ce1193818ab1d2d060f798f045fcdc8",
+      "expectedFiles": 47,
+      "files": {
+        "contracts/OrketHook.sol": {
+          "sha256": "2569b39c510e2fa20a4f8912dee7f3247b58f0b3977ff908d700bf3bd2ee65e3",
+          "bytes": 26652
+        }
+      },
+      "locations": {
+        "register": {
+          "file": "contracts/OrketHook.sol",
+          "start": 101,
+          "end": 115,
+          "function": "initializePools"
+        },
+        "admission": {
+          "file": "contracts/OrketHook.sol",
+          "start": 140,
+          "end": 149,
+          "function": "_beforeAddLiquidity"
+        },
+        "signer": {
+          "file": "contracts/OrketHook.sol",
+          "start": 442,
+          "end": 446,
+          "function": "setSigner"
+        },
+        "signature": {
+          "file": "contracts/OrketHook.sol",
+          "start": 538,
+          "end": 584,
+          "function": "_validateAndGetSigma"
+        },
+        "before": {
+          "file": "contracts/OrketHook.sol",
+          "start": 154,
+          "end": 243,
+          "function": "_beforeSwap"
+        },
+        "formula": {
+          "file": "contracts/OrketHook.sol",
+          "start": 457,
+          "end": 492,
+          "function": "_calculateVALSFee"
+        },
+        "after": {
+          "file": "contracts/OrketHook.sol",
+          "start": 247,
+          "end": 297,
+          "function": "_afterSwap"
+        },
+        "lp": {
+          "file": "contracts/OrketHook.sol",
+          "start": 301,
+          "end": 316,
+          "function": "_afterAddLiquidity"
+        },
+        "remove": {
+          "file": "contracts/OrketHook.sol",
+          "start": 320,
+          "end": 335,
+          "function": "_afterRemoveLiquidity"
+        },
+        "accounting": {
+          "file": "contracts/OrketHook.sol",
+          "start": 404,
+          "end": 419,
+          "function": "_updatePoolUsdcBalance"
+        }
+      }
+    },
+    "156234bb-2308-4f31-b10e-38680b07df9f": {
+      "variant": "orket-floor",
+      "qualifiedName": "contracts/OrketHook.sol:OrketHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "42161:0xaba902cd9582fb48e6d4a8043b50a73ca9facdc8",
+      "expectedFiles": 47,
+      "files": {
+        "contracts/OrketHook.sol": {
+          "sha256": "2569b39c510e2fa20a4f8912dee7f3247b58f0b3977ff908d700bf3bd2ee65e3",
+          "bytes": 26652
+        }
+      },
+      "locations": {
+        "register": {
+          "file": "contracts/OrketHook.sol",
+          "start": 101,
+          "end": 115,
+          "function": "initializePools"
+        },
+        "admission": {
+          "file": "contracts/OrketHook.sol",
+          "start": 140,
+          "end": 149,
+          "function": "_beforeAddLiquidity"
+        },
+        "signer": {
+          "file": "contracts/OrketHook.sol",
+          "start": 442,
+          "end": 446,
+          "function": "setSigner"
+        },
+        "signature": {
+          "file": "contracts/OrketHook.sol",
+          "start": 538,
+          "end": 584,
+          "function": "_validateAndGetSigma"
+        },
+        "before": {
+          "file": "contracts/OrketHook.sol",
+          "start": 154,
+          "end": 243,
+          "function": "_beforeSwap"
+        },
+        "formula": {
+          "file": "contracts/OrketHook.sol",
+          "start": 457,
+          "end": 492,
+          "function": "_calculateVALSFee"
+        },
+        "after": {
+          "file": "contracts/OrketHook.sol",
+          "start": 247,
+          "end": 297,
+          "function": "_afterSwap"
+        },
+        "lp": {
+          "file": "contracts/OrketHook.sol",
+          "start": 301,
+          "end": 316,
+          "function": "_afterAddLiquidity"
+        },
+        "remove": {
+          "file": "contracts/OrketHook.sol",
+          "start": 320,
+          "end": 335,
+          "function": "_afterRemoveLiquidity"
+        },
+        "accounting": {
+          "file": "contracts/OrketHook.sol",
+          "start": 404,
+          "end": 419,
+          "function": "_updatePoolUsdcBalance"
+        }
+      }
+    },
+    "86e872bf-12b0-453d-98a2-7d6fbe21be64": {
+      "variant": "orket-floor",
+      "qualifiedName": "contracts/OrketHook.sol:OrketHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "42161:0x4fbe55fa7d0750cfc8c4a40c1842a1a99e6a8dc8",
+      "expectedFiles": 47,
+      "files": {
+        "contracts/OrketHook.sol": {
+          "sha256": "150c17013b1b5dbdbefaaa3bb4937eab2aed6b6b945d32df32702d24fa8dd529",
+          "bytes": 26710
+        }
+      },
+      "locations": {
+        "register": {
+          "file": "contracts/OrketHook.sol",
+          "start": 101,
+          "end": 115,
+          "function": "initializePools"
+        },
+        "admission": {
+          "file": "contracts/OrketHook.sol",
+          "start": 140,
+          "end": 149,
+          "function": "_beforeAddLiquidity"
+        },
+        "signer": {
+          "file": "contracts/OrketHook.sol",
+          "start": 442,
+          "end": 446,
+          "function": "setSigner"
+        },
+        "signature": {
+          "file": "contracts/OrketHook.sol",
+          "start": 538,
+          "end": 584,
+          "function": "_validateAndGetSigma"
+        },
+        "before": {
+          "file": "contracts/OrketHook.sol",
+          "start": 154,
+          "end": 243,
+          "function": "_beforeSwap"
+        },
+        "formula": {
+          "file": "contracts/OrketHook.sol",
+          "start": 457,
+          "end": 492,
+          "function": "_calculateVALSFee"
+        },
+        "after": {
+          "file": "contracts/OrketHook.sol",
+          "start": 247,
+          "end": 297,
+          "function": "_afterSwap"
+        },
+        "lp": {
+          "file": "contracts/OrketHook.sol",
+          "start": 301,
+          "end": 316,
+          "function": "_afterAddLiquidity"
+        },
+        "remove": {
+          "file": "contracts/OrketHook.sol",
+          "start": 320,
+          "end": 335,
+          "function": "_afterRemoveLiquidity"
+        },
+        "accounting": {
+          "file": "contracts/OrketHook.sol",
+          "start": 404,
+          "end": 419,
+          "function": "_updatePoolUsdcBalance"
+        }
+      }
+    },
+    "9222d271-b7ff-488d-8bb3-685e196db0f5": {
+      "variant": "orket-signature",
+      "qualifiedName": "contracts/OrketHook.sol:OrketHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "42161:0x1b8aca4da3f29e244be0e8e9824233ab44970dc8",
+      "expectedFiles": 47,
+      "files": {
+        "contracts/OrketHook.sol": {
+          "sha256": "e4b2ada0b3ffca11005bf8382e9d10351a98966ca70cf634e494cbca2315c53c",
+          "bytes": 26355
+        }
+      },
+      "locations": {
+        "register": {
+          "file": "contracts/OrketHook.sol",
+          "start": 101,
+          "end": 115,
+          "function": "initializePools"
+        },
+        "admission": {
+          "file": "contracts/OrketHook.sol",
+          "start": 140,
+          "end": 149,
+          "function": "_beforeAddLiquidity"
+        },
+        "signer": {
+          "file": "contracts/OrketHook.sol",
+          "start": 439,
+          "end": 443,
+          "function": "setSigner"
+        },
+        "signature": {
+          "file": "contracts/OrketHook.sol",
+          "start": 535,
+          "end": 572,
+          "function": "_validateAndGetSigma"
+        },
+        "before": {
+          "file": "contracts/OrketHook.sol",
+          "start": 154,
+          "end": 242,
+          "function": "_beforeSwap"
+        },
+        "formula": {
+          "file": "contracts/OrketHook.sol",
+          "start": 454,
+          "end": 489,
+          "function": "_calculateVALSFee"
+        },
+        "after": {
+          "file": "contracts/OrketHook.sol",
+          "start": 246,
+          "end": 299,
+          "function": "_afterSwap"
+        },
+        "lp": {
+          "file": "contracts/OrketHook.sol",
+          "start": 303,
+          "end": 318,
+          "function": "_afterAddLiquidity"
+        },
+        "remove": {
+          "file": "contracts/OrketHook.sol",
+          "start": 322,
+          "end": 337,
+          "function": "_afterRemoveLiquidity"
+        },
+        "accounting": {
+          "file": "contracts/OrketHook.sol",
+          "start": 406,
+          "end": 416,
+          "function": "_updatePoolUsdcBalance"
+        }
+      }
+    },
+    "1c9ca9ee-4442-444c-a962-c47a5f6b21e4": {
+      "variant": "glue-shield",
+      "qualifiedName": "contracts/GlueHook.sol:GlueHook",
+      "compiler": "0.8.35+commit.47b9dedd",
+      "representative": "137:0xb216070c3509047ea597e2e626a29cea427a60c8",
+      "expectedFiles": 14,
+      "files": {
+        "contracts/GlueHook.sol": {
+          "sha256": "caa3cdcbb8208f93b1b50060b4e0284a0d0f90605695e2b5a5bcc80419c2b0b4",
+          "bytes": 77831
+        },
+        "contracts/libs/GlueLiquidity.sol": {
+          "sha256": "d0c73082805417ddacb61b60c6131367b55385952f42e189040149659ec37b7d",
+          "bytes": 48521
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "contracts/GlueHook.sol",
+          "start": 231,
+          "end": 242,
+          "function": "beforeInitialize"
+        },
+        "pot": {
+          "file": "contracts/GlueHook.sol",
+          "start": 489,
+          "end": 492,
+          "function": "initPot"
+        },
+        "program": {
+          "file": "contracts/GlueHook.sol",
+          "start": 767,
+          "end": 775,
+          "function": "setProgramConfig"
+        },
+        "shield": {
+          "file": "contracts/GlueHook.sol",
+          "start": 256,
+          "end": 290,
+          "function": "beforeSwap"
+        },
+        "fill": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1207,
+          "end": 1216,
+          "function": "_fillShield"
+        },
+        "after": {
+          "file": "contracts/GlueHook.sol",
+          "start": 319,
+          "end": 367,
+          "function": "afterSwap"
+        },
+        "harvest": {
+          "file": "contracts/GlueHook.sol",
+          "start": 980,
+          "end": 999,
+          "function": "_autoHarvest"
+        },
+        "pump": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1153,
+          "end": 1192,
+          "function": "_pumpSize"
+        },
+        "split": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 473,
+          "end": 513,
+          "function": "splitHarvest"
+        },
+        "place": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 541,
+          "end": 588,
+          "function": "place"
+        },
+        "claim": {
+          "file": "contracts/GlueHook.sol",
+          "start": 849,
+          "end": 859,
+          "function": "claim"
+        }
+      }
+    },
+    "1590890c-f7e1-45e8-9e4c-75d5d14ce9d8": {
+      "variant": "glue-shield",
+      "qualifiedName": "contracts/GlueHook.sol:GlueHook",
+      "compiler": "0.8.35+commit.47b9dedd",
+      "representative": "10:0xb216070c3509047ea597e2e626a29cea427a60c8",
+      "expectedFiles": 14,
+      "files": {
+        "contracts/GlueHook.sol": {
+          "sha256": "caa3cdcbb8208f93b1b50060b4e0284a0d0f90605695e2b5a5bcc80419c2b0b4",
+          "bytes": 77831
+        },
+        "contracts/libs/GlueLiquidity.sol": {
+          "sha256": "d0c73082805417ddacb61b60c6131367b55385952f42e189040149659ec37b7d",
+          "bytes": 48521
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "contracts/GlueHook.sol",
+          "start": 231,
+          "end": 242,
+          "function": "beforeInitialize"
+        },
+        "pot": {
+          "file": "contracts/GlueHook.sol",
+          "start": 489,
+          "end": 492,
+          "function": "initPot"
+        },
+        "program": {
+          "file": "contracts/GlueHook.sol",
+          "start": 767,
+          "end": 775,
+          "function": "setProgramConfig"
+        },
+        "shield": {
+          "file": "contracts/GlueHook.sol",
+          "start": 256,
+          "end": 290,
+          "function": "beforeSwap"
+        },
+        "fill": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1207,
+          "end": 1216,
+          "function": "_fillShield"
+        },
+        "after": {
+          "file": "contracts/GlueHook.sol",
+          "start": 319,
+          "end": 367,
+          "function": "afterSwap"
+        },
+        "harvest": {
+          "file": "contracts/GlueHook.sol",
+          "start": 980,
+          "end": 999,
+          "function": "_autoHarvest"
+        },
+        "pump": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1153,
+          "end": 1192,
+          "function": "_pumpSize"
+        },
+        "split": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 473,
+          "end": 513,
+          "function": "splitHarvest"
+        },
+        "place": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 541,
+          "end": 588,
+          "function": "place"
+        },
+        "claim": {
+          "file": "contracts/GlueHook.sol",
+          "start": 849,
+          "end": 859,
+          "function": "claim"
+        }
+      }
+    },
+    "b2025431-0f6f-4cb3-a6cd-7edd4892ec5b": {
+      "variant": "glue-shield-wrapper",
+      "qualifiedName": "contracts/GlueHook.sol:GlueHook",
+      "compiler": "0.8.35+commit.47b9dedd",
+      "representative": "1868:0x0f41715dc432692b66a5adf8dcfef6ac407b20c8",
+      "expectedFiles": 15,
+      "files": {
+        "contracts/GlueHook.sol": {
+          "sha256": "5d611537149165e9396564ffb6eb62a2a4c287fafa515ea7dc7674bccbe13973",
+          "bytes": 80148
+        },
+        "contracts/libs/GlueLiquidity.sol": {
+          "sha256": "e9b44ff77a7d5a3600e8a44b6fc350fcad8987eabd86d157757911e4135b8a70",
+          "bytes": 50556
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "contracts/GlueHook.sol",
+          "start": 252,
+          "end": 265,
+          "function": "beforeInitialize"
+        },
+        "pot": {
+          "file": "contracts/GlueHook.sol",
+          "start": 514,
+          "end": 517,
+          "function": "initPot"
+        },
+        "program": {
+          "file": "contracts/GlueHook.sol",
+          "start": 795,
+          "end": 803,
+          "function": "setProgramConfig"
+        },
+        "shield": {
+          "file": "contracts/GlueHook.sol",
+          "start": 279,
+          "end": 313,
+          "function": "beforeSwap"
+        },
+        "fill": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1238,
+          "end": 1247,
+          "function": "_fillShield"
+        },
+        "after": {
+          "file": "contracts/GlueHook.sol",
+          "start": 342,
+          "end": 390,
+          "function": "afterSwap"
+        },
+        "harvest": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1008,
+          "end": 1027,
+          "function": "_autoHarvest"
+        },
+        "pump": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1181,
+          "end": 1223,
+          "function": "_pumpSize"
+        },
+        "split": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 487,
+          "end": 527,
+          "function": "splitHarvest"
+        },
+        "place": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 555,
+          "end": 601,
+          "function": "place"
+        },
+        "claim": {
+          "file": "contracts/GlueHook.sol",
+          "start": 877,
+          "end": 887,
+          "function": "claim"
+        },
+        "lib-pot": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 113,
+          "end": 151,
+          "function": "initPot"
+        }
+      }
+    },
+    "1ba72b96-ea23-4eb2-95be-fdfb4b91908e": {
+      "variant": "glue-shield-wrapper",
+      "qualifiedName": "contracts/GlueHook.sol:GlueHook",
+      "compiler": "0.8.35+commit.47b9dedd",
+      "representative": "8453:0x0f41715dc432692b66a5adf8dcfef6ac407b20c8",
+      "expectedFiles": 15,
+      "files": {
+        "contracts/GlueHook.sol": {
+          "sha256": "5d611537149165e9396564ffb6eb62a2a4c287fafa515ea7dc7674bccbe13973",
+          "bytes": 80148
+        },
+        "contracts/libs/GlueLiquidity.sol": {
+          "sha256": "e9b44ff77a7d5a3600e8a44b6fc350fcad8987eabd86d157757911e4135b8a70",
+          "bytes": 50556
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "contracts/GlueHook.sol",
+          "start": 252,
+          "end": 265,
+          "function": "beforeInitialize"
+        },
+        "pot": {
+          "file": "contracts/GlueHook.sol",
+          "start": 514,
+          "end": 517,
+          "function": "initPot"
+        },
+        "program": {
+          "file": "contracts/GlueHook.sol",
+          "start": 795,
+          "end": 803,
+          "function": "setProgramConfig"
+        },
+        "shield": {
+          "file": "contracts/GlueHook.sol",
+          "start": 279,
+          "end": 313,
+          "function": "beforeSwap"
+        },
+        "fill": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1238,
+          "end": 1247,
+          "function": "_fillShield"
+        },
+        "after": {
+          "file": "contracts/GlueHook.sol",
+          "start": 342,
+          "end": 390,
+          "function": "afterSwap"
+        },
+        "harvest": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1008,
+          "end": 1027,
+          "function": "_autoHarvest"
+        },
+        "pump": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1181,
+          "end": 1223,
+          "function": "_pumpSize"
+        },
+        "split": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 487,
+          "end": 527,
+          "function": "splitHarvest"
+        },
+        "place": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 555,
+          "end": 601,
+          "function": "place"
+        },
+        "claim": {
+          "file": "contracts/GlueHook.sol",
+          "start": 877,
+          "end": 887,
+          "function": "claim"
+        },
+        "lib-pot": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 113,
+          "end": 151,
+          "function": "initPot"
+        }
+      }
+    },
+    "080199b7-a7e4-46b9-a7ef-e600722d2598": {
+      "variant": "glue-reference",
+      "qualifiedName": "contracts/GlueHook.sol:GlueHook",
+      "compiler": "0.8.35+commit.47b9dedd",
+      "representative": "1868:0x03d482cb3ff339c2d29736818d0f72c66dd6a040",
+      "expectedFiles": 17,
+      "files": {
+        "contracts/GlueHook.sol": {
+          "sha256": "0a166f8bba5f4cfe0e152ff644647bf06f3c35b43aad7446e4458c91f2241a6b",
+          "bytes": 88637
+        },
+        "contracts/libs/GlueLiquidity.sol": {
+          "sha256": "7732ac56e4f6559ddd7567bf69cf07ac48899a6ccbba0da524faf4f8e8c34af6",
+          "bytes": 76574
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "contracts/GlueHook.sol",
+          "start": 310,
+          "end": 323,
+          "function": "beforeInitialize"
+        },
+        "pot": {
+          "file": "contracts/GlueHook.sol",
+          "start": 508,
+          "end": 512,
+          "function": "initPot"
+        },
+        "program": {
+          "file": "contracts/GlueHook.sol",
+          "start": 798,
+          "end": 806,
+          "function": "setProgramConfig"
+        },
+        "after": {
+          "file": "contracts/GlueHook.sol",
+          "start": 357,
+          "end": 412,
+          "function": "afterSwap"
+        },
+        "harvest": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1038,
+          "end": 1063,
+          "function": "_autoHarvest"
+        },
+        "pump": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 135,
+          "end": 199,
+          "function": "pumpSize"
+        },
+        "split": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 730,
+          "end": 763,
+          "function": "_split"
+        },
+        "place": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 996,
+          "end": 1048,
+          "function": "place"
+        },
+        "claim": {
+          "file": "contracts/GlueHook.sol",
+          "start": 880,
+          "end": 890,
+          "function": "claim"
+        },
+        "lib-pot": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 286,
+          "end": 328,
+          "function": "initPot"
+        }
+      }
+    },
+    "c08b33f3-e0b5-4bbf-a706-c49b642e6f57": {
+      "variant": "glue-reference",
+      "qualifiedName": "contracts/GlueHook.sol:GlueHook",
+      "compiler": "0.8.35+commit.47b9dedd",
+      "representative": "137:0xbb021554c5294328b04fa313669715bd201ba040",
+      "expectedFiles": 17,
+      "files": {
+        "contracts/GlueHook.sol": {
+          "sha256": "5946b889a997cfd479851fc056b842ccece2b87700c37a156d6dab3e6b53a2ff",
+          "bytes": 88637
+        },
+        "contracts/libs/GlueLiquidity.sol": {
+          "sha256": "cf2dff282c8fced0af866b413392810a657df33ac06b5486389cb1c86313e604",
+          "bytes": 76574
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "contracts/GlueHook.sol",
+          "start": 310,
+          "end": 323,
+          "function": "beforeInitialize"
+        },
+        "pot": {
+          "file": "contracts/GlueHook.sol",
+          "start": 508,
+          "end": 512,
+          "function": "initPot"
+        },
+        "program": {
+          "file": "contracts/GlueHook.sol",
+          "start": 798,
+          "end": 806,
+          "function": "setProgramConfig"
+        },
+        "after": {
+          "file": "contracts/GlueHook.sol",
+          "start": 357,
+          "end": 412,
+          "function": "afterSwap"
+        },
+        "harvest": {
+          "file": "contracts/GlueHook.sol",
+          "start": 1038,
+          "end": 1063,
+          "function": "_autoHarvest"
+        },
+        "pump": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 135,
+          "end": 199,
+          "function": "pumpSize"
+        },
+        "split": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 730,
+          "end": 763,
+          "function": "_split"
+        },
+        "place": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 996,
+          "end": 1048,
+          "function": "place"
+        },
+        "claim": {
+          "file": "contracts/GlueHook.sol",
+          "start": 880,
+          "end": 890,
+          "function": "claim"
+        },
+        "lib-pot": {
+          "file": "contracts/libs/GlueLiquidity.sol",
+          "start": 286,
+          "end": 328,
+          "function": "initPot"
+        }
+      }
+    },
+    "75929856-db1d-46e0-b68e-f67bc8e619d5": {
+      "variant": "launcher",
+      "qualifiedName": "LauncherHook.sol:LauncherHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1:0x762d5c098ac6eaf0d541e019ad4893dab2760500",
+      "expectedFiles": 1,
+      "files": {
+        "LauncherHook.sol": {
+          "sha256": "5620720e3bdd65608613002400ccf0e990f0b07144b6a4ab31e32942a0d60b76",
+          "bytes": 129556
+        }
+      },
+      "locations": {
+        "init": {
+          "file": "LauncherHook.sol",
+          "start": 2471,
+          "end": 2493,
+          "function": "initializePool"
+        },
+        "seed": {
+          "file": "LauncherHook.sol",
+          "start": 2503,
+          "end": 2544,
+          "function": "addLiquidity"
+        },
+        "unlock": {
+          "file": "LauncherHook.sol",
+          "start": 2595,
+          "end": 2629
+        },
+        "exit": {
+          "file": "LauncherHook.sol",
+          "start": 2551,
+          "end": 2563,
+          "function": "removeLiquidity"
+        },
+        "withdraw": {
+          "file": "LauncherHook.sol",
+          "start": 2630,
+          "end": 2649
+        },
+        "flags": {
+          "file": "LauncherHook.sol",
+          "start": 2364,
+          "end": 2369
+        },
+        "add": {
+          "file": "LauncherHook.sol",
+          "start": 2661,
+          "end": 2670,
+          "function": "afterAddLiquidity"
+        },
+        "remove": {
+          "file": "LauncherHook.sol",
+          "start": 2673,
+          "end": 2682,
+          "function": "afterRemoveLiquidity"
+        }
+      }
+    },
+    "42be48b5-64ed-427d-80a3-09b680eded63": {
+      "variant": "launch-zero",
+      "qualifiedName": "Hook.sol:LaunchHook",
+      "compiler": "0.8.38+commit.1835d247",
+      "representative": "1:0x75817fe033879ec38ca05bd59f556150793cc044",
+      "expectedFiles": 22,
+      "files": {
+        "Hook.sol": {
+          "sha256": "aeff126bf8bfd2e5803f1368ac0a2591dc71ba9c4c54032c95c3c208e344cc07",
+          "bytes": 2560
+        }
+      },
+      "locations": {
+        "settings": {
+          "file": "Hook.sol",
+          "start": 18,
+          "end": 27
+        },
+        "flags": {
+          "file": "Hook.sol",
+          "start": 29,
+          "end": 46,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "Hook.sol",
+          "start": 48,
+          "end": 61,
+          "function": "_afterSwap"
+        }
+      }
+    },
+    "28d12a7a-60f5-4177-a9d8-f7cff700be83": {
+      "variant": "launch-zero",
+      "qualifiedName": "Hook.sol:LaunchHook",
+      "compiler": "0.8.24+commit.e11b9ed9",
+      "representative": "1:0xffed4c4f4cda8516ac3e633beec031f972d54044",
+      "expectedFiles": 22,
+      "files": {
+        "Hook.sol": {
+          "sha256": "aeff126bf8bfd2e5803f1368ac0a2591dc71ba9c4c54032c95c3c208e344cc07",
+          "bytes": 2560
+        }
+      },
+      "locations": {
+        "settings": {
+          "file": "Hook.sol",
+          "start": 18,
+          "end": 27
+        },
+        "flags": {
+          "file": "Hook.sol",
+          "start": 29,
+          "end": 46,
+          "function": "getHookPermissions"
+        },
+        "after": {
+          "file": "Hook.sol",
+          "start": 48,
+          "end": 61,
+          "function": "_afterSwap"
+        }
+      }
+    },
+    "cc6f9190-0535-43f9-a5ed-5c4a2c40975d": {
+      "variant": "launch-escrow",
+      "qualifiedName": "src/LaunchHook.sol:LaunchHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "8453:0x3b2b979df21036cee51b8debb13100e2cb8deacc",
+      "expectedFiles": 25,
+      "files": {
+        "src/LaunchHook.sol": {
+          "sha256": "695115f278cbd65e83ef8b717f72f1deed816122e015698aa9e492c9d7607398",
+          "bytes": 20775
+        },
+        "src/FeeEscrow.sol": {
+          "sha256": "cf58434f7ea4f3c41b819c09bb293cf44346f6af3d33499b9f90bbaf740ebaf8",
+          "bytes": 4640
+        }
+      },
+      "locations": {
+        "wire": {
+          "file": "src/LaunchHook.sol",
+          "start": 130,
+          "end": 144,
+          "function": "initialize"
+        },
+        "register": {
+          "file": "src/LaunchHook.sol",
+          "start": 148,
+          "end": 157,
+          "function": "registerPool"
+        },
+        "liquidity": {
+          "file": "src/LaunchHook.sol",
+          "start": 202,
+          "end": 225
+        },
+        "before": {
+          "file": "src/LaunchHook.sol",
+          "start": 227,
+          "end": 251,
+          "function": "_beforeSwap"
+        },
+        "after": {
+          "file": "src/LaunchHook.sol",
+          "start": 253,
+          "end": 292,
+          "function": "_afterSwap"
+        },
+        "rate": {
+          "file": "src/LaunchHook.sol",
+          "start": 383,
+          "end": 390,
+          "function": "_totalFeeBps"
+        },
+        "distribute": {
+          "file": "src/LaunchHook.sol",
+          "start": 313,
+          "end": 342,
+          "function": "_distribute"
+        },
+        "capture": {
+          "file": "src/LaunchHook.sol",
+          "start": 296,
+          "end": 311,
+          "function": "_chargeFee"
+        },
+        "claim": {
+          "file": "src/FeeEscrow.sol",
+          "start": 52,
+          "end": 84
+        }
+      }
+    },
+    "4000a37e-57a9-4ebd-a922-13a20dd20070": {
+      "variant": "launch-stock",
+      "qualifiedName": "src/LaunchHook.sol:LaunchHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "8453:0xa77e357381a6f72077930976894d55ad814ca0cc",
+      "expectedFiles": 28,
+      "files": {
+        "src/LaunchHook.sol": {
+          "sha256": "7632f23f7114283e9613af9288704d191d1569226c4f0c20526b04387c777aa4",
+          "bytes": 12965
+        }
+      },
+      "locations": {
+        "before": {
+          "file": "src/LaunchHook.sol",
+          "start": 180,
+          "end": 209,
+          "function": "_beforeSwap"
+        },
+        "after": {
+          "file": "src/LaunchHook.sol",
+          "start": 214,
+          "end": 240,
+          "function": "_afterSwap"
+        },
+        "split": {
+          "file": "src/LaunchHook.sol",
+          "start": 242,
+          "end": 255,
+          "function": "_creditFee"
+        },
+        "holder": {
+          "file": "src/LaunchHook.sol",
+          "start": 269,
+          "end": 277,
+          "function": "pullHolderFees"
+        },
+        "claim": {
+          "file": "src/LaunchHook.sol",
+          "start": 260,
+          "end": 266,
+          "function": "claimFees"
+        },
+        "creator": {
+          "file": "src/LaunchHook.sol",
+          "start": 281,
+          "end": 287,
+          "function": "setCreatorRecipient"
+        },
+        "treasury": {
+          "file": "src/LaunchHook.sol",
+          "start": 290,
+          "end": 295,
+          "function": "setTreasury"
+        }
+      }
+    },
+    "d27160e3-877b-43f1-9b5d-e94ae590b4cd": {
+      "variant": "launch-lp",
+      "qualifiedName": "src/LaunchHook.sol:LaunchHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "4663:0x91797f9085724ce6dce6df3227211e291502e880",
+      "expectedFiles": 31,
+      "files": {
+        "src/LaunchHook.sol": {
+          "sha256": "4695d445a13ea07722700d7694ade24a30e965bfeec224d77ee1b7d83c91cc67",
+          "bytes": 46568
+        }
+      },
+      "locations": {
+        "launch": {
+          "file": "src/LaunchHook.sol",
+          "start": 405,
+          "end": 447,
+          "function": "_launch"
+        },
+        "seed": {
+          "file": "src/LaunchHook.sol",
+          "start": 549,
+          "end": 566,
+          "function": "_initAndBuy"
+        },
+        "admission": {
+          "file": "src/LaunchHook.sol",
+          "start": 723,
+          "end": 735
+        },
+        "before": {
+          "file": "src/LaunchHook.sol",
+          "start": 740,
+          "end": 756,
+          "function": "beforeSwap"
+        },
+        "rate": {
+          "file": "src/LaunchHook.sol",
+          "start": 970,
+          "end": 977,
+          "function": "_feeAt"
+        },
+        "collect": {
+          "file": "src/LaunchHook.sol",
+          "start": 618,
+          "end": 629,
+          "function": "_collect"
+        },
+        "credit": {
+          "file": "src/LaunchHook.sol",
+          "start": 631,
+          "end": 640,
+          "function": "_credit"
+        },
+        "claim": {
+          "file": "src/LaunchHook.sol",
+          "start": 580,
+          "end": 605
+        },
+        "owner": {
+          "file": "src/LaunchHook.sol",
+          "start": 825,
+          "end": 864
+        },
+        "creator": {
+          "file": "src/LaunchHook.sol",
+          "start": 609,
+          "end": 616,
+          "function": "transferCreator"
+        }
+      }
+    },
+    "19474402-20b6-44e7-91f2-a43463c95a84": {
+      "variant": "v3-aggregate",
+      "qualifiedName": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol:UniV3FeeAggregator",
+      "compiler": "0.8.29+commit.ab55807c",
+      "representative": "42161:0xe572a84f89eae3036968412794837f16f7ed2888",
+      "expectedFiles": 50,
+      "files": {
+        "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol": {
+          "sha256": "cd7f4eddd79f7f53b021cd2696cb1db9df988322a73e65567fc660474b196bb9",
+          "bytes": 17139
+        },
+        "src/aggregator-hooks/BaseAggregatorHook.sol": {
+          "sha256": "90c1a38af0abef0af2fedd3319798884e4f7325cf10dda580af9baf90bf24453",
+          "bytes": 10825
+        },
+        "src/aggregator-hooks/ProtocolFees.sol": {
+          "sha256": "7b35c6a218a8aa9656a6a1c334fb30a96c43396afe04d541d04b089cb64bd912",
+          "bytes": 4974
+        }
+      },
+      "locations": {
+        "factory": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 75,
+          "end": 116
+        },
+        "init": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 234,
+          "end": 256,
+          "function": "_beforeInitialize"
+        },
+        "add": {
+          "file": "src/aggregator-hooks/BaseAggregatorHook.sol",
+          "start": 128,
+          "end": 135,
+          "function": "_beforeAddLiquidity"
+        },
+        "swap": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 284,
+          "end": 309,
+          "function": "_swapOnPool"
+        },
+        "callback": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 155,
+          "end": 178,
+          "function": "uniswapV3SwapCallback"
+        },
+        "base": {
+          "file": "src/aggregator-hooks/BaseAggregatorHook.sol",
+          "start": 154,
+          "end": 186,
+          "function": "_innerBeforeSwap"
+        },
+        "fee": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 312,
+          "end": 330,
+          "function": "_chargeAuthorFee"
+        },
+        "gross": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 144,
+          "end": 152,
+          "function": "grossUp"
+        },
+        "protocol": {
+          "file": "src/aggregator-hooks/ProtocolFees.sol",
+          "start": 45,
+          "end": 70,
+          "function": "_applyWithProtocolFee"
+        },
+        "protocol-math": {
+          "file": "src/aggregator-hooks/ProtocolFees.sol",
+          "start": 72,
+          "end": 87,
+          "function": "_calculateProtocolFeeAmount"
+        }
+      }
+    },
+    "b2b9e4b9-c156-40fd-ab0e-586ce0fb8419": {
+      "variant": "v3-aggregate",
+      "qualifiedName": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol:UniV3FeeAggregator",
+      "compiler": "0.8.29+commit.ab55807c",
+      "representative": "10:0xbafe8091566dc6b418d30eba856d2253c3412888",
+      "expectedFiles": 50,
+      "files": {
+        "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol": {
+          "sha256": "cd7f4eddd79f7f53b021cd2696cb1db9df988322a73e65567fc660474b196bb9",
+          "bytes": 17139
+        },
+        "src/aggregator-hooks/BaseAggregatorHook.sol": {
+          "sha256": "90c1a38af0abef0af2fedd3319798884e4f7325cf10dda580af9baf90bf24453",
+          "bytes": 10825
+        },
+        "src/aggregator-hooks/ProtocolFees.sol": {
+          "sha256": "7b35c6a218a8aa9656a6a1c334fb30a96c43396afe04d541d04b089cb64bd912",
+          "bytes": 4974
+        }
+      },
+      "locations": {
+        "factory": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 75,
+          "end": 116
+        },
+        "init": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 234,
+          "end": 256,
+          "function": "_beforeInitialize"
+        },
+        "add": {
+          "file": "src/aggregator-hooks/BaseAggregatorHook.sol",
+          "start": 128,
+          "end": 135,
+          "function": "_beforeAddLiquidity"
+        },
+        "swap": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 284,
+          "end": 309,
+          "function": "_swapOnPool"
+        },
+        "callback": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 155,
+          "end": 178,
+          "function": "uniswapV3SwapCallback"
+        },
+        "base": {
+          "file": "src/aggregator-hooks/BaseAggregatorHook.sol",
+          "start": 154,
+          "end": 186,
+          "function": "_innerBeforeSwap"
+        },
+        "fee": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 312,
+          "end": 330,
+          "function": "_chargeAuthorFee"
+        },
+        "gross": {
+          "file": "src/aggregator-hooks/implementations/UniV3Fee/UniV3FeeAggregator.sol",
+          "start": 144,
+          "end": 152,
+          "function": "grossUp"
+        },
+        "protocol": {
+          "file": "src/aggregator-hooks/ProtocolFees.sol",
+          "start": 45,
+          "end": 70,
+          "function": "_applyWithProtocolFee"
+        },
+        "protocol-math": {
+          "file": "src/aggregator-hooks/ProtocolFees.sol",
+          "start": 72,
+          "end": 87,
+          "function": "_calculateProtocolFeeAmount"
+        }
+      }
+    },
+    "d2a729bc-918c-4e12-90fd-f13b47cee3d3": {
+      "variant": "bunni-curator",
+      "qualifiedName": "src/BunniHook.sol:BunniHook",
+      "compiler": "0.8.30+commit.73712a01",
+      "representative": "8453:0x000052423c1db6b7ff8641b85a7eefc7b2791888",
+      "expectedFiles": 84,
+      "locations": {
+        "before": {
+          "file": "src/BunniHook.sol",
+          "start": 525,
+          "end": 559,
+          "function": "beforeSwap"
+        },
+        "settlement": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 514,
+          "end": 540,
+          "function": "beforeSwap settlement"
+        },
+        "allocation": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 465,
+          "end": 511,
+          "function": "beforeSwap curator allocation"
+        },
+        "claim": {
+          "file": "src/BunniHook.sol",
+          "start": 300,
+          "end": 332,
+          "function": "_claimFees"
+        },
+        "authority": {
+          "file": "src/BunniHook.sol",
+          "start": 384,
+          "end": 415,
+          "function": "setHookFeeRecipient / setHookFeeModifier"
+        }
+      },
+      "files": {
+        "src/BunniHook.sol": {
+          "sha256": "8ec3a8a390c8cc7a0e199c0f920f9f639afa4bb718c8406c0dec3f4474c251b4",
+          "bytes": 33704
+        },
+        "src/lib/BunniHookLogic.sol": {
+          "sha256": "a06fc1df0e666d86de021546e0dc638f63ff2791283bc71ead45fc9b7e99828f",
+          "bytes": 38013
+        }
+      }
+    },
+    "14d23875-80a0-45b4-825b-d2efc6966335": {
+      "variant": "bunni-manager",
+      "qualifiedName": "src/BunniHook.sol:BunniHook",
+      "compiler": "0.8.25+commit.b61c2a91",
+      "representative": "1:0x0000fe59823933ac763611a69c88f91d45f81888",
+      "expectedFiles": 78,
+      "locations": {
+        "before": {
+          "file": "src/BunniHook.sol",
+          "start": 432,
+          "end": 468,
+          "function": "beforeSwap"
+        },
+        "settlement": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 471,
+          "end": 507,
+          "function": "beforeSwap settlement"
+        },
+        "allocation": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 425,
+          "end": 469,
+          "function": "beforeSwap fee allocation"
+        },
+        "claim": {
+          "file": "src/BunniHook.sol",
+          "start": 252,
+          "end": 277,
+          "function": "_claimFees"
+        },
+        "authority": {
+          "file": "src/BunniHook.sol",
+          "start": 300,
+          "end": 315,
+          "function": "setHookFeeRecipient / setModifiers"
+        }
+      },
+      "files": {
+        "src/BunniHook.sol": {
+          "sha256": "feeb1fc85defb7e199100d7d136562346e70775f8d11f1f3220d6260da96a272",
+          "bytes": 25827
+        },
+        "src/lib/BunniHookLogic.sol": {
+          "sha256": "7f26b4e86f221c159b467d9cf374729c18566fded0a50d74bd8ab4c7c51d709e",
+          "bytes": 34599
+        }
+      }
+    },
+    "da800a00-d5dc-40eb-8aaf-e01f66486452": {
+      "variant": "bunni-curator",
+      "qualifiedName": "src/BunniHook.sol:BunniHook",
+      "compiler": "0.8.30+commit.73712a01",
+      "representative": "1:0x000052423c1db6b7ff8641b85a7eefc7b2791888",
+      "expectedFiles": 84,
+      "locations": {
+        "before": {
+          "file": "src/BunniHook.sol",
+          "start": 525,
+          "end": 559,
+          "function": "beforeSwap"
+        },
+        "settlement": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 514,
+          "end": 540,
+          "function": "beforeSwap settlement"
+        },
+        "allocation": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 465,
+          "end": 511,
+          "function": "beforeSwap curator allocation"
+        },
+        "claim": {
+          "file": "src/BunniHook.sol",
+          "start": 300,
+          "end": 332,
+          "function": "_claimFees"
+        },
+        "authority": {
+          "file": "src/BunniHook.sol",
+          "start": 384,
+          "end": 415,
+          "function": "setHookFeeRecipient / setHookFeeModifier"
+        }
+      },
+      "files": {
+        "src/BunniHook.sol": {
+          "sha256": "8ec3a8a390c8cc7a0e199c0f920f9f639afa4bb718c8406c0dec3f4474c251b4",
+          "bytes": 33704
+        },
+        "src/lib/BunniHookLogic.sol": {
+          "sha256": "a06fc1df0e666d86de021546e0dc638f63ff2791283bc71ead45fc9b7e99828f",
+          "bytes": 38013
+        }
+      }
+    },
+    "6204c9ab-c393-4504-980a-d9851f84e6e4": {
+      "variant": "angstrom-ethereum",
+      "qualifiedName": "src/Angstrom.sol:Angstrom",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1:0x0000000aa232009084bd71a5797d089aa4edfad4",
+      "expectedFiles": 70,
+      "locations": {
+        "execute": {
+          "file": "src/Angstrom.sol",
+          "start": 49,
+          "end": 80,
+          "function": "execute / unlockCallback"
+        },
+        "gas": {
+          "file": "src/Angstrom.sol",
+          "start": 125,
+          "end": 165,
+          "function": "Top-of-block fees"
+        },
+        "orders": {
+          "file": "src/Angstrom.sol",
+          "start": 210,
+          "end": 250,
+          "function": "Order signature and settlement"
+        },
+        "settle": {
+          "file": "src/modules/Settlement.sol",
+          "start": 63,
+          "end": 103,
+          "function": "_saveAndSettle"
+        },
+        "auth": {
+          "file": "src/modules/TopLevelAuth.sol",
+          "start": 181,
+          "end": 227,
+          "function": "Node and controller permissions"
+        },
+        "collector": {
+          "file": "src/modules/TopLevelAuth.sol",
+          "start": 66,
+          "end": 74,
+          "function": "Controller and unlock fee collector"
+        },
+        "pool-update": {
+          "file": "src/modules/PoolUpdates.sol",
+          "start": 181,
+          "end": 215,
+          "function": "_updatePool"
+        },
+        "position": {
+          "file": "src/modules/PoolUpdates.sol",
+          "start": 123,
+          "end": 155,
+          "function": "beforeRemoveLiquidity"
+        }
+      },
+      "files": {
+        "src/Angstrom.sol": {
+          "sha256": "aac14aff4ab42775db51b19de9a46576774cb2b7f6f3c323d6b9f33c3f8908fb",
+          "bytes": 9472
+        },
+        "src/modules/Settlement.sol": {
+          "sha256": "930d1565217d9db787152786ff9f093804451741fd504932d031d7b3941349d5",
+          "bytes": 4499
+        },
+        "src/modules/TopLevelAuth.sol": {
+          "sha256": "35b177d393bd737f7554e0eabfd3cae00f11101c463b4f5b5b7ee415e204d6b4",
+          "bytes": 8291
+        },
+        "src/modules/PoolUpdates.sol": {
+          "sha256": "3b3f92e13c5360e8df3696f788208447bbb9517061be3b8e354fad256e64a4e5",
+          "bytes": 8944
+        }
+      }
+    },
+    "7dcee08b-756b-4702-9c4e-671a87a8dc5a": {
+      "variant": "bunni-manager",
+      "qualifiedName": "src/BunniHook.sol:BunniHook",
+      "compiler": "0.8.25+commit.b61c2a91",
+      "representative": "56:0x0000fe59823933ac763611a69c88f91d45f81888",
+      "expectedFiles": 78,
+      "locations": {
+        "before": {
+          "file": "src/BunniHook.sol",
+          "start": 432,
+          "end": 468,
+          "function": "beforeSwap"
+        },
+        "settlement": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 471,
+          "end": 507,
+          "function": "beforeSwap settlement"
+        },
+        "allocation": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 425,
+          "end": 469,
+          "function": "beforeSwap fee allocation"
+        },
+        "claim": {
+          "file": "src/BunniHook.sol",
+          "start": 252,
+          "end": 277,
+          "function": "_claimFees"
+        },
+        "authority": {
+          "file": "src/BunniHook.sol",
+          "start": 300,
+          "end": 315,
+          "function": "setHookFeeRecipient / setModifiers"
+        }
+      },
+      "files": {
+        "src/BunniHook.sol": {
+          "sha256": "feeb1fc85defb7e199100d7d136562346e70775f8d11f1f3220d6260da96a272",
+          "bytes": 25827
+        },
+        "src/lib/BunniHookLogic.sol": {
+          "sha256": "7f26b4e86f221c159b467d9cf374729c18566fded0a50d74bd8ab4c7c51d709e",
+          "bytes": 34599
+        }
+      }
+    },
+    "cdfd517a-2887-4d3b-9dec-7f9c7257b4a2": {
+      "variant": "bunni-manager",
+      "qualifiedName": "src/BunniHook.sol:BunniHook",
+      "compiler": "0.8.25+commit.b61c2a91",
+      "representative": "42161:0x0010d0d5db05933fa0d9f7038d365e1541a41888",
+      "expectedFiles": 78,
+      "locations": {
+        "before": {
+          "file": "src/BunniHook.sol",
+          "start": 421,
+          "end": 457,
+          "function": "beforeSwap"
+        },
+        "settlement": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 471,
+          "end": 507,
+          "function": "beforeSwap settlement"
+        },
+        "allocation": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 425,
+          "end": 469,
+          "function": "beforeSwap fee allocation"
+        },
+        "claim": {
+          "file": "src/BunniHook.sol",
+          "start": 247,
+          "end": 272,
+          "function": "_claimFees"
+        },
+        "authority": {
+          "file": "src/BunniHook.sol",
+          "start": 295,
+          "end": 310,
+          "function": "setHookFeeRecipient / setModifiers"
+        }
+      },
+      "files": {
+        "src/BunniHook.sol": {
+          "sha256": "f1a11adf8e581b151d828daed2dcd03419f6f6d3a75e8da73cfb9ccbf0abcd6e",
+          "bytes": 25208
+        },
+        "src/lib/BunniHookLogic.sol": {
+          "sha256": "7f26b4e86f221c159b467d9cf374729c18566fded0a50d74bd8ab4c7c51d709e",
+          "bytes": 34599
+        }
+      }
+    },
+    "c73596db-ea90-4cec-a275-f311f8d351ba": {
+      "variant": "bunni-manager",
+      "qualifiedName": "src/BunniHook.sol:BunniHook",
+      "compiler": "0.8.25+commit.b61c2a91",
+      "representative": "1:0x00001f3b9712708127b1fcad61cb892535951888",
+      "expectedFiles": 78,
+      "locations": {
+        "before": {
+          "file": "src/BunniHook.sol",
+          "start": 421,
+          "end": 457,
+          "function": "beforeSwap"
+        },
+        "settlement": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 471,
+          "end": 507,
+          "function": "beforeSwap settlement"
+        },
+        "allocation": {
+          "file": "src/lib/BunniHookLogic.sol",
+          "start": 425,
+          "end": 469,
+          "function": "beforeSwap fee allocation"
+        },
+        "claim": {
+          "file": "src/BunniHook.sol",
+          "start": 247,
+          "end": 272,
+          "function": "_claimFees"
+        },
+        "authority": {
+          "file": "src/BunniHook.sol",
+          "start": 295,
+          "end": 310,
+          "function": "setHookFeeRecipient / setModifiers"
+        }
+      },
+      "files": {
+        "src/BunniHook.sol": {
+          "sha256": "f1a11adf8e581b151d828daed2dcd03419f6f6d3a75e8da73cfb9ccbf0abcd6e",
+          "bytes": 25208
+        },
+        "src/lib/BunniHookLogic.sol": {
+          "sha256": "7f26b4e86f221c159b467d9cf374729c18566fded0a50d74bd8ab4c7c51d709e",
+          "bytes": 34599
+        }
+      }
+    },
+    "593efc82-e1b9-42cc-bde8-e8444c9a97c2": {
+      "variant": "zora-two-assets",
+      "qualifiedName": "src/hooks/ZoraV4CoinHook.sol:ZoraV4CoinHook",
+      "compiler": "0.8.28+commit.7893614a",
+      "representative": "8453:0xf500d19f77827b55ef187fc2599a895844a59040",
+      "expectedFiles": 106,
+      "files": {
+        "src/hooks/ZoraV4CoinHook.sol": {
+          "sha256": "149bf6725a08c81ad2d6f6204728f03f0d80466271f07d052ef08f9556b5e453",
+          "bytes": 5472
+        },
+        "src/libs/CoinRewardsV4.sol": {
+          "sha256": "5661c155891fd93c0fa42f116127ac762bbdbc40a5795190e260fa7c57f62c87",
+          "bytes": 6918
+        }
+      },
+      "locations": {
+        "admission": {
+          "file": "src/hooks/ZoraV4CoinHook.sol",
+          "start": 66,
+          "end": 85,
+          "function": "_afterInitialize"
+        },
+        "after": {
+          "file": "src/hooks/ZoraV4CoinHook.sol",
+          "start": 87,
+          "end": 121,
+          "function": "_afterSwap"
+        },
+        "conversion": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 31,
+          "end": 45,
+          "function": "collectAndDistributeMarketRewards"
+        },
+        "split": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 157,
+          "end": 170,
+          "function": "_computeMarketRewards"
+        },
+        "rates": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 19,
+          "end": 29,
+          "function": "Reward allocation rates"
+        },
+        "recipient": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 120,
+          "end": 155,
+          "function": "_distributeCurrencyRewards"
+        }
+      }
+    },
+    "94cf8bf6-6d4b-49ea-8909-58cab831091b": {
+      "variant": "zora-position-vesting",
+      "qualifiedName": "src/hooks/CreatorCoinHook.sol:CreatorCoinHook",
+      "compiler": "0.8.28+commit.7893614a",
+      "representative": "8453:0x6e5388d971015f3608b08f3c38fea80d0e685040",
+      "expectedFiles": 77,
+      "files": {
+        "src/hooks/BaseZoraV4CoinHook.sol": {
+          "sha256": "1ad2e6fdd2da959e40dc51fcc0751924da043e86bb3e08fc4edd40870ef62b5d",
+          "bytes": 10939
+        },
+        "src/libs/CoinRewardsV4.sol": {
+          "sha256": "35b19b1a3721efe062517ddf749ce70c0dd30d875b5ddadd71cb4e3cb9f8f400",
+          "bytes": 12682
+        },
+        "src/libs/CreatorCoinRewards.sol": {
+          "sha256": "57c27346225e99adc45c312dd8b04380ae5ae8acc8f3157649bb9743ff8d181a",
+          "bytes": 1146
+        },
+        "src/hooks/CreatorCoinHook.sol": {
+          "sha256": "f50e700e11ce2c57bc3ca3d7dddc07077bdf0a22e1354165797a7833724da538",
+          "bytes": 1070
+        }
+      },
+      "locations": {
+        "admission": {
+          "file": "src/hooks/BaseZoraV4CoinHook.sol",
+          "start": 127,
+          "end": 140,
+          "function": "_afterInitialize"
+        },
+        "after": {
+          "file": "src/hooks/BaseZoraV4CoinHook.sol",
+          "start": 155,
+          "end": 185,
+          "function": "_afterSwap"
+        },
+        "conversion": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 76,
+          "end": 116,
+          "function": "mintLpReward"
+        },
+        "split": {
+          "file": "src/libs/CreatorCoinRewards.sol",
+          "start": 8,
+          "end": 27,
+          "function": "distributeMarketRewards"
+        },
+        "rates": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 26,
+          "end": 46,
+          "function": "Creator and LP reward shares"
+        },
+        "recipient": {
+          "file": "src/hooks/CreatorCoinHook.sol",
+          "start": 15,
+          "end": 21,
+          "function": "_distributeMarketRewards / claimVesting"
+        }
+      }
+    },
+    "d208c818-12dc-4bf3-8f5f-168c3203fd88": {
+      "variant": "zora-converted",
+      "qualifiedName": "src/hooks/CreatorCoinHook.sol:CreatorCoinHook",
+      "compiler": "0.8.28+commit.7893614a",
+      "representative": "8453:0xdf6780468bef6f61f10e0205f08d9e220f05d040",
+      "expectedFiles": 74,
+      "files": {
+        "src/hooks/ZoraV4CoinHook.sol": {
+          "sha256": "ce05d8a730eff80ea051cb17133390c3edf2fc6409b944b55d90781686f7f7f1",
+          "bytes": 10529
+        },
+        "src/libs/CoinRewardsV4.sol": {
+          "sha256": "498a9adf433948e48bffe7194586a77ffe9bb1c1c314fa59a3d5cdb0dd73dcf2",
+          "bytes": 8197
+        },
+        "src/hooks/CreatorCoinHook.sol": {
+          "sha256": "3666b4b912a5606d9c89c77a3ac06c5f3de9933cbfa731b16b7d57a5c90c3951",
+          "bytes": 720
+        }
+      },
+      "locations": {
+        "admission": {
+          "file": "src/hooks/ZoraV4CoinHook.sol",
+          "start": 123,
+          "end": 136,
+          "function": "_afterInitialize"
+        },
+        "after": {
+          "file": "src/hooks/ZoraV4CoinHook.sol",
+          "start": 150,
+          "end": 196,
+          "function": "_afterSwap"
+        },
+        "conversion": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 46,
+          "end": 70,
+          "function": "collectFeesAndConvertToPayout"
+        },
+        "split": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 164,
+          "end": 177,
+          "function": "_computeMarketRewards"
+        },
+        "rates": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 19,
+          "end": 30,
+          "function": "Reward allocation rates"
+        },
+        "recipient": {
+          "file": "src/libs/CoinRewardsV4.sol",
+          "start": 127,
+          "end": 163,
+          "function": "_distributeCurrencyRewards"
+        }
+      }
+    },
+    "711a9c66-3215-423a-8382-049bf73f0bbc": {
+      "variant": "m0-tick-range",
+      "qualifiedName": "src/TickRangeHook.sol:TickRangeHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1868:0xf023529cb21581d8460539781849b756f4698800",
+      "expectedFiles": 33,
+      "files": {
+        "src/TickRangeHook.sol": {
+          "sha256": "6f79e9f24a0beae6c971d46c8e87f90adbbb75c705d8ce4f998fc4de65f39d1e",
+          "bytes": 1979
+        },
+        "src/abstract/BaseTickRangeHook.sol": {
+          "sha256": "cae4e395ac0aaaa3a1d8a4423803572b769b1681c9c3d5bf9ed4951a318e7590",
+          "bytes": 4627
+        }
+      },
+      "locations": {
+        "dispatch": {
+          "file": "src/TickRangeHook.sol",
+          "start": 42,
+          "end": 50,
+          "function": "_beforeAddLiquidity"
+        },
+        "flags": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 67,
+          "end": 87,
+          "function": "getHookPermissions"
+        },
+        "bounds": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 91,
+          "end": 97,
+          "function": "_beforeAddLiquidity"
+        },
+        "construct": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 43,
+          "end": 62,
+          "function": "Constructor role setup"
+        },
+        "authority": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 99,
+          "end": 118,
+          "function": "setTickRange"
+        }
+      }
+    },
+    "25eb9489-ae71-457b-894a-7e5c079f2218": {
+      "variant": "m0-tick-range",
+      "qualifiedName": "src/TickRangeHook.sol:TickRangeHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1:0xde400595199e6dae55a1bcb742b3eb249af00800",
+      "expectedFiles": 33,
+      "files": {
+        "src/TickRangeHook.sol": {
+          "sha256": "6f79e9f24a0beae6c971d46c8e87f90adbbb75c705d8ce4f998fc4de65f39d1e",
+          "bytes": 1979
+        },
+        "src/abstract/BaseTickRangeHook.sol": {
+          "sha256": "aa6637d697d3acaa941f937ea1f2b56b2643ac2c845bee59ab6adfb112cac917",
+          "bytes": 4628
+        }
+      },
+      "locations": {
+        "dispatch": {
+          "file": "src/TickRangeHook.sol",
+          "start": 42,
+          "end": 50,
+          "function": "_beforeAddLiquidity"
+        },
+        "flags": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 67,
+          "end": 87,
+          "function": "getHookPermissions"
+        },
+        "bounds": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 91,
+          "end": 97,
+          "function": "_beforeAddLiquidity"
+        },
+        "construct": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 43,
+          "end": 62,
+          "function": "Constructor role setup"
+        },
+        "authority": {
+          "file": "src/abstract/BaseTickRangeHook.sol",
+          "start": 99,
+          "end": 118,
+          "function": "setTickRange"
+        }
+      }
+    },
+    "35ce1329-bd3f-4ed4-b718-8b122fae8f38": {
+      "variant": "ethgas-lookahead",
+      "qualifiedName": "src/EthgasHook.sol:EthgasHook",
+      "compiler": "0.8.26+commit.8a97fa7a",
+      "representative": "1:0xbb10beffcae36fbde7869ab3c3be37b24cc910c4",
+      "expectedFiles": 47,
+      "files": {
+        "src/EthgasHook.sol": {
+          "sha256": "8235b8e9a700a36dfbec2a8f0024ae5183ac59a8d426fb29f9c369dd38c5d6e9",
+          "bytes": 6009
+        },
+        "src/modules/EthgasLpFee.sol": {
+          "sha256": "a2c2dcb6549210d7bc70549bda0e8bc818991ce78b2c7881fc6ef1b110f52701",
+          "bytes": 6124
+        },
+        "src/modules/EthgasHookFee.sol": {
+          "sha256": "aec095e66ed9cef4a4ad3c7b93c8c27ed68d68ae91715cd4101d117b2d80db0f",
+          "bytes": 6299
+        },
+        "lib/uniswap-hooks/src/fee/BaseHookFee.sol": {
+          "sha256": "135e2efea16624f9ecf56c90175de81df0316e769d29dcc6af967858eb95d229",
+          "bytes": 5254
+        },
+        "src/modules/EthgasHookTreasury.sol": {
+          "sha256": "d290bba668404419e831ad06589f3346c0eee1502e6aa113356e6b379a6a5c5b",
+          "bytes": 3367
+        }
+      },
+      "locations": {
+        "root": {
+          "file": "src/EthgasHook.sol",
+          "start": 54,
+          "end": 95,
+          "function": "Effective fees and currencies"
+        },
+        "lookahead": {
+          "file": "src/EthgasHook.sol",
+          "start": 43,
+          "end": 55,
+          "function": "switchLookaheadProvider"
+        },
+        "lp": {
+          "file": "src/modules/EthgasLpFee.sol",
+          "start": 104,
+          "end": 130,
+          "function": "LP configuration"
+        },
+        "fee": {
+          "file": "src/modules/EthgasHookFee.sol",
+          "start": 104,
+          "end": 128,
+          "function": "Hook fee configuration"
+        },
+        "base": {
+          "file": "lib/uniswap-hooks/src/fee/BaseHookFee.sol",
+          "start": 62,
+          "end": 99,
+          "function": "_afterSwap"
+        },
+        "treasury": {
+          "file": "src/modules/EthgasHookTreasury.sol",
+          "start": 21,
+          "end": 70,
+          "function": "Fee collector, claim and settlement"
+        }
+      }
+    }
+  }
+}

@@ -46,7 +46,7 @@
   onMount(() => {
     navigationReady = true;
     if (
-      data.surface !== 'issuer' ||
+      data.surface !== 'issuer' || page.url.pathname.startsWith('/dashboard') ||
       data.phone ||
       matchMedia('(pointer:coarse) and (max-width:760px)').matches
     )
@@ -149,7 +149,7 @@
   }
 
   $effect(() => {
-    if (data.phone) return;
+    if (data.phone || page.url.pathname.startsWith('/dashboard')) return;
     const destination = resumeWorkspace(sessionWorkspaceStorage(), current, visibleUrl);
     if (destination) void goto(destination, { replace: true });
   });
@@ -179,6 +179,9 @@
   </div>{/snippet}
 {#if data.phone}
   {@render phoneNotice()}
+{:else if page.url.pathname.startsWith('/dashboard')}
+  <div class="compact-notice">{@render phoneNotice()}</div>
+  <div class="dashboard-shell">{@render children()}</div>
 {:else if isDemo}
   <div class="compact-notice">{@render phoneNotice()}</div>
   <div class="demo-shell">
@@ -250,6 +253,7 @@
           {/each}
         </nav>
         <div class="context-tools">
+          {#if !data.staging}<a href="/dashboard">Dashboard</a>{/if}
           <span class="env-label">Synthetic funds</span>
           {#if !data.staging && data.surface==='issuer'}<a href={meetingReturn}>Testnet &amp; forks</a>{/if}
           <GuidedTour surface={data.surface} origins={data.origins} tradeMarket={data.tradeMarket} />

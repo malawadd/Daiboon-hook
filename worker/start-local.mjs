@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { access, chmod, mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { resolve, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -79,7 +79,7 @@ async function binaryFor(cwd, env) {
   return binary;
 }
 
-async function localKeys(directory, binary) {
+async function localKeys(directory, binary, instance = 'daiboon-local') {
   const config = join(directory, 'access.json');
   async function save(keys) {
     const temporary = `${config}.${secret()}.tmp`;
@@ -92,7 +92,7 @@ async function localKeys(directory, binary) {
   try {
     const keys = JSON.parse(await readFile(config, 'utf8'));
     if (![keys.instanceSecret, keys.deskKey, keys.workerKey].every((key) => /^[0-9a-f]{64}$/.test(key)) ||
-        !/^daiboon-local\|/.test(keys.adminKey)) throw new Error('Invalid local Convex access file.');
+        !keys.adminKey?.startsWith(instance + '|')) throw new Error('Invalid local Convex access file.');
     if (keys.journalKey === undefined) return save({ ...keys, journalKey: secret() });
     if (!/^[0-9a-f]{64}$/.test(keys.journalKey)) throw new Error('Invalid local Convex journal credential.');
     return keys;
@@ -102,7 +102,7 @@ async function localKeys(directory, binary) {
   const instanceSecret = secret();
   let adminKey;
   try {
-    const output = await exec(binary, ['keygen', 'admin-key', '--instance-name', 'daiboon-local', '--instance-secret', instanceSecret], { windowsHide: true });
+    const output = await exec(binary, ['keygen', 'admin-key', '--instance-name', instance, '--instance-secret', instanceSecret], { windowsHide: true });
     adminKey = output.stdout.trim();
   } catch {
     throw new Error('Could not generate the local Convex admin key.');
@@ -124,12 +124,14 @@ function isolatedEnv(env) {
   return local;
 }
 
-async function ready(child, url) {
+async function ready(child, url, timeoutMs, signal) {
   let error;
   child.on('error', (failure) => { error = failure; });
-  for (let attempt = 0; attempt < 160; attempt += 1) {
+  const deadline=Date.now()+timeoutMs;
+  while(Date.now()<deadline){
+    signal?.throwIfAborted();
     if (error) throw error;
-    if (child.exitCode !== null) throw new Error('The native Convex backend exited while starting.');
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error('The native Convex backend exited while starting.');
     try {
       const response = await fetch(`${url}/version`, { signal: AbortSignal.timeout(1_000) });
       if (response.ok) return;
@@ -139,8 +141,10 @@ async function ready(child, url) {
   throw new Error('The native Convex backend did not become ready.');
 }
 
-export async function startLocalConvex({ cwd = process.cwd(), env = process.env } = {}) {
-  const directory = convexStateDirectory(cwd, env);
+export async function startLocalConvex({ cwd = process.cwd(), env = process.env, project = 'desk', signal } = {}) {
+  const dashboard = project === 'dashboard';
+  const instance = dashboard ? 'daiboon-dashboard' : 'daiboon-local';
+  const directory = dashboard ? resolve(cwd, env.DAIBOON_DASHBOARD_DATA_DIR || '.daiboon/dashboard') : convexStateDirectory(cwd, env);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const lock = await lockLocalConvex(directory);
   let child;
@@ -160,8 +164,8 @@ export async function startLocalConvex({ cwd = process.cwd(), env = process.env 
   };
   try {
     const binary = await binaryFor(cwd, env);
-    const { instanceSecret, adminKey, deskKey, workerKey, journalKey } = await localKeys(directory, binary);
-    const port = await availablePort(Number(env.DAIBOON_CONVEX_PORT || 0));
+    const { instanceSecret, adminKey, deskKey, workerKey, journalKey } = await localKeys(directory, binary, instance);
+    const port = await availablePort(Number((dashboard ? env.DAIBOON_DASHBOARD_CONVEX_PORT : env.DAIBOON_CONVEX_PORT) || 0));
     let sitePort;
     do { sitePort = await availablePort(); } while (sitePort === port);
     const url = `http://127.0.0.1:${port}`;
@@ -169,15 +173,28 @@ export async function startLocalConvex({ cwd = process.cwd(), env = process.env 
     const storage = join(directory, 'storage');
     await mkdir(storage, { recursive: true, mode: 0o700 });
     child = spawn(binary, ['--interface', '127.0.0.1', '--port', String(port), '--site-proxy-port', String(sitePort),
-      '--instance-name', 'daiboon-local', '--instance-secret', instanceSecret, '--disable-beacon',
+      '--instance-name', instance, '--instance-secret', instanceSecret, '--disable-beacon',
       '--local-storage', storage, join(directory, 'workspace.sqlite3')], { cwd, env: childEnv, stdio: 'ignore', windowsHide: true });
-    const starting = ready(child, url);
+    // The native process rebuilds its in-memory indexes before opening the port.
+    // A retained database can legitimately take longer than a fixed timeout.
+    // Let the dashboard's shutdown signal cancel that replay.
+    let startupMs = 60_000;
+    if (dashboard) {
+      const database = join(directory, 'workspace.sqlite3');
+      const info = await stat(database).catch(error => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      const size = info?.size ?? 0;
+      startupMs = size > 0 && signal ? Infinity : Math.max(240_000, 60_000 + Math.ceil(size / (6 * 1024 * 1024)) * 1000);
+    }
+    const starting = ready(child, url, startupMs, signal);
     if (child.pid) await lock.backend(child.pid);
     await starting;
     const configured = await fetch(`${url}/api/update_environment_variables`, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20_000),
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(dashboard ? 120_000 : 20_000),
       headers: { Authorization: `Convex ${adminKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ changes: [{ name: 'DAIBOON_DESK_KEY', value: deskKey }, { name: 'DAIBOON_WORKER_KEY', value: workerKey },
+      body: JSON.stringify({ changes: dashboard ? [{ name: 'DASHBOARD_COLLECTOR_KEY', value: workerKey }] : [{ name: 'DAIBOON_DESK_KEY', value: deskKey }, { name: 'DAIBOON_WORKER_KEY', value: workerKey },
         { name: 'DAIBOON_JOURNAL_KEY', value: journalKey }] }),
     });
     if (!configured.ok) throw new Error(`Could not configure local Convex credentials (HTTP ${configured.status}).`);
@@ -185,9 +202,10 @@ export async function startLocalConvex({ cwd = process.cwd(), env = process.env 
     const cliEnvFile = join(directory, 'cli.env');
     await writeFile(cliEnvFile, `CONVEX_SELF_HOSTED_URL=${url}\nCONVEX_SELF_HOSTED_ADMIN_KEY=${adminKey}\n`, { mode: 0o600 });
     try {
-      await exec(process.execPath, [cli, 'dev', '--once', '--typecheck', 'disable', '--tail-logs', 'disable', '--env-file', cliEnvFile],
-        { cwd, env: childEnv, windowsHide: true, timeout: 120_000 });
+      await exec(process.execPath, [cli, 'dev', '--once', '--typecheck', 'disable', '--tail-logs', 'disable', ...(dashboard ? ['--codegen','disable'] : []), '--env-file', cliEnvFile],
+        { cwd: dashboard ? resolve(cwd, 'dashboard') : cwd, env: childEnv, windowsHide: true, timeout: dashboard ? 240_000 : 120_000 });
     } finally { await rm(cliEnvFile, { force: true }); }
+    if (dashboard) return { url, workerKey, child, stop };
     const client = new ConvexHttpClient(url, { logger: false });
     await client.mutation(makeFunctionReference('workspace:bootstrap'), { key: deskKey, workspace: 'desk' });
     return { url, deskKey, workerKey, journalKey, child, stop };

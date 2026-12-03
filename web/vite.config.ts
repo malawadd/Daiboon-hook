@@ -21,6 +21,7 @@ export default defineConfig({
   plugins: [
     redactForkRpcLogs(),
     sveltekit({
+      ...(process.env.DAIBOON_DASHBOARD_DEV === '1' ? { outDir: '.dashboard-kit' } : {}),
       adapter: adapter(),
       csp: { directives: { 'object-src': ['none'], 'base-uri': ['self'], 'frame-ancestors': ['none'] } },
     }),

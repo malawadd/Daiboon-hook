@@ -379,6 +379,7 @@
     >
     <div class="toolbar">
       <a href="/desk/portfolio" onclick={rememberMeeting}>Portfolio</a>
+      <a href="/dashboard">Dashboard</a>
       <div id="demo-tour-entry"></div>
       <button data-tour="demo-environment" onclick={() => (networks = true)} disabled={!catalog}
         ><b class="signal"></b>{envLabel}<ChevronDown size={14} /></button

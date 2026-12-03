@@ -83,6 +83,10 @@ test(
       });
       await page.goto(origins.issuer, { waitUntil: 'domcontentloaded', timeout: 90000 });
       await expect(page.getByRole('heading', { name: 'Market portfolio' })).toBeVisible();
+      await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Hook Observatory', exact: true })).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('heading', { name: 'Market portfolio' })).toBeVisible();
       await page.goto(origins.issuer + '/desk/commission?mode=self-serve');
       await expect(page.getByRole('button', { name: 'Compare offers' })).toBeEnabled({ timeout: 45000 });
       await page.getByLabel('Market name').fill('Desktop acceptance market');

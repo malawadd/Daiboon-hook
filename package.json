@@ -8,6 +8,11 @@
   ],
   "description": "Daiboon desktop workspace for issuer-funded Uniswap v4 markets",
   "scripts": {
+    "dashboard": "node dashboard/start.mjs",
+    "atlas:review": "node dashboard/atlas/peer-review.mjs",
+    "atlas": "node dashboard/atlas/edition-cli.mjs",
+    "test:dashboard": "node --test dashboard/tests/*.test.mjs dashboard/indexer/*.test.mjs dashboard/economics/*.test.mjs dashboard/liquidity/*.test.mjs dashboard/atlas/*.test.mjs",
+    "test:dashboard-ui": "node --test web/test/dashboard-browser.test.mjs",
     "demo": "node scripts/desktop.mjs --meeting",
     "dev": "node scripts/desktop.mjs",
     "start": "node scripts/desktop.mjs --production",
@@ -41,6 +46,7 @@
     "migrate": "node worker/migrate.mjs"
   },
   "dependencies": {
+    "@solidity-parser/parser": "0.20.2",
     "convex": "1.51.0",
     "jose": "6.2.18"
   },
